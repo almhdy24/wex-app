@@ -23,22 +23,22 @@ import 'catalog_controller.dart';
 
 const _types = [
   (value: null, label: 'الكل'),
-  (value: 'laptop', label: 'لابتوبات'),
+  (value: 'laptop', label: 'حواسيب'),
   (value: 'phone', label: 'هواتف'),
   (value: 'accessory', label: 'ملحقات'),
 ];
 
 const _sorts = [
   (value: 'newest', label: 'الأحدث'),
-  (value: 'price_asc', label: 'السعر من الأقل'),
-  (value: 'price_desc', label: 'السعر من الأعلى'),
+  (value: 'price_asc', label: 'السعر: من الأقل إلى الأعلى'),
+  (value: 'price_desc', label: 'السعر: من الأعلى إلى الأقل'),
 ];
 
 const _conditions = [
   (value: null, label: 'الكل'),
   (value: 'new', label: 'جديد'),
   (value: 'used_imported', label: 'مستعمل مستورد'),
-  (value: 'refurbished', label: 'مجدّد'),
+  (value: 'refurbished', label: 'مجدد'),
 ];
 
 class CatalogScreen extends ConsumerStatefulWidget {

@@ -38,9 +38,9 @@ OrderFilter bucketOf(OrderStatus s) => switch (s) {
 
 String _filterLabel(OrderFilter f) => switch (f) {
       OrderFilter.all => 'الكل',
-      OrderFilter.pending => 'بانتظار الدفع',
+      OrderFilter.pending => 'في انتظار التحويل البنكي',
       OrderFilter.processing => 'قيد التجهيز',
-      OrderFilter.done => 'مكتمل',
+      OrderFilter.done => 'تم التسليم',
       OrderFilter.cancelled => 'ملغي',
     };
 
@@ -54,14 +54,14 @@ StatusKind statusKind(OrderStatus s) => switch (s) {
     };
 
 String statusText(OrderStatus s) => switch (s) {
-      OrderStatus.pendingPayment => 'بانتظار الدفع',
-      OrderStatus.paymentReview => 'قيد مراجعة التحويل',
-      OrderStatus.confirmed => 'مؤكد',
+      OrderStatus.pendingPayment => 'في انتظار التحويل البنكي',
+      OrderStatus.paymentReview => 'قيد المراجعة',
+      OrderStatus.confirmed => 'تم التأكيد',
       OrderStatus.readyForPickup => 'جاهز للاستلام',
-      OrderStatus.outForDelivery => 'خرج للتوصيل',
-      OrderStatus.completed => 'مكتمل',
+      OrderStatus.outForDelivery => 'قيد التجهيز',
+      OrderStatus.completed => 'تم التسليم',
       OrderStatus.cancelled => 'ملغي',
-      OrderStatus.expired => 'انتهت المهلة',
+      OrderStatus.expired => 'منتهي الصلاحية',
       _ => '—',
     };
 
@@ -106,7 +106,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             return EmptyState(
               icon: LucideIcons.receipt,
               title: 'لا توجد طلبات بعد',
-              body: 'اختار جهازك الأول وسنتابع معك بقية الخطوات.',
+              body: 'اختر جهازك الأول وسنتابع معك بقية الخطوات.',
               actionLabel: 'تصفّح المتجر',
               onAction: () => context.go('/catalog'),
             );

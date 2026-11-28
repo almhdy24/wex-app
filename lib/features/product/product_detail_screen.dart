@@ -85,7 +85,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           child: KeyedSubtree(
             key: _addKey,
             child: PrimaryButton(
-              p.isOutOfStock ? 'غير متوفر حاليًا' : (inCart ? 'تمت الإضافة · عرض السلة' : 'أضف إلى السلة'),
+              p.isOutOfStock ? 'غير متوفر' : (inCart ? 'تمت الإضافة · عرض السلة' : 'أضف إلى السلة'),
               icon: p.isOutOfStock ? null : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
               onPressed: p.isOutOfStock
                   ? null
@@ -104,11 +104,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           const SizedBox(width: 12),
           IconSquareButton(
             icon: LucideIcons.messageCircle,
-            semanticLabel: 'اطلب عبر واتساب',
+            semanticLabel: 'استفسر عبر واتساب',
             size: 52,
             iconColor: WexColors.whatsapp,
             onPressed: () => openWhatsApp(shop.whatsapp,
-                text: 'مرحبًا، أسأل عن: ${t.full}\n${Env.origin}/products/${p.slug}'),
+                text: 'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}'),
           ),
         ],
       ]),
@@ -168,7 +168,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             MoneyText.large(p.priceSdg),
             if (p.isDeal) MoneyText(p.compareAtSdg!, style: WexText.bodyS, strike: true),
-            if (p.isDeal) AppTag('وفّر ${formatMoney(p.compareAtSdg! - p.priceSdg)}', kind: TagKind.sun),
+            if (p.isDeal) AppTag('توفير ${formatMoney(p.compareAtSdg! - p.priceSdg)}', kind: TagKind.sun),
           ]),
           const SizedBox(height: 4),
           const Text('السعر قابل للتغيير حتى تأكيد الطلب.', style: WexText.bodyS),
@@ -176,7 +176,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (cond.isNotEmpty) AppTag(cond),
             if (p.stockStatus == StockStatus.lowStock) const AppTag('كمية محدودة', kind: TagKind.sun),
-            if (p.isOutOfStock) const AppTag('نفد من المخزون', kind: TagKind.danger),
+            if (p.isOutOfStock) const AppTag('غير متوفر', kind: TagKind.danger),
           ]),
           // Key specs
           if (keySpecs.isNotEmpty) ...[

@@ -8,6 +8,7 @@ import '../../core/design/colors.g.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/money.dart';
+import '../../core/format/plural.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/strings.dart';
 import '../../core/utils/arabic_duration.dart';
@@ -116,7 +117,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         body: EmptyState(
           icon: LucideIcons.circlePause,
           title: 'استقبال الطلبات متوقف مؤقتًا',
-          body: shop.ordersDisabledMessage.isEmpty ? 'نعود إليك قريبًا.' : shop.ordersDisabledMessage,
+          body: shop.ordersDisabledMessage.isEmpty ? 'حاول مرة أخرى لاحقًا.' : shop.ordersDisabledMessage,
         ),
       );
     }
@@ -155,7 +156,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     child: Column(children: [
                       zones.when(
                         loading: () => const LinearProgressIndicator(),
-                        error: (_, __) => const Text('تعذّر تحميل المناطق.', style: WexText.bodyS),
+                        error: (_, __) => const Text('تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.', style: WexText.bodyS),
                         data: (list) => InputDecorator(
                           decoration: const InputDecoration(labelText: 'منطقة التوصيل'),
                           child: DropdownButton<ShippingZone>(
@@ -165,14 +166,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             hint: const Text('اختر المنطقة'),
                             items: [
                               for (final z in list)
-                                DropdownMenuItem(value: z, child: Text('${z.name} — ${z.feeSdg == 0 ? 'مجانًا' : formatMoney(z.feeSdg)}')),
+                                DropdownMenuItem(value: z, child: Text('${z.name}، ${z.feeSdg == 0 ? 'مجانًا' : formatMoney(z.feeSdg)}')),
                             ],
                             onChanged: (z) => setState(() => _zone = z),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل')),
+                      TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل بالتفصيل')),
                     ]),
                   )
                 : (shop != null && shop.address.isNotEmpty
@@ -228,7 +229,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: SizedBox(
               height: 48,
               child: Row(children: [
-                Expanded(child: Text('ملخص الطلب · ${cart.fold<int>(0, (s, i) => s + i.quantity)} منتجات', style: WexText.titleM)),
+                Expanded(child: Text('ملخص الطلب · ${itemsLabel(cart.fold<int>(0, (s, i) => s + i.quantity))}', style: WexText.titleM)),
                 AnimatedRotation(turns: _summaryOpen ? 0.5 : 0, duration: Motion.base, child: const Icon(LucideIcons.chevronDown, size: 22)),
               ]),
             ),

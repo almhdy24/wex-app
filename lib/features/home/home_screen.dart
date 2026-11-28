@@ -114,9 +114,9 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               featured.when(
                 loading: () => const SkeletonScope(child: _RailSkeleton()),
-                error: (_, __) => ErrorState(message: 'تعذّر تحميل الأجهزة.', onRetry: () => ref.invalidate(featuredProvider)),
+                error: (_, __) => ErrorState(message: 'تعذّر تحميل الأجهزة. حاول مرة أخرى.', onRetry: () => ref.invalidate(featuredProvider)),
                 data: (page) => page.items.isEmpty
-                    ? const EmptyState(icon: LucideIcons.packageOpen, title: 'لا توجد أجهزة معروضة الآن', body: 'تابعنا قريبًا، نضيف أجهزة جديدة باستمرار.')
+                    ? const EmptyState(icon: LucideIcons.packageOpen, title: 'لا توجد أجهزة معروضة الآن', body: 'لا توجد أجهزة معروضة الآن. عد لاحقًا.')
                     : _Rail(items: page.items),
               ),
               if (deals.isNotEmpty) ...[
@@ -206,7 +206,7 @@ class _TrustRow extends StatelessWidget {
     final cells = [
       (LucideIcons.badgeCheck, 'أجهزة مستوردة'),
       (LucideIcons.lock, 'تثبيت السعر ${formatHoursAr(lockHours)}'),
-      (LucideIcons.truck, 'استلام من المحل أو توصيل حسب المنطقة'),
+      (LucideIcons.truck, 'استلام أو توصيل'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -293,8 +293,8 @@ class _HelpRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('ما لقيت اللي تبحث عنه؟', style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                    const Text('كلّمنا على واتساب ونساعدك نلقى الجهاز المناسب.', style: WexText.bodyS),
+                    Text('لم تجد ما تبحث عنه؟', style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
+                    const Text('راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.', style: WexText.bodyS),
                   ]),
                 ),
               ]),
@@ -344,7 +344,7 @@ class _StoreCard extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           Row(children: [
-            if (shop.phone.isNotEmpty) Expanded(child: SecondaryButton('اتصل', icon: LucideIcons.phone, compact: true, onPressed: () => openDialer(shop.phone))),
+            if (shop.phone.isNotEmpty) Expanded(child: SecondaryButton('اتصل بالمحل', icon: LucideIcons.phone, compact: true, onPressed: () => openDialer(shop.phone))),
             if (shop.phone.isNotEmpty && shop.whatsapp.isNotEmpty) const SizedBox(width: 8),
             if (shop.whatsapp.isNotEmpty) Expanded(child: SecondaryButton('واتساب', icon: LucideIcons.messageCircle, compact: true, onPressed: () => openWhatsApp(shop.whatsapp))),
             if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty) const SizedBox(width: 8),

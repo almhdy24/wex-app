@@ -34,7 +34,7 @@ class _FakeAuth extends StateNotifier<AuthState> implements AuthController {
 }
 
 final _orders = [
-  OrderListItem(orderNumber: 'WEX-20261128-0042', status: OrderStatus.pendingPayment, statusLabel: 'بانتظار الدفع',
+  OrderListItem(orderNumber: 'WEX-20261128-0042', status: OrderStatus.pendingPayment, statusLabel: 'في انتظار التحويل البنكي',
       paymentState: PaymentState.awaitingProof, totalSdg: 1170000, createdAt: DateTime.utc(2026, 11, 28, 13, 5),
       deliveryType: 'pickup', itemsCount: 2, linesCount: 2, firstItemName: 'Lenovo ThinkPad T480 Core i7 16GB 512GB SSD', secondsRemaining: 12300),
   OrderListItem(orderNumber: 'WEX-20261120-0031', status: OrderStatus.confirmed, statusLabel: 'مؤكد', paymentState: PaymentState.approved,

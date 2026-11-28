@@ -19,3 +19,6 @@ String piecesLabel(int n) => _forms(n, 'لا قطع', 'قطعة واحدة', 'ق
 /// "+2 أجهزة أخرى" style for order cards: n is the number of OTHER devices.
 String otherDevicesLabel(int n) =>
     _forms(n, '', 'جهاز آخر', 'جهازان آخران', '{n} أجهزة أخرى', '{n} جهازًا آخر');
+
+/// "لا منتجات" / "منتج واحد" / "منتجان" / "3 منتجات" / "11 منتجًا"
+String itemsLabel(int n) => _forms(n, 'لا منتجات', 'منتج واحد', 'منتجان', '{n} منتجات', '{n} منتجًا');

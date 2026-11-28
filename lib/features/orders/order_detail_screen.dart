@@ -154,7 +154,7 @@ class _Header extends StatelessWidget {
           Row(children: const [
             Icon(LucideIcons.circleCheck, size: 20, color: WexColors.success),
             SizedBox(width: 8),
-            Text('تم إنشاء طلبك', style: WexText.body),
+            Text('تم استلام طلبك', style: WexText.body),
           ]),
           const SizedBox(height: 12),
         ],
@@ -237,7 +237,7 @@ class _LockCardState extends ConsumerState<_LockCard> {
           border: Border.all(color: WexColors.sun100),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('السعر مثبّت — أكمل التحويل خلال', style: WexText.bodyS),
+          const Text('السعر مثبّت، أكمل التحويل خلال', style: WexText.bodyS),
           const SizedBox(height: 4),
           Directionality(
             textDirection: TextDirection.ltr,

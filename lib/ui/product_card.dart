@@ -98,7 +98,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                   SizedBox(
                     height: 40,
                     child: p.isOutOfStock
-                        ? const Align(alignment: AlignmentDirectional.centerStart, child: AppTag('نفد من المخزون', kind: TagKind.danger))
+                        ? const Align(alignment: AlignmentDirectional.centerStart, child: AppTag('غير متوفر', kind: TagKind.danger))
                         : inCart != null
                             ? Directionality(
                                 textDirection: TextDirection.ltr,

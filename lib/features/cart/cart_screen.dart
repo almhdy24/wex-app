@@ -41,8 +41,8 @@ class CartScreen extends ConsumerWidget {
         appBar: const AppTopBar(title: 'السلة'),
         body: EmptyState(
           icon: LucideIcons.shoppingBag,
-          title: 'سلتك فاضية',
-          body: 'اختار جهازًا من المتجر وأضفه هنا.',
+          title: 'السلة فارغة',
+          body: 'اختر جهازًا من المتجر وأضفه هنا.',
           actionLabel: 'تصفّح المتجر',
           onAction: () => context.go('/catalog'),
         ),

@@ -68,7 +68,7 @@ void main() {
     test('open during the day', () {
       final s = storeStatus(k(23, 12, 0), hours);
       expect(s.isOpen, isTrue);
-      expect(s.text, 'مفتوح الآن · يُغلق 9:00 م');
+      expect(s.text, 'مفتوح الآن · يغلق ${isolate('9:00 م')}');
     });
     test('closed before opening says opens today', () {
       final s = storeStatus(k(23, 7, 30), hours);
@@ -89,7 +89,7 @@ void main() {
       expect(sat.isOpen, isTrue);
       final sunAfterMidnight = storeStatus(k(29, 0, 30), hours); // Sunday 00:30 -> still Saturday's window
       expect(sunAfterMidnight.isOpen, isTrue);
-      expect(sunAfterMidnight.text, 'مفتوح الآن · يُغلق 1:00 ص');
+      expect(sunAfterMidnight.text, 'مفتوح الآن · يغلق ${isolate('1:00 ص')}');
       final sunClosed = storeStatus(k(29, 1, 30), hours);
       expect(sunClosed.isOpen, isFalse);
     });

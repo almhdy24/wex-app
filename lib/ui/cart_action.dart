@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/design/colors.g.dart';
 import '../core/design/typography.dart';
+import '../core/format/plural.dart';
 import '../core/widgets/fly_to_cart.dart';
 import '../features/cart/cart_controller.dart';
 import 'icons.dart';
@@ -42,7 +43,7 @@ class _CartActionState extends ConsumerState<CartAction> with SingleTickerProvid
     }
     return Semantics(
       button: true,
-      label: count == 0 ? 'السلة' : 'السلة، $count منتجات',
+      label: count == 0 ? 'السلة' : 'السلة، ${itemsLabel(count)}',
       child: SizedBox(
         width: 48,
         height: 48,

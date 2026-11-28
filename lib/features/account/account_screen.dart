@@ -64,7 +64,7 @@ class AccountScreen extends ConsumerWidget {
                 border: Border.all(color: WexColors.line),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('أنت غير مسجّل', style: WexText.titleM),
+                const Text('لم تسجّل الدخول', style: WexText.titleM),
                 const SizedBox(height: 4),
                 const Text('سجّل الدخول لمتابعة طلباتك وحفظ بياناتك.', style: WexText.bodyS),
                 const SizedBox(height: 16),

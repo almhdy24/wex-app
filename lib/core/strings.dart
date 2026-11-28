@@ -13,7 +13,7 @@ abstract final class Ar {
   static const navAccount = 'حسابي';
 
   // Home
-  static const heroTitle = 'لابتوب يناسب شغلك ودراستك';
+  static const heroTitle = 'لابتوب يناسب عملك ودراستك';
   static const heroSubtitle =
       'أجهزة مستوردة بأسعار واضحة، ونثبّت لك السعر بعد الطلب';
   static const searchHint = 'ابحث عن لابتوب أو ماركة';
@@ -22,17 +22,17 @@ abstract final class Ar {
   static const catLaptops = 'الحواسيب';
   static const catPhones = 'الهواتف';
   static const catAccessories = 'الملحقات';
-  static const notFoundTitle = 'ما لقيت اللي تبحث عنه؟';
-  static const notFoundBody = 'كلّمنا على واتساب ونساعدك نلقى الجهاز المناسب.';
+  static const notFoundTitle = 'لم تجد ما تبحث عنه؟';
+  static const notFoundBody = 'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.';
   static const contactWhatsapp = 'تواصل عبر واتساب';
   static const callStore = 'اتصل بالمحل';
   static const openMaps = 'الموقع على الخريطة';
 
   // Trust row (facts only)
   static const trustImported = 'أجهزة مستوردة';
-  static const trustLock = 'تثبيت السعر ٤ ساعات';
+  static const trustLock = 'تثبيت السعر 4 ساعات';
   static const trustPickup = 'استلام من المحل';
-  static const trustDelivery = 'توصيل حسب المنطقة';
+  static const trustDelivery = 'استلام أو توصيل';
 
   // Product
   static const condNew = 'جديد';
@@ -82,7 +82,7 @@ abstract final class Ar {
   static const phoneHint = '09XXXXXXXX';
   static const notesOptional = 'ملاحظات (اختياري)';
   static const confirmOrder = 'تأكيد الطلب';
-  static const lockNotice = 'بعد التأكيد نثبّت لك السعر ٤ ساعات لتكمل التحويل';
+  static const lockNotice = 'بعد التأكيد نثبّت لك السعر 4 ساعات لإتمام التحويل';
   static const ordersClosed = 'استقبال الطلبات متوقف مؤقتًا.';
 
   // Order / success
@@ -121,13 +121,13 @@ abstract final class Ar {
   static const googleContinue = 'المتابعة بحساب Google';
   static const emailLogin = 'أو ادخل بالبريد الإلكتروني';
   static const emailHint = 'بريدك الإلكتروني';
-  static const sendCode = 'أرسل لي الرمز';
+  static const sendCode = 'أرسل الرمز';
   static const verifyTitle = 'أدخل رمز التحقق';
   static const resendIn = 'إعادة الإرسال خلال';
   static const resend = 'إعادة إرسال الرمز';
   static const nameHint = 'اسمك الكامل';
   static const confirmLogin = 'تأكيد الدخول';
-  static const termsNote = 'بتسجيلك توافق على شروط الاستخدام وسياسة الخصوصية';
+  static const termsNote = 'بالمتابعة، تقبل الشروط والأحكام وسياسة الخصوصية';
 
   // Common
   static const retry = 'إعادة المحاولة';
@@ -137,7 +137,7 @@ abstract final class Ar {
 
   // Store / filters
   static const filterAll = 'الكل';
-  static const filterLaptops = 'لابتوبات';
+  static const filterLaptops = 'حواسيب';
   static const filterPhones = 'هواتف';
   static const filterAccessories = 'ملحقات';
   static const sortNewest = 'الأحدث';
@@ -157,29 +157,29 @@ abstract final class Ar {
   static const ordersSignedOut = 'سجّل الدخول لعرض طلباتك';
   static const ordersLoadError = 'تعذّر تحميل الطلبات';
   static const ordersEmpty = 'لا توجد طلبات بعد';
-  static const stPending = 'بانتظار الدفع';
-  static const stReview = 'مراجعة التحويل';
-  static const stConfirmed = 'مؤكد';
-  static const stCompleted = 'مكتمل';
+  static const stPending = 'في انتظار التحويل البنكي';
+  static const stReview = 'قيد المراجعة';
+  static const stConfirmed = 'تم التأكيد';
+  static const stCompleted = 'تم التسليم';
   static const stCancelled = 'ملغي';
-  static const stExpired = 'منتهي';
+  static const stExpired = 'منتهي الصلاحية';
   static const orderDetails = 'تفاصيل الطلب';
   static const orderLoadError = 'تعذّر تحميل الطلب';
   static const uploadFailed = 'تعذّر رفع الإشعار';
   static const reorderFailed = 'تعذّر إعادة الطلب';
-  static const lockHeading = 'السعر مثبّت — أكمل التحويل خلال';
+  static const lockHeading = 'السعر مثبّت، أكمل التحويل خلال';
   static const discount = 'الخصم';
   static const deliveryFee = 'رسوم التوصيل';
   static const accountCopied = 'تم نسخ رقم الحساب';
 
   // Notifications / content / push prefs
-  static const markAllRead = 'قراءة الكل';
+  static const markAllRead = 'تعليم الكل كمقروء';
   static const notifEmpty = 'لا توجد إشعارات';
   static const pageFallbackTitle = 'صفحة المتجر';
   static const pageMissing = 'هذه الصفحة غير متوفرة حاليًا.';
   static const pushTitle = 'إشعارات التطبيق';
-  static const prefOrders = 'تحديثات الطلب';
-  static const prefPayments = 'تأكيد الدفع';
+  static const prefOrders = 'تحديثات الطلبات';
+  static const prefPayments = 'تحديثات الدفع';
   static const prefPrices = 'تنبيهات الأسعار';
   static const prefOffers = 'العروض والإعلانات';
   static const testSent = 'تم إرسال إشعار تجريبي';
@@ -188,13 +188,19 @@ abstract final class Ar {
   // Errors / validation / misc UI
   static const verifyCodeLen = 'الرمز مكوّن من 6 أرقام';
   static String verifySentTo(String email) => 'أرسلنا الرمز إلى\n$email';
-  static String resendCountdown(int s) => '$resendIn $s ثانية';
+  static String resendCountdown(int s) => '$resendIn ${_secondsAr(s)}';
+  static String _secondsAr(int s) {
+    if (s == 1) return 'ثانية واحدة';
+    if (s == 2) return 'ثانيتين';
+    if (s >= 3 && s <= 10) return '$s ثوانٍ';
+    return '$s ثانية';
+  }
   static const googleFailed =
       'تعذّر تسجيل الدخول عبر Google. جرّب البريد الإلكتروني.';
   static const invalidEmail = 'أدخل بريدًا إلكترونيًا صحيحًا';
   static const connectFailed = 'تعذّر الاتصال. حاول مرة أخرى.';
   static const orWord = 'أو';
-  static const invalidPhone = 'أدخل رقم هاتف سوداني صحيح (مثال: 09XXXXXXXX)';
+  static const invalidPhone = 'أدخل رقم هاتف سوداني صحيح، مثل 0912345678';
   static const pickZone = 'اختر منطقة التوصيل';
   static const addressNeeded = 'أدخل عنوان التوصيل بالتفصيل';
   static const orderFailed = 'تعذّر إنشاء الطلب. حاول مرة أخرى.';
@@ -208,7 +214,7 @@ abstract final class Ar {
   static const description = 'الوصف';
   static const showLess = 'عرض أقل';
   static const showMore = 'عرض المزيد';
-  static String waProductInquiry(String name) => 'مرحبًا، أسأل عن: $name';
+  static String waProductInquiry(String name) => 'مرحبًا، أريد الاستفسار عن: $name';
   static const waLooking = 'مرحبًا، أبحث عن جهاز.';
   static const storeHeading = 'المتجر';
   static const whatsappLabel = 'واتساب';
@@ -216,9 +222,9 @@ abstract final class Ar {
   static const productsLoadError = 'تعذّر تحميل المنتجات';
   static const cartEmptyBody = 'أضف أجهزة إلى سلتك وتابع الطلب بسهولة.';
   static String versionLine(String v) => '$appName · الإصدار $v';
-  static const condOpenBox = 'كرتونة مفتوحة';
+  static const condOpenBox = 'علبة مفتوحة';
   static const condRefurb = 'مجدد';
-  static const chPayments = 'إشعارات الدفع';
+  static const chPayments = 'تحديثات الدفع';
   static const chOrders = 'تحديثات الطلبات';
   static const chOffers = 'العروض';
   static const serverUnexpected = 'استجابة غير متوقعة من الخادم';
@@ -228,7 +234,7 @@ abstract final class Ar {
   static const orderNumberLabel = 'رقم الطلب';
   static const shareWhatsapp = 'مشاركة عبر واتساب';
   static String shareOrderText(String n) =>
-      'طلبي من ويكس تكنولوجي — رقم الطلب: $n';
+      'طلبي من ويكس تكنولوجي، رقم الطلب: ${isolate(n)}';
   static const nextStep = 'الخطوة التالية';
 
   // Product details (Round 2)
@@ -249,14 +255,14 @@ abstract final class Ar {
   static const ordersProcessing = 'قيد التجهيز';
   static const ordersActiveHero = 'طلباتك النشطة';
   static String ordersActiveCount(int n) =>
-      n == 0 ? 'لا طلبات نشطة الآن' : (n == 1 ? 'طلب واحد قيد المتابعة' : '$n طلبات قيد المتابعة');
+      n == 0 ? 'لا توجد طلبات نشطة' : (n == 1 ? 'طلب واحد قيد المتابعة' : '$n طلبات قيد المتابعة');
   static const completeTransfer = 'أكمل التحويل';
   static const orderContactWa = 'تواصل عبر واتساب';
   static const orderAgain = 'اطلب مجددًا';
   static const browseStore = 'تصفّح المتجر';
   static String itemsChip(int n) => n == 1 ? 'قطعة واحدة' : (n == 2 ? 'قطعتان' : (n <= 10 ? '$n قطع' : '$n قطعة'));
   static String lockLeft(String t) => 'يتبقى $t';
-  static const ordersEmptyTitle = 'لا طلبات بعد';
+  static const ordersEmptyTitle = 'لا توجد طلبات بعد';
   static const ordersEmptyBody = 'اختر جهازك الأول وسنتولى الباقي.';
   static const ordersFilterEmpty = 'لا توجد طلبات في هذا التصنيف';
 

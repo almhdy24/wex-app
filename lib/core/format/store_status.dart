@@ -1,3 +1,4 @@
+import '../utils/formatters.dart';
 import 'dates.dart';
 
 /// Opening window in minutes since local midnight. `close <= open` means it closes after midnight.
@@ -9,7 +10,7 @@ class DayHours {
 
 class StoreStatus {
   final bool isOpen;
-  final String text; // "مفتوح الآن · يُغلق 9:00 م" / "مغلق الآن · يفتح 9:00 ص"
+  final String text; // "مفتوح الآن · يغلق 9:00 م" / "مغلق الآن · يفتح 9:00 ص"
   const StoreStatus(this.isOpen, this.text);
 }
 
@@ -27,15 +28,15 @@ StoreStatus storeStatus(DateTime nowUtc, Map<int, DayHours?> hours) {
   if (today != null) {
     final crosses = today.close <= today.open;
     if (!crosses && nowMin >= today.open && nowMin < today.close) {
-      return StoreStatus(true, 'مفتوح الآن · يُغلق ${formatMinutes12(today.close)}');
+      return StoreStatus(true, 'مفتوح الآن · يغلق ${isolate(formatMinutes12(today.close))}');
     }
     if (crosses && nowMin >= today.open) {
-      return StoreStatus(true, 'مفتوح الآن · يُغلق ${formatMinutes12(today.close)}');
+      return StoreStatus(true, 'مفتوح الآن · يغلق ${isolate(formatMinutes12(today.close))}');
     }
   }
   final yesterday = hours[wd == 1 ? 7 : wd - 1];
   if (yesterday != null && yesterday.close <= yesterday.open && nowMin < yesterday.close) {
-    return StoreStatus(true, 'مفتوح الآن · يُغلق ${formatMinutes12(yesterday.close)}');
+    return StoreStatus(true, 'مفتوح الآن · يغلق ${isolate(formatMinutes12(yesterday.close))}');
   }
 
   // Closed: find the next opening within a week.
