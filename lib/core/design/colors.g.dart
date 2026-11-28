@@ -2,45 +2,45 @@
 import 'package:flutter/painting.dart';
 
 abstract final class WexColors {
-  static const ink900 = Color(0xFF0B1F2A);
-  static const ink800 = Color(0xFF123242);
-  static const muted = Color(0xFF5B6670);
-  static const disabled = Color(0xFFA7AEB4);
-  static const teal700 = Color(0xFF076268);
-  static const teal600 = Color(0xFF0A7B83);
-  static const teal500 = Color(0xFF14A0A8);
-  static const teal100 = Color(0xFFC9E7E9);
-  static const teal50 = Color(0xFFE4F3F4);
-  static const sun700 = Color(0xFF9A5B00);
-  static const sun600 = Color(0xFFE89A00);
-  static const sun500 = Color(0xFFFFB020);
-  static const sun100 = Color(0xFFFFE3A8);
-  static const sun50 = Color(0xFFFFF3DB);
-  static const paper = Color(0xFFF7F6F2);
+  static const ink900 = Color(0xFF0A1A33);
+  static const ink800 = Color(0xFF13294D);
+  static const muted = Color(0xFF55627A);
+  static const disabled = Color(0xFFA5ADBB);
+  static const navy700 = Color(0xFF102A5A);
+  static const navy600 = Color(0xFF17356F);
+  static const navy500 = Color(0xFF7EA0E6);
+  static const navy100 = Color(0xFFC9D6EE);
+  static const navy50 = Color(0xFFE6ECF7);
+  static const sun700 = Color(0xFF7A4B00);
+  static const sun600 = Color(0xFFD98E12);
+  static const sun500 = Color(0xFFF0A530);
+  static const sun100 = Color(0xFFF8D9A0);
+  static const sun50 = Color(0xFFFDF1DA);
+  static const paper = Color(0xFFF5F6F9);
   static const surface = Color(0xFFFFFFFF);
-  static const sunken = Color(0xFFEFEDE6);
-  static const line = Color(0xFFE6E3DA);
+  static const sunken = Color(0xFFECEEF3);
+  static const line = Color(0xFFE1E5EC);
   static const success = Color(0xFF1B7F45);
   static const successBg = Color(0xFFE6F5EC);
   static const danger = Color(0xFFC93B3B);
   static const dangerBg = Color(0xFFFCEBEA);
-  static const onInkMuted = Color(0xFFB9C8CF);
-  static const shadow = Color(0xFF0B1F2A);
+  static const dangerText = Color(0xFFB83232);
+  static const successText = Color(0xFF17703D);
+  static const onInkMuted = Color(0xFFC9D6EE);
+  static const shadow = Color(0xFF0A1A33);
   static const whatsapp = Color(0xFF25D366);
   static const googleBlue = Color(0xFF4285F4);
   static const googleGreen = Color(0xFF34A853);
   static const googleYellow = Color(0xFFFBBC05);
   static const googleRed = Color(0xFFEA4335);
-  static const dangerText = Color(0xFFB83232);
-  static const successText = Color(0xFF17703D);
 
   // Legacy aliases (pre-v2 names).
-  static const primary = teal600;
-  static const primaryDeep = teal700;
-  static const violet = teal500;
-  static const royal = teal600;
-  static const vivid = teal600;
-  static const cyan = teal600;
+  static const primary = navy600;
+  static const primaryDeep = navy700;
+  static const violet = navy600;
+  static const royal = navy600;
+  static const vivid = navy600;
+  static const cyan = navy600;
   static const navy = ink900;
   static const textPrimary = ink900;
   static const textSecondary = muted;
@@ -53,12 +53,23 @@ abstract final class WexColors {
   static const warningBg = sun50;
   static const neutral = muted;
   static const neutralBg = sunken;
-  static const primaryTint = teal50;
+  static const primaryTint = navy50;
   static const onDarkMuted = onInkMuted;
-  static const shadowSoft = Color.fromRGBO(11, 31, 42, 0.06);
-  static const shadowSticky = Color.fromRGBO(11, 31, 42, 0.06);
+
+  // Semantic roles (use these in widgets).
+  static const ink = ink900;
+  static const primaryHover = navy700;
+  static const primarySoft = navy50;
+  static const primaryOnDark = navy500;
+  static const accent = sun500;
+  static const accentSoft = sun50;
+  static const accentInk = sun700;
+  static const background = paper;
+  static const card = surface;
+  static const shadowSoft = Color.fromRGBO(10, 26, 51, 0.06);
+  static const shadowSticky = Color.fromRGBO(10, 26, 51, 0.06);
 
   /// The ONLY gradient in the product.
-  static const heroFrom = Color(0xFF0B1F2A);
-  static const heroTo = Color(0xFF0F3A44);
+  static const heroFrom = Color(0xFF0A1A33);
+  static const heroTo = Color(0xFF15335F);
 }

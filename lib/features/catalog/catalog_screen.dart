@@ -192,7 +192,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       if ((i + 1) % 3 == 0) children.add(const PromoInline(placement: 'store_inline'));
     }
     return RefreshIndicator(
-      color: WexColors.teal600,
+      color: WexColors.navy600,
       onRefresh: ctrl.refresh,
       child: ListView(
         controller: _scroll,
@@ -216,7 +216,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           for (final s in _sorts)
             ListTile(
               title: Text(s.label, style: WexText.body),
-              trailing: s.value == current ? const Icon(LucideIcons.check, size: 20, color: WexColors.teal600) : null,
+              trailing: s.value == current ? const Icon(LucideIcons.check, size: 20, color: WexColors.navy600) : null,
               onTap: () {
                 Navigator.of(ctx).pop();
                 onPick(s.value);

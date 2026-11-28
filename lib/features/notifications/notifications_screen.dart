@@ -77,7 +77,7 @@ class _NotifTile extends StatelessWidget {
                   width: 8,
                   height: 8,
                   margin: const EdgeInsetsDirectional.only(end: 12, top: 8),
-                  decoration: const BoxDecoration(color: WexColors.teal600, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
                 ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

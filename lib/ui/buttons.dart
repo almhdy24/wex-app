@@ -3,7 +3,7 @@ import '../core/design/colors.g.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 
-/// Solid teal primary (52px). The label keeps its width while [loading] (no layout jump).
+/// Solid navy primary (52px). The label keeps its width while [loading] (no layout jump).
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

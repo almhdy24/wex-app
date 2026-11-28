@@ -85,7 +85,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ),
         error: (_, __) => ErrorState(message: 'تعذّر تحميل الطلب.', onRetry: () => ref.invalidate(orderDetailProvider(widget.orderNumber))),
         data: (o) => RefreshIndicator(
-          color: WexColors.teal600,
+          color: WexColors.navy600,
           onRefresh: () async => ref.invalidate(orderDetailProvider(widget.orderNumber)),
           child: ListView(
             padding: AppScaffold.listPadding(context, top: 4),
@@ -280,10 +280,10 @@ class _Note extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: good ? WexColors.successBg : WexColors.teal50,
+            color: good ? WexColors.successBg : WexColors.navy50,
             borderRadius: BorderRadius.circular(Radii.card),
           ),
-          child: Text(text, style: WexText.body.copyWith(color: good ? WexColors.successText : WexColors.teal700)),
+          child: Text(text, style: WexText.body.copyWith(color: good ? WexColors.successText : WexColors.navy700)),
         ),
       );
 }
@@ -412,13 +412,13 @@ class _Step extends StatelessWidget {
       _Node.done => Container(
           width: 24,
           height: 24,
-          decoration: const BoxDecoration(color: WexColors.teal600, shape: BoxShape.circle),
+          decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
           child: const Icon(LucideIcons.check, size: 14, color: WexColors.surface)),
       _Node.current => Container(
           width: 24,
           height: 24,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: WexColors.teal600, width: 2)),
-          child: Center(child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: WexColors.teal600, shape: BoxShape.circle)))),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: WexColors.navy600, width: 2)),
+          child: Center(child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle)))),
       _Node.bad => Container(
           width: 24,
           height: 24,

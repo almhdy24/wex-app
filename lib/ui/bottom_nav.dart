@@ -19,7 +19,7 @@ const navItems = [
   NavItem(LucideIcons.user, 'حسابي'),
 ];
 
-/// Custom bottom nav: 64px + safe inset, floating shadow, 3px teal bar on the top edge of the
+/// Custom bottom nav: 64px + safe inset, floating shadow, 3px navy bar on the top edge of the
 /// active item (animated width), labels always visible. No Material NavigationBar, no pill.
 class AppBottomNav extends StatelessWidget {
   final int index;
@@ -75,7 +75,7 @@ class _NavCell extends StatelessWidget {
             height: 3,
             width: active ? 32 : 0,
             decoration: const BoxDecoration(
-              color: WexColors.teal600,
+              color: WexColors.navy600,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(3)),
             ),
           ),

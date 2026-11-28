@@ -38,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
 
     return AppScaffold(
       body: RefreshIndicator(
-        color: WexColors.teal600,
+        color: WexColors.navy600,
         onRefresh: () async {
           ref.invalidate(shopProvider);
           ref.invalidate(featuredProvider);
@@ -224,7 +224,7 @@ class _TrustRow extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(cells[i].$1, size: 22, color: WexColors.teal600),
+                    Icon(cells[i].$1, size: 22, color: WexColors.navy600),
                     const SizedBox(height: 8),
                     Text(cells[i].$2, textAlign: TextAlign.center, style: WexText.label.copyWith(color: WexColors.ink900)),
                   ]),

@@ -120,7 +120,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                                   label: 'أضف إلى السلة',
                                   child: Material(
                                     key: _btnKey,
-                                    color: WexColors.teal600,
+                                    color: WexColors.navy600,
                                     borderRadius: BorderRadius.circular(Radii.control),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(Radii.control),

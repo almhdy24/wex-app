@@ -51,7 +51,7 @@ class PushPreferencesScreen extends ConsumerWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(label, style: WexText.body.copyWith(fontWeight: FontWeight.w500)),
         value: value,
-        activeThumbColor: WexColors.teal600,
+        activeThumbColor: WexColors.navy600,
         onChanged: onChanged,
       );
 }

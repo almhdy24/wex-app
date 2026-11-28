@@ -65,7 +65,7 @@ class _CartActionState extends ConsumerState<CartAction> with SingleTickerProvid
                     constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: WexColors.teal600, borderRadius: BorderRadius.all(Radius.circular(9))),
+                    decoration: const BoxDecoration(color: WexColors.navy600, borderRadius: BorderRadius.all(Radius.circular(9))),
                     child: Text('$count', style: WexText.label.copyWith(color: WexColors.surface, fontSize: 11, height: 1.2, fontWeight: FontWeight.w700)),
                   ),
                 ),

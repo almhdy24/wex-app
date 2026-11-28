@@ -42,7 +42,7 @@ class PushService {
     await FirebaseMessaging.instance.requestPermission();
 
     // Local notification channels (match the backend FcmProvider routing).
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('@drawable/ic_stat_wex');
     await _local.initialize(
       const InitializationSettings(android: androidInit),
       onDidReceiveNotificationResponse: (resp) {

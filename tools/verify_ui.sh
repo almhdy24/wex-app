@@ -6,9 +6,13 @@
 set -u
 ROOT="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 WEB="${2:-}"
+API="${3:-}"
 ALLOW="$ROOT/tools/verify_allowlist.txt"
 FAIL=0
-VIOLET='3E4EE8|3340D4|6A5CF0|5A54E6|2E3BC4'
+# Old brands: Nile Night (teal/ink/sun) + the earlier indigo set. Hex and rgb() equivalents.
+OLD_HEX='0B1F2A|123242|0A7B83|14A0A8|076268|C9E7E9|E4F3F4|F7F6F2|EFEDE6|E6E3DA|5B6670|FFB020|E89A00|9A5B00|FFE3A8|FFF3DB|0F3A44|A7AEB4|3E4EE8|3340D4|6A5CF0|5A54E6|2E3BC4|111833'
+OLD_RGB='11, ?31, ?42|10, ?123, ?131|20, ?160, ?168|7, ?98, ?104|51, ?64, ?212|90, ?84, ?230|106, ?92, ?240|62, ?78, ?232'
+VIOLET="$OLD_HEX|rgba?\\(($OLD_RGB)"
 
 allowed() { # $1=file $2=rule
   [ -f "$ALLOW" ] || return 1
@@ -39,9 +43,12 @@ GEN="colors.g.dart"
 
 # a) violet palette (case-insensitive, also 0xFF forms) in app (+web)
 report violet "old violet hex" < <(rg -n -i --no-heading -g '!*.g.dart' -g '!*.png' -g '!*.ttf' -e "($VIOLET)" "$ROOT/lib" "$ROOT/tokens" 2>/dev/null)
-[ -n "$WEB" ] && report violet "old violet hex (web)" < <(rg -n -i --no-heading -g '*.{css,js,jsx,ts,tsx,html,json}' -e "($VIOLET)" "$WEB" 2>/dev/null)
+[ -n "$WEB" ] && report violet "old brand color (web)" < <(rg -n -i --no-heading -g '*.{css,js,jsx,ts,tsx,html,json,svg,webmanifest}' -e "($VIOLET)" "$WEB" "$WEB/../index.html" "$WEB/../public" 2>/dev/null)
+[ -n "$API" ] && report violet "old brand color (backend)" < <(rg -n -i --no-heading -g '*.{php,css,html,svg,json}' -e "($VIOLET)" "$API/app" "$API/public" 2>/dev/null)
 
+rg -n -i --no-heading -g '!*.g.dart' -g '*.{dart,css,js,jsx,ts,tsx,html,json,py,php,md}' -e '(^|[^a-z])teal[-_]?[0-9]{2,3}|--v2-teal|--wex-teal|TagKind\.teal|PromoTheme\.teal' "$ROOT/lib" "$ROOT/tokens" "$ROOT/scripts" ${WEB:+"$WEB"} 2>/dev/null | grep -v 'check_contrast' | report teal-token "old teal token name (renamed navy)"
 # b) Flutter rules
+report childaspect "childAspectRatio on a grid (use content-driven heights)" < <(rg -n --no-heading -g '*.dart' 'childAspectRatio' "$ROOT/lib")
 report flutter-colors "Colors.* other than Colors.transparent" < <(rg -n -P --no-heading -g '*.dart' '(?<![A-Za-z])Colors\.(?!transparent\b)\w+' "$ROOT/lib")
 report flutter-color-literal "Color literal outside $GEN" < <(rg -n -P --no-heading -g '*.dart' -g "!$GEN" '\bColor\(0x|Color\.fromRGBO|Color\.fromARGB' "$ROOT/lib")
 report flutter-hex "hex literal outside $GEN" < <(rg -n -P --no-heading -g '*.dart' -g "!$GEN" '(?<![A-Za-z0-9_])#[0-9A-Fa-f]{6}\b|0xFF[0-9A-Fa-f]{6}\b' "$ROOT/lib")

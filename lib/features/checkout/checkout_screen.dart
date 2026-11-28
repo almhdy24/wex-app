@@ -305,9 +305,9 @@ class _Choice extends StatelessWidget {
           duration: Motion.base,
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: selected ? WexColors.teal50 : WexColors.surface,
+            color: selected ? WexColors.navy50 : WexColors.surface,
             borderRadius: BorderRadius.circular(Radii.card),
-            border: Border.all(color: selected ? WexColors.teal600 : WexColors.line, width: selected ? 2 : 1),
+            border: Border.all(color: selected ? WexColors.navy600 : WexColors.line, width: selected ? 2 : 1),
           ),
           child: Material(
             color: Colors.transparent,
@@ -329,7 +329,7 @@ class _Choice extends StatelessWidget {
                       if (badge != null) ...[const SizedBox(height: 8), AppTag(badge!, kind: TagKind.success)],
                     ]),
                   ),
-                  Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle, size: 22, color: selected ? WexColors.teal600 : WexColors.disabled),
+                  Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle, size: 22, color: selected ? WexColors.navy600 : WexColors.disabled),
                 ]),
               ),
             ),

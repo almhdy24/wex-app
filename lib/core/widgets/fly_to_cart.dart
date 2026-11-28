@@ -86,7 +86,7 @@ class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
                   width: size,
                   height: size,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: WexColors.teal600, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
                   child: Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6),
                 ),
               ),

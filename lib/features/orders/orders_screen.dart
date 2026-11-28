@@ -122,7 +122,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           final rest = _filter == OrderFilter.all ? shown.where((o) => !active.contains(o)).toList() : shown;
           final showActiveSection = _filter == OrderFilter.all && active.isNotEmpty;
           return RefreshIndicator(
-            color: WexColors.teal600,
+            color: WexColors.navy600,
             onRefresh: () async => ref.invalidate(ordersListProvider),
             child: ListView(
               padding: AppScaffold.listPadding(context, top: 4),

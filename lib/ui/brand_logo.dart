@@ -16,7 +16,7 @@ class _SymbolPainter extends CustomPainter {
     final k = size.width / 64;
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, size.height), Radius.circular(18 * k)),
-      Paint()..color = WexColors.teal600,
+      Paint()..color = WexColors.navy600,
     );
     final path = Path()
       ..moveTo(13 * k, 19 * k)

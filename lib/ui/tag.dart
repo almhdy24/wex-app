@@ -3,7 +3,7 @@ import '../core/design/colors.g.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 
-enum TagKind { neutral, sun, success, danger, teal }
+enum TagKind { neutral, sun, success, danger, navy }
 
 /// Compact label. [dense] = 11px card tag; default = 28px tag used in a Wrap (identical heights).
 class AppTag extends StatelessWidget {
@@ -18,7 +18,7 @@ class AppTag extends StatelessWidget {
       TagKind.sun => (WexColors.sun50, WexColors.sun700, WexColors.sun100),
       TagKind.success => (WexColors.successBg, WexColors.successText, WexColors.successBg),
       TagKind.danger => (WexColors.dangerBg, WexColors.dangerText, WexColors.dangerBg),
-      TagKind.teal => (WexColors.teal50, WexColors.teal700, WexColors.teal100),
+      TagKind.navy => (WexColors.navy50, WexColors.navy700, WexColors.navy100),
       TagKind.neutral => (WexColors.surface, WexColors.ink900, WexColors.line),
     };
     return Container(
@@ -49,8 +49,8 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (kind) {
       StatusKind.pending => (WexColors.sun50, WexColors.sun700),
-      StatusKind.review => (WexColors.teal50, WexColors.teal700),
-      StatusKind.confirmed => (WexColors.teal50, WexColors.teal700),
+      StatusKind.review => (WexColors.navy50, WexColors.navy700),
+      StatusKind.confirmed => (WexColors.navy50, WexColors.navy700),
       StatusKind.done => (WexColors.successBg, WexColors.successText),
       StatusKind.bad => (WexColors.dangerBg, WexColors.dangerText),
       StatusKind.neutral => (WexColors.sunken, WexColors.muted),

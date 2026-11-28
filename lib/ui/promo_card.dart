@@ -14,7 +14,7 @@ import 'gradients.dart';
 double promoHeight(BuildContext context, [double base = 172]) =>
     base * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
 
-/// Banner: 172px (2:1 at 360), radius 20, padding 20. Themes: ink | teal | sun | paper.
+/// Banner: 172px (2:1 at 360), radius 20, padding 20. Themes: ink | navy | sun | paper.
 /// Layouts: text | image (scrim on the text side) | split (text 60% / image 40%).
 class PromoCard extends ConsumerStatefulWidget {
   final Promotion promo;
@@ -54,14 +54,14 @@ class _PromoCardState extends ConsumerState<PromoCard> {
         PromoTheme.ink => (
             bg: WexColors.ink900, fg: WexColors.surface, sub: WexColors.onInkMuted, ctaBg: WexColors.sun500,
             ctaFg: WexColors.ink900, badgeBg: WexColors.sun500, badgeFg: WexColors.ink900, border: false),
-        PromoTheme.teal => (
-            bg: WexColors.teal700, fg: WexColors.surface, sub: WexColors.teal100, ctaBg: WexColors.surface,
+        PromoTheme.navy => (
+            bg: WexColors.navy700, fg: WexColors.surface, sub: WexColors.navy100, ctaBg: WexColors.surface,
             ctaFg: WexColors.ink900, badgeBg: WexColors.sun500, badgeFg: WexColors.ink900, border: false),
         PromoTheme.sun => (
             bg: WexColors.sun500, fg: WexColors.ink900, sub: WexColors.ink800, ctaBg: WexColors.ink900,
             ctaFg: WexColors.surface, badgeBg: WexColors.ink800, badgeFg: WexColors.surface, border: false),
         PromoTheme.paper => (
-            bg: WexColors.sunken, fg: WexColors.ink900, sub: WexColors.muted, ctaBg: WexColors.teal600,
+            bg: WexColors.sunken, fg: WexColors.ink900, sub: WexColors.muted, ctaBg: WexColors.navy600,
             ctaFg: WexColors.surface, badgeBg: WexColors.sun500, badgeFg: WexColors.ink900, border: true),
       };
 
@@ -168,10 +168,10 @@ class PromoCompact extends StatelessWidget {
   const PromoCompact({super.key, required this.promo, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    final dark = promo.theme == PromoTheme.ink || promo.theme == PromoTheme.teal;
+    final dark = promo.theme == PromoTheme.ink || promo.theme == PromoTheme.navy;
     final bg = switch (promo.theme) {
       PromoTheme.ink => WexColors.ink900,
-      PromoTheme.teal => WexColors.teal700,
+      PromoTheme.navy => WexColors.navy700,
       PromoTheme.sun => WexColors.sun500,
       PromoTheme.paper => WexColors.sunken,
     };

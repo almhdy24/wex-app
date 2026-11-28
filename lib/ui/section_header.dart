@@ -16,7 +16,7 @@ class SectionHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Text('عرض الكل', style: WexText.body.copyWith(color: WexColors.teal600, fontWeight: FontWeight.w500)),
+              child: Text('عرض الكل', style: WexText.body.copyWith(color: WexColors.navy600, fontWeight: FontWeight.w500)),
             ),
           ),
       ]);
