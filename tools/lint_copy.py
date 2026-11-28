@@ -76,6 +76,9 @@ def scan(roots, glossary_rules):
             for line, s in strings(p, text):
                 if s.lstrip().startswith(("http", "/", "package:")) or re.fullmatch(r"[\w\-./]+", s):
                     continue
+                if re.match(r"^\[?\^?\[", s) or "[0-9" in s or "\\d" in s:  # regex literals, not copy
+                    continue
+                s = re.sub(r"\$\{[^}]*\}", "X", s)  # Dart/JS interpolation is code
                 for name, pat, level, msg in RULES + glossary_rules:
                     for m in pat.finditer(s):
                         findings.append((level, str(p), line, name, msg, s.strip()[:90]))
