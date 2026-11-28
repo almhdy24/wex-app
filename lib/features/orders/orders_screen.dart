@@ -6,13 +6,13 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/design/colors.g.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
-import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../core/format/plural.dart';
 import '../../data/models/order.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
+import '../../ui/date_text.dart';
 import '../../ui/gradients.dart';
 import '../../ui/icons.dart';
 import '../../ui/money_text.dart';
@@ -210,19 +210,7 @@ class _OrderCard extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(order.orderNumber, maxLines: 1, softWrap: false, style: WexText.numeric),
-                      ),
-                    ),
-                  ),
-                ),
+                Expanded(child: OrderNo(order.orderNumber)),
                 const SizedBox(width: 8),
                 StatusPill(label, kind: statusKind(order.status)),
               ]),
@@ -244,7 +232,7 @@ class _OrderCard extends ConsumerWidget {
               Row(children: [
                 MoneyText(order.totalSdg),
                 const Spacer(),
-                if (order.createdAt != null) Text(formatDateTimeAr(order.createdAt!), style: WexText.bodyS),
+                if (order.createdAt != null) DateText(order.createdAt!),
               ]),
               if (order.status == OrderStatus.pendingPayment) ...[
                 const SizedBox(height: 12),

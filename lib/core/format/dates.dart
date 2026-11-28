@@ -15,14 +15,16 @@ String formatTime12(DateTime utc) {
   return '$h:${k.minute.toString().padLeft(2, '0')} ${k.hour < 12 ? 'ص' : 'م'}';
 }
 
-/// "27 نوفمبر 2026"
+/// "27 نوفمبر 2026". Wrapped in a right-to-left isolate so day/month/year keep their reading order
+/// in any surrounding direction (never "نوفمبر 27 2026").
 String formatDateAr(DateTime utc) {
   final k = toKhartoum(utc);
-  return '${k.day} ${_months[k.month - 1]} ${k.year}';
+  return '$rli${k.day} ${_months[k.month - 1]} ${k.year}$pdi';
 }
 
-/// "27 نوفمبر 2026 · 1:48 ص"
-String formatDateTimeAr(DateTime utc) => '${formatDateAr(utc)} · ${formatTime12(utc)}';
+/// "27 نوفمبر 2026 · 1:48 ص" (one RTL isolate for the whole phrase).
+String formatDateTimeAr(DateTime utc) =>
+    '$rli${stripIsolates(formatDateAr(utc))} · ${formatTime12(utc)}$pdi';
 
 /// Wall-clock minutes (0..1439) -> "9:00 م".
 String formatMinutes12(int minutes) {
@@ -43,4 +45,4 @@ String formatCountdown(Duration d, {bool alwaysHours = false}) {
 }
 
 /// Strips direction marks from [s] (handy for tests).
-String stripIsolates(String s) => s.replaceAll(lri, '').replaceAll(pdi, '');
+String stripIsolates(String s) => s.replaceAll(lri, '').replaceAll(rli, '').replaceAll(pdi, '');

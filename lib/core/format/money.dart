@@ -1,6 +1,7 @@
 /// Pure Dart (no flutter imports). Bidi-safe money, order numbers.
 const String lri = '\u2066'; // LEFT-TO-RIGHT ISOLATE
 const String pdi = '\u2069'; // POP DIRECTIONAL ISOLATE
+const String rli = '\u2067'; // RIGHT-TO-LEFT ISOLATE
 const String currencyUnit = 'ج.س';
 
 String isolate(String s) => '$lri$s$pdi';

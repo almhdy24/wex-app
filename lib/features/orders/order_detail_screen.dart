@@ -15,6 +15,7 @@ import '../../data/models/order.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
+import '../../ui/date_text.dart';
 import '../../ui/icons.dart';
 import '../../ui/money_text.dart';
 import '../../ui/skeleton.dart';
@@ -189,7 +190,7 @@ class _Header extends StatelessWidget {
         Row(children: [
           StatusPill(order.statusLabel.isEmpty ? statusText(order.status) : order.statusLabel, kind: statusKind(order.status)),
           const SizedBox(width: 12),
-          if (date != null) Flexible(child: Text(formatDateTimeAr(date), style: WexText.bodyS)),
+          if (date != null) Flexible(child: DateText(date)),
         ]),
       ]),
     );
@@ -437,7 +438,7 @@ class _Step extends StatelessWidget {
             padding: EdgeInsets.only(bottom: last ? 0 : 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(event.statusText, style: WexText.body.copyWith(fontWeight: FontWeight.w600, color: node == _Node.bad ? WexColors.danger : WexColors.ink900)),
-              if (event.createdAt != null) Text(formatDateTimeAr(event.createdAt!), style: WexText.bodyS),
+              if (event.createdAt != null) DateText(event.createdAt!),
               if ((event.note ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(event.note!, style: WexText.bodyS)),
             ]),
           ),

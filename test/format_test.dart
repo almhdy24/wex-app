@@ -33,8 +33,9 @@ void main() {
   group('dates (Africa/Khartoum UTC+2)', () {
     test('format with Arabic month and ص/م', () {
       // 2026-11-26 23:48 UTC == 27 Nov 01:48 Khartoum
-      expect(formatDateTimeAr(DateTime.utc(2026, 11, 26, 23, 48)), '27 نوفمبر 2026 · 1:48 ص');
-      expect(formatDateTimeAr(DateTime.utc(2026, 11, 27, 10, 5)), '27 نوفمبر 2026 · 12:05 م');
+      expect(stripIsolates(formatDateTimeAr(DateTime.utc(2026, 11, 26, 23, 48))), '27 نوفمبر 2026 · 1:48 ص');
+      expect(formatDateTimeAr(DateTime.utc(2026, 11, 26, 23, 48)).codeUnitAt(0), 0x2067);
+      expect(stripIsolates(formatDateTimeAr(DateTime.utc(2026, 11, 27, 10, 5))), '27 نوفمبر 2026 · 12:05 م');
       expect(formatTime12(DateTime.utc(2026, 1, 1, 22, 0)), '12:00 ص');
     });
     test('countdown formatting', () {
