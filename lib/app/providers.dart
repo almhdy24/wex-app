@@ -97,3 +97,15 @@ final dealsProvider = FutureProvider.autoDispose<List<ProductListItem>>((ref) as
     return const [];
   }
 });
+
+/// Item counts per type for the home category cells. Failures -> empty map (counts simply hide).
+final categoryCountsProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  try {
+    final repo = ref.read(productRepositoryProvider);
+    final types = ['laptop', 'phone', 'accessory'];
+    final pages = await Future.wait([for (final t in types) repo.list(ProductQuery(type: t, perPage: 1))]);
+    return {for (var i = 0; i < types.length; i++) types[i]: pages[i].meta.total};
+  } catch (_) {
+    return const {};
+  }
+});

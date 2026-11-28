@@ -33,7 +33,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final p = widget.product;
     ref.read(cartControllerProvider.notifier).addListItem(p);
     HapticFeedback.lightImpact();
-    flyToCart(_btnKey.currentContext ?? context);
+    flyToCart(_btnKey.currentContext ?? context, imageUrl: p.cardUrl);
     setState(() => _justAdded = true);
     Future.delayed(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _justAdded = false);
@@ -48,6 +48,65 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final chips = p.specChips.isNotEmpty ? p.specChips : specChips(p.specs);
     final inCart = ref.watch(cartControllerProvider).where((e) => e.productId == p.id).firstOrNull;
     final cart = ref.read(cartControllerProvider.notifier);
+
+    final priceBlock = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      if (p.isDeal) MoneyText(p.compareAtSdg!, style: WexText.label, strike: true),
+      MoneyText(p.priceSdg),
+    ]);
+
+    final addButton = Semantics(
+      button: true,
+      label: 'أضف إلى السلة',
+      child: Material(
+        key: _btnKey,
+        color: WexColors.navy600,
+        borderRadius: BorderRadius.circular(Radii.control),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.control),
+          onTap: _add,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: AnimatedSwitcher(
+              duration: Motion.fast,
+              child: Icon(_justAdded ? LucideIcons.check : LucideIcons.plus,
+                  key: ValueKey(_justAdded), size: 20, color: WexColors.surface),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Widget bottom() {
+      if (p.isOutOfStock) {
+        return const Align(alignment: AlignmentDirectional.centerStart, child: AppTag('نفد من المخزون', kind: TagKind.danger));
+      }
+      if (inCart == null) {
+        return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: priceBlock),
+          const SizedBox(width: 8),
+          addButton,
+        ]);
+      }
+      final stepper = QtyStepper(
+        quantity: inCart.quantity,
+        max: inCart.maxQty,
+        onInc: () => cart.setQuantity(p.id, inCart.quantity + 1),
+        onDec: () => cart.setQuantity(p.id, inCart.quantity - 1),
+      );
+      // The compact stepper shares the row with the price; when the card is too narrow the price
+      // takes its own line above.
+      return LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth >= 200) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: priceBlock), const SizedBox(width: 8), stepper]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          priceBlock,
+          const SizedBox(height: 8),
+          Align(alignment: AlignmentDirectional.centerEnd, child: stepper),
+        ]);
+      });
+    }
 
     return Semantics(
       button: true,
@@ -65,14 +124,21 @@ class _ProductCardState extends ConsumerState<ProductCard> {
             padding: const EdgeInsets.all(8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Stack(children: [
-                ProductPhoto(url: p.thumbUrl, heroTag: 'product-${p.id}', memWidth: 420),
-                if (cond.isNotEmpty) PositionedDirectional(top: 8, start: 8, child: AppTag(cond, dense: true)),
+                // 4:3 cover crop (server card image) on the sunken tile, radius 8.
+                ProductPhoto(
+                  url: p.cardUrl,
+                  heroTag: 'product-${p.id}',
+                  memWidth: 420,
+                  fit: BoxFit.cover,
+                  padding: 0,
+                  radius: BorderRadius.circular(8),
+                ),
+                if (cond.isNotEmpty) PositionedDirectional(top: 6, start: 6, child: AppTag(cond, dense: true)),
               ]),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (t.brand.isNotEmpty)
-                    Text(t.brand, textDirection: TextDirection.ltr, style: WexText.label),
+                  if (t.brand.isNotEmpty) Text(t.brand, textDirection: TextDirection.ltr, style: WexText.label),
                   Text(t.model,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -89,56 +155,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         style: WexText.label.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                   ],
                   const SizedBox(height: 12),
-                  if (p.isDeal)
-                    MoneyText(p.compareAtSdg!, style: WexText.label, strike: true)
-                  else
-                    const SizedBox(height: 0),
-                  MoneyText(p.priceSdg),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 40,
-                    child: p.isOutOfStock
-                        ? const Align(alignment: AlignmentDirectional.centerStart, child: AppTag('غير متوفر', kind: TagKind.danger))
-                        : inCart != null
-                            ? Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Row(children: [
-                                  Expanded(
-                                    child: QtyStepper(
-                                      quantity: inCart.quantity,
-                                      max: inCart.maxQty,
-                                      onInc: () => cart.setQuantity(p.id, inCart.quantity + 1),
-                                      onDec: () => cart.setQuantity(p.id, inCart.quantity - 1),
-                                    ),
-                                  ),
-                                ]),
-                              )
-                            : Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: Semantics(
-                                  button: true,
-                                  label: 'أضف إلى السلة',
-                                  child: Material(
-                                    key: _btnKey,
-                                    color: WexColors.navy600,
-                                    borderRadius: BorderRadius.circular(Radii.control),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(Radii.control),
-                                      onTap: _add,
-                                      child: SizedBox(
-                                        width: 40,
-                                        height: 40,
-                                        child: AnimatedSwitcher(
-                                          duration: Motion.fast,
-                                          child: Icon(_justAdded ? LucideIcons.check : LucideIcons.plus,
-                                              key: ValueKey(_justAdded), size: 20, color: WexColors.surface),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                  ),
+                  bottom(),
                 ]),
               ),
             ]),

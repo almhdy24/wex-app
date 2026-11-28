@@ -10,7 +10,7 @@ abstract final class Sp {
 
 /// Radii: 12 controls/thumbnails, 20 cards/banners, 28 sheet tops, 8 tags; pill only for count badges.
 abstract final class Radii {
-  static const tag = 8.0;
+  static const tag = 6.0;
   static const control = 12.0;
   static const card = 20.0;
   static const sheetTop = 28.0;

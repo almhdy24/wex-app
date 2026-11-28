@@ -69,6 +69,9 @@ def scan(roots, glossary_rules):
                 continue
             if p.name.endswith(".g.dart"):
                 continue
+            # CLI developer output and historical (already-applied) migrations are not UI copy.
+            if "Commands" in p.parts or re.search(r"Migrations/2026-11-(1\d|2[0-7])-", str(p)):
+                continue
             try:
                 text = p.read_text(encoding="utf-8")
             except Exception:

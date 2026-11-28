@@ -6,7 +6,6 @@ import '../../core/design/colors.g.dart';
 import '../../core/design/spacing.dart';
 import '../../data/models/promotion.dart';
 import '../../ui/promo_card.dart';
-import '../../ui/skeleton.dart';
 import 'promo_actions.dart';
 
 /// home_hero carousel: viewportFraction .92 (next banner peeks), 5s autoplay that pauses on touch
@@ -64,9 +63,8 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel> with WidgetsBindi
   Widget build(BuildContext context) {
     final async = ref.watch(promotionsProvider(widget.placement));
     return async.when(
-      loading: () => const SkeletonScope(
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: SkeletonBox(height: 172, radius: Radii.card)),
-      ),
+      // While loading (or on error) nothing is reserved: no dead gap under the search field.
+      loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
       data: (list) {
         if (list.isEmpty) return const SizedBox.shrink();
@@ -74,11 +72,13 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel> with WidgetsBindi
         if (_index == 0) _scheduleView(list.first);
         if (list.length == 1) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             child: PromoCard(promo: list.first, onTap: () => handlePromoTap(context, ref, list.first)),
           );
         }
-        return Column(children: [
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(children: [
           RepaintBoundary(
             child: SizedBox(
               height: promoHeight(context),
@@ -113,7 +113,8 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel> with WidgetsBindi
                 decoration: BoxDecoration(color: i == _index ? WexColors.ink900 : WexColors.line, borderRadius: BorderRadius.circular(2)),
               ),
           ]),
-        ]);
+        ]),
+        );
       },
     );
   }

@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../core/design/colors.g.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
+import '../../core/format/plural.dart';
 import '../../core/format/store_status.dart';
 import '../../core/utils/arabic_duration.dart';
 import '../../core/utils/launchers.dart';
@@ -15,6 +16,7 @@ import '../../ui/app_scaffold.dart';
 import '../../ui/brand_logo.dart';
 import '../../ui/buttons.dart';
 import '../../ui/cart_action.dart';
+import '../../ui/notif_action.dart';
 import '../../ui/icons.dart';
 import '../../ui/product_card.dart';
 import '../../ui/section_header.dart';
@@ -35,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
     final shop = ref.watch(shopProvider).valueOrNull;
     final featured = ref.watch(featuredProvider);
     final deals = ref.watch(dealsProvider).valueOrNull ?? const <ProductListItem>[];
+    final counts = ref.watch(categoryCountsProvider).valueOrNull ?? const <String, int>{};
 
     return AppScaffold(
       body: RefreshIndicator(
@@ -56,7 +59,7 @@ class HomeScreen extends ConsumerWidget {
                 height: 56,
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(start: 16, end: 4),
-                  child: Row(children: [Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: BrandLockup())), CartAction()]),
+                  child: Row(children: [Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: BrandLockup())), NotifAction(), CartAction()]),
                 ),
               ),
               // Search
@@ -89,18 +92,17 @@ class HomeScreen extends ConsumerWidget {
               ),
               const _Strip(),
               const PromoCarousel(),
-              const SizedBox(height: 24),
               // Categories
               const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('تسوّق حسب الفئة', style: WexText.titleM)),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(children: [
-                  _CategoryCell(LucideIcons.laptop, 'حواسيب', () => context.go('/catalog?type=laptop')),
+                  _CategoryCell(LucideIcons.laptop, 'حواسيب', counts['laptop'] == null ? null : devicesLabel(counts['laptop']!), () => context.go('/catalog?type=laptop')),
                   const SizedBox(width: 12),
-                  _CategoryCell(LucideIcons.smartphone, 'هواتف', () => context.go('/catalog?type=phone')),
+                  _CategoryCell(LucideIcons.smartphone, 'هواتف', counts['phone'] == null ? null : devicesLabel(counts['phone']!), () => context.go('/catalog?type=phone')),
                   const SizedBox(width: 12),
-                  _CategoryCell(LucideIcons.headphones, 'ملحقات', () => context.go('/catalog?type=accessory')),
+                  _CategoryCell(LucideIcons.headphones, 'ملحقات', counts['accessory'] == null ? null : piecesLabel(counts['accessory']!), () => context.go('/catalog?type=accessory')),
                 ]),
               ),
               const SizedBox(height: 24),
@@ -170,8 +172,9 @@ class _Strip extends ConsumerWidget {
 class _CategoryCell extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String? count;
   final VoidCallback onTap;
-  const _CategoryCell(this.icon, this.label, this.onTap);
+  const _CategoryCell(this.icon, this.label, this.count, this.onTap);
   @override
   Widget build(BuildContext context) => Expanded(
         child: Semantics(
@@ -190,6 +193,7 @@ class _CategoryCell extends StatelessWidget {
                   Icon(icon, size: 28, color: WexColors.ink900),
                   const SizedBox(height: 8),
                   Text(label, style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
+                  if (count != null) Text(count!, style: WexText.label),
                 ]),
               ),
             ),
@@ -238,24 +242,24 @@ class _TrustRow extends StatelessWidget {
   }
 }
 
-/// Horizontal rail: 168px cards, snap scrolling, equal heights.
+/// Horizontal rail: card width from layout math ((screen - 32 - 12) / 2.15), heights follow the content
+/// (equal within the rail), never a fixed pixel height.
 class _Rail extends StatelessWidget {
   final List<ProductListItem> items;
   const _Rail({required this.items});
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-    final w = MediaQuery.of(context).size.width;
-    return SizedBox(
-      height: 340 * scale,
-      child: PageView.builder(
-        padEnds: false,
-        controller: PageController(viewportFraction: (168 + 12) / w),
-        itemCount: items.length,
-        itemBuilder: (context, i) => Padding(
-          padding: EdgeInsetsDirectional.only(start: i == 0 ? 16 : 0, end: 12, top: 8, bottom: 8),
-          child: ProductCard(product: items[i], onTap: () => context.push('/products/${items[i].slug}')),
-        ),
+    final cardW = (MediaQuery.of(context).size.width - 32 - 12) / 2.15;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            SizedBox(width: cardW, child: ProductCard(product: items[i], onTap: () => context.push('/products/${items[i].slug}'))),
+          ],
+        ]),
       ),
     );
   }
@@ -267,9 +271,9 @@ class _RailSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: Row(children: [
-          Expanded(child: SkeletonBox(height: 300, radius: Radii.card)),
+          Expanded(child: SkeletonBox(height: 260, radius: Radii.card)),
           SizedBox(width: 12),
-          Expanded(child: SkeletonBox(height: 300, radius: Radii.card)),
+          Expanded(child: SkeletonBox(height: 260, radius: Radii.card)),
         ]),
       );
 }

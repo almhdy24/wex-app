@@ -26,7 +26,7 @@ abstract final class CartTargets {
 /// A small branded disc flies from [source] to the cart icon along a curved path,
 /// then the badge bounces (CartButton animates its count change). Skipped when the
 /// OS asks for reduced motion or no cart icon is visible.
-void flyToCart(BuildContext source) {
+void flyToCart(BuildContext source, {String? imageUrl}) {
   HapticFeedback.mediumImpact();
   if (MediaQuery.of(source).disableAnimations) return;
   final box = source.findRenderObject();
@@ -38,7 +38,7 @@ void flyToCart(BuildContext source) {
 
   late OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) => _Fly(start: start, end: end, onDone: () => entry.remove()),
+    builder: (_) => _Fly(start: start, end: end, imageUrl: imageUrl, onDone: () => entry.remove()),
   );
   overlay.insert(entry);
   Future.delayed(const Duration(milliseconds: 1500), () {
@@ -48,15 +48,16 @@ void flyToCart(BuildContext source) {
 
 class _Fly extends StatefulWidget {
   final Offset start, end;
+  final String? imageUrl;
   final VoidCallback onDone;
-  const _Fly({required this.start, required this.end, required this.onDone});
+  const _Fly({required this.start, required this.end, required this.onDone, this.imageUrl});
   @override
   State<_Fly> createState() => _FlyState();
 }
 
 class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 420))
         ..addStatusListener((s) { if (s == AnimationStatus.completed) widget.onDone(); })
         ..forward();
   @override
@@ -77,7 +78,7 @@ class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
           builder: (_, __) {
             final t = Curves.easeInOutCubic.transform(_c.value);
             final p = _bezier(t);
-            final size = 40 - 22 * t;
+            final size = 56 * (1 - 0.8 * t); // scale 1 -> 0.2
             return Stack(children: [
               Positioned(
                 left: p.dx - size / 2,
@@ -85,9 +86,13 @@ class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
                 child: Container(
                   width: size,
                   height: size,
+                  clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
-                  child: Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6),
+                  decoration: BoxDecoration(color: WexColors.navy600, borderRadius: BorderRadius.circular(size * 0.2)),
+                  child: (widget.imageUrl == null || widget.imageUrl!.isEmpty)
+                      ? Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6)
+                      : Image.network(widget.imageUrl!, fit: BoxFit.cover, width: size, height: size,
+                          errorBuilder: (_, __, ___) => Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6)),
                 ),
               ),
             ]);
