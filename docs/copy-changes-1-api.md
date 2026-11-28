@@ -242,3 +242,6 @@
 ## Skipped
 - API-028 (exact_length wording, low, not a typo), API-030 (https:// hint, low), API-041 (bank name is hardcoded in view; payload has no bank name, needs logic), API-050 date format (needs logic in PaymentAccountService; only the "(توقيت جرينتش)" label was changed to Khartoum would be wrong, see note), API-084 (token template, needs logic).
 - Out-for-delivery canonical label set to `خرج للتوصيل` (per orchestrator) instead of reviewer's `قيد التوصيل`.
+- wex-api/app/Services/ImageService.php:145,157: image-invalid message aligned with PaymentProofService (`الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.`)
+- Api.php:29 final text: `رقم الهاتف غير صالح. أدخل رقماً سودانياً يبدأ بالرقم 09 أو 01.` (avoids tatweel lint hit); PromotionRules.php:114 -> `أدخل رابطاً صحيحاً يبدأ https://`
+- Remaining lint FAILs are in strings not in the review (tatweel "بـ" in SpecSchema/SettingService/PushAdminController, older migrations).
