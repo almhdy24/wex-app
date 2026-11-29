@@ -6,7 +6,8 @@ import '../../core/utils/launchers.dart';
 import '../../data/models/promotion.dart';
 
 /// Runs the promo's action, then records the click (silent on failure).
-Future<void> handlePromoTap(BuildContext context, WidgetRef ref, Promotion p) async {
+Future<void> handlePromoTap(
+    BuildContext context, WidgetRef ref, Promotion p) async {
   ref.read(promotionRepositoryProvider).event(p.id, 'click');
   final v = p.actionValue ?? '';
   switch (p.actionType) {
@@ -27,7 +28,9 @@ Future<void> handlePromoTap(BuildContext context, WidgetRef ref, Promotion p) as
       await openUrl(v);
     case PromoAction.whatsapp:
       final shop = ref.read(shopProvider).valueOrNull;
-      if (shop != null && shop.whatsapp.isNotEmpty) await openWhatsApp(shop.whatsapp, text: v);
+      if (shop != null && shop.whatsapp.isNotEmpty) {
+        await openWhatsApp(shop.whatsapp, text: v);
+      }
     case PromoAction.none:
       break;
   }
@@ -37,5 +40,7 @@ final _viewed = <int>{};
 
 /// One view event per session per promo.
 void recordPromoView(WidgetRef ref, Promotion p) {
-  if (_viewed.add(p.id)) ref.read(promotionRepositoryProvider).event(p.id, 'view');
+  if (_viewed.add(p.id)) {
+    ref.read(promotionRepositoryProvider).event(p.id, 'view');
+  }
 }

@@ -132,13 +132,16 @@ List<String> specChips(Map<String, String> specs) {
     final m = RegExp(r'i[3579]', caseSensitive: false).firstMatch(v) ??
         RegExp(r'Ryzen\s?\d', caseSensitive: false).firstMatch(v) ??
         RegExp(r'\bM[1-4]\b').firstMatch(v);
-    return m?.group(0)?.replaceFirstMapped(RegExp(r'^I(?=[3579])'), (_) => 'i') ??
+    return m
+            ?.group(0)
+            ?.replaceFirstMapped(RegExp(r'^I(?=[3579])'), (_) => 'i') ??
         (v.length > 12 ? v.substring(0, 12) : v);
   }
 
   String? size(String? v, {bool withType = false}) {
     if (v == null || v.isEmpty) return null;
-    final unit = RegExp(r'(\d+)\s?(GB|TB|جيجابايت|تيرا)?', caseSensitive: false).firstMatch(v);
+    final unit = RegExp(r'(\d+)\s?(GB|TB|جيجابايت|تيرا)?', caseSensitive: false)
+        .firstMatch(v);
     if (unit == null) return null;
     final n = int.tryParse(unit.group(1)!) ?? 0;
     var u = (unit.group(2) ?? '').toUpperCase();
@@ -147,7 +150,10 @@ List<String> specChips(Map<String, String> specs) {
     if (u.isEmpty) u = n >= 64 || n <= 0 ? 'GB' : 'GB';
     final base = '$n$u';
     if (!withType) return base;
-    final type = RegExp(r'SSD|HDD|NVME', caseSensitive: false).firstMatch(v)?.group(0)?.toUpperCase();
+    final type = RegExp(r'SSD|HDD|NVME', caseSensitive: false)
+        .firstMatch(v)
+        ?.group(0)
+        ?.toUpperCase();
     return type == null ? base : '$base $type';
   }
 

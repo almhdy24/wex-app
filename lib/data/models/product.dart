@@ -35,6 +35,7 @@ class ProductListItem {
   final bool isFeatured;
   final String? thumbPath;
   final String? imagePath;
+  final String? cardPath; // 640x480 4:3 cover crop from the server
   final Map<String, String> specs;
   final int? compareAtSdg; // old price (deal) when greater than priceSdg
   final List<String> specChips; // server-derived from the spec schema
@@ -51,6 +52,7 @@ class ProductListItem {
     this.isFeatured = false,
     this.thumbPath,
     this.imagePath,
+    this.cardPath,
     this.specs = const {},
     this.compareAtSdg,
     this.specChips = const [],
@@ -62,6 +64,9 @@ class ProductListItem {
   ProductTitle get title => normalizeProductName(name);
 
   String get thumbUrl => Env.assetUrl(thumbPath ?? imagePath ?? '');
+
+  /// Card image: the server's 4:3 crop, falling back to the thumbnail/original.
+  String get cardUrl => Env.assetUrl(cardPath ?? thumbPath ?? imagePath ?? '');
   bool get isOutOfStock => stockStatus == StockStatus.outOfStock;
 
   factory ProductListItem.fromJson(Map<String, dynamic> j) {
@@ -79,9 +84,14 @@ class ProductListItem {
       isFeatured: j['is_featured'] == true,
       thumbPath: (j['thumb_url'] ?? img['thumb_path'])?.toString(),
       imagePath: (j['primary_image'] ?? img['path'])?.toString(),
+      cardPath: img['card_path']?.toString(),
       specs: _specMap(j['specs']),
-      compareAtSdg: (j['compare_at_sdg'] is num) ? (j['compare_at_sdg'] as num).round() : null,
-      specChips: (j['spec_chips'] is List) ? [for (final c in j['spec_chips']) c.toString()] : const [],
+      compareAtSdg: (j['compare_at_sdg'] is num)
+          ? (j['compare_at_sdg'] as num).round()
+          : null,
+      specChips: (j['spec_chips'] is List)
+          ? [for (final c in j['spec_chips']) c.toString()]
+          : const [],
     );
   }
 }
@@ -183,7 +193,9 @@ class ProductDetail {
       categoryName: cat?['name_ar']?.toString(),
       categoryId: cat?['id'] as int?,
       brandName: brand?['name']?.toString(),
-      compareAtSdg: (j['compare_at_sdg'] is num) ? (j['compare_at_sdg'] as num).round() : null,
+      compareAtSdg: (j['compare_at_sdg'] is num)
+          ? (j['compare_at_sdg'] as num).round()
+          : null,
       images: (j['images'] as List? ?? [])
           .map((e) => ProductImage.fromJson(Map<String, dynamic>.from(e)))
           .toList(),

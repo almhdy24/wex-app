@@ -23,35 +23,40 @@ import 'catalog_controller.dart';
 
 const _types = [
   (value: null, label: 'الكل'),
-  (value: 'laptop', label: 'لابتوبات'),
+  (value: 'laptop', label: 'حواسيب'),
   (value: 'phone', label: 'هواتف'),
   (value: 'accessory', label: 'ملحقات'),
 ];
 
 const _sorts = [
   (value: 'newest', label: 'الأحدث'),
-  (value: 'price_asc', label: 'السعر من الأقل'),
-  (value: 'price_desc', label: 'السعر من الأعلى'),
+  (value: 'price_asc', label: 'السعر: من الأقل إلى الأعلى'),
+  (value: 'price_desc', label: 'السعر: من الأعلى إلى الأقل'),
 ];
 
 const _conditions = [
   (value: null, label: 'الكل'),
   (value: 'new', label: 'جديد'),
   (value: 'used_imported', label: 'مستعمل مستورد'),
-  (value: 'refurbished', label: 'مجدّد'),
+  (value: 'refurbished', label: 'مجدد'),
 ];
 
 class CatalogScreen extends ConsumerStatefulWidget {
   final String? initialType;
   final String? initialSearch;
   final bool autofocusSearch;
-  const CatalogScreen({super.key, this.initialType, this.initialSearch, this.autofocusSearch = false});
+  const CatalogScreen(
+      {super.key,
+      this.initialType,
+      this.initialSearch,
+      this.autofocusSearch = false});
   @override
   ConsumerState<CatalogScreen> createState() => _CatalogScreenState();
 }
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
-  late final ProductQuery _initial = ProductQuery(type: widget.initialType, search: widget.initialSearch);
+  late final ProductQuery _initial =
+      ProductQuery(type: widget.initialType, search: widget.initialSearch);
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
   Timer? _debounce;
@@ -75,8 +80,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     super.dispose();
   }
 
-  int _activeFilters(ProductQuery q) =>
-      [q.brand, q.condition, q.minPriceSdg, q.maxPriceSdg].where((e) => e != null).length;
+  int _activeFilters(ProductQuery q) => [
+        q.brand,
+        q.condition,
+        q.minPriceSdg,
+        q.maxPriceSdg
+      ].where((e) => e != null).length;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +95,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final active = _activeFilters(q);
 
     return AppScaffold(
-      appBar: const AppTopBar(title: 'المتجر', showBack: false, actions: [CartAction()]),
+      appBar: const AppTopBar(
+          title: 'المتجر', showBack: false, actions: [CartAction()]),
       body: Column(children: [
         // Sticky header: search, category chips, count + sort + filter.
         Padding(
@@ -99,11 +109,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               textInputAction: TextInputAction.search,
               onChanged: (v) {
                 _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400), () => ctrl.setSearch(v.trim()));
+                _debounce = Timer(const Duration(milliseconds: 400),
+                    () => ctrl.setSearch(v.trim()));
               },
               decoration: const InputDecoration(
                 hintText: 'ابحث عن لابتوب أو ماركة',
-                prefixIcon: Icon(LucideIcons.search, size: 20, color: WexColors.muted),
+                prefixIcon:
+                    Icon(LucideIcons.search, size: 20, color: WexColors.muted),
                 contentPadding: EdgeInsets.symmetric(vertical: 0),
               ),
             ),
@@ -124,7 +136,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   label: Text(t.label),
                   selected: selected,
                   labelStyle: WexText.body.copyWith(
-                      color: selected ? WexColors.surface : WexColors.ink900, fontWeight: FontWeight.w500),
+                      color: selected ? WexColors.surface : WexColors.ink900,
+                      fontWeight: FontWeight.w500),
                   onSelected: (_) => ctrl.setType(t.value),
                 );
               },
@@ -134,7 +147,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(children: [
-            Expanded(child: Text(state.loading ? ' ' : resultsLabel(state.total), style: WexText.bodyS)),
+            Expanded(
+                child: Text(state.loading ? ' ' : resultsLabel(state.total),
+                    style: WexText.bodyS)),
             SizedBox(
               height: 44,
               child: TextButton.icon(
@@ -183,16 +198,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     }
     final rows = productRows(
       state.items,
-      (p) => ProductCard(product: p, onTap: () => context.push('/products/${p.slug}')),
+      (p) => ProductCard(
+          product: p, onTap: () => context.push('/products/${p.slug}')),
     );
     // A promo card spans both columns after every 3rd row (every 6th slot).
     final children = <Widget>[];
     for (var i = 0; i < rows.length; i++) {
       children.add(rows[i]);
-      if ((i + 1) % 3 == 0) children.add(const PromoInline(placement: 'store_inline'));
+      if ((i + 1) % 3 == 0) {
+        children.add(const PromoInline(placement: 'store_inline'));
+      }
     }
     return RefreshIndicator(
-      color: WexColors.teal600,
+      color: WexColors.navy600,
       onRefresh: ctrl.refresh,
       child: ListView(
         controller: _scroll,
@@ -216,7 +234,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           for (final s in _sorts)
             ListTile(
               title: Text(s.label, style: WexText.body),
-              trailing: s.value == current ? const Icon(LucideIcons.check, size: 20, color: WexColors.teal600) : null,
+              trailing: s.value == current
+                  ? const Icon(LucideIcons.check,
+                      size: 20, color: WexColors.navy600)
+                  : null,
               onTap: () {
                 Navigator.of(ctx).pop();
                 onPick(s.value);
@@ -231,10 +252,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     showAppSheet<void>(
       context,
       title: 'تصفية النتائج',
-      builder: (ctx) => _FilterSheet(initial: q, onApply: (brand, cond, min, max) {
-        Navigator.of(ctx).pop();
-        ctrl.setFilters(brand: brand, condition: cond, minPriceSdg: min, maxPriceSdg: max);
-      }),
+      builder: (ctx) => _FilterSheet(
+          initial: q,
+          onApply: (brand, cond, min, max) {
+            Navigator.of(ctx).pop();
+            ctrl.setFilters(
+                brand: brand,
+                condition: cond,
+                minPriceSdg: min,
+                maxPriceSdg: max);
+          }),
     );
   }
 }
@@ -262,23 +289,28 @@ class _SkeletonCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.card),
           border: Border.all(color: WexColors.line),
         ),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AspectRatio(aspectRatio: 4 / 3, child: SkeletonBox(height: double.infinity)),
-          SizedBox(height: 12),
-          SkeletonBox(height: 12, width: 60),
-          SizedBox(height: 8),
-          SkeletonBox(height: 16, width: 120),
-          SizedBox(height: 16),
-          SkeletonBox(height: 18, width: 90),
-          SizedBox(height: 12),
-          SkeletonBox(height: 40, width: 40),
-        ]),
+        child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: SkeletonBox(height: double.infinity)),
+              SizedBox(height: 12),
+              SkeletonBox(height: 12, width: 60),
+              SizedBox(height: 8),
+              SkeletonBox(height: 16, width: 120),
+              SizedBox(height: 16),
+              SkeletonBox(height: 18, width: 90),
+              SizedBox(height: 12),
+              SkeletonBox(height: 40, width: 40),
+            ]),
       );
 }
 
 class _FilterSheet extends ConsumerStatefulWidget {
   final ProductQuery initial;
-  final void Function(String? brand, String? condition, int? min, int? max) onApply;
+  final void Function(String? brand, String? condition, int? min, int? max)
+      onApply;
   const _FilterSheet({required this.initial, required this.onApply});
   @override
   ConsumerState<_FilterSheet> createState() => _FilterSheetState();
@@ -287,8 +319,10 @@ class _FilterSheet extends ConsumerStatefulWidget {
 class _FilterSheetState extends ConsumerState<_FilterSheet> {
   String? _brand;
   String? _condition;
-  late final _min = TextEditingController(text: widget.initial.minPriceSdg?.toString() ?? '');
-  late final _max = TextEditingController(text: widget.initial.maxPriceSdg?.toString() ?? '');
+  late final _min =
+      TextEditingController(text: widget.initial.minPriceSdg?.toString() ?? '');
+  late final _max =
+      TextEditingController(text: widget.initial.maxPriceSdg?.toString() ?? '');
 
   @override
   void initState() {
@@ -313,7 +347,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
   Widget build(BuildContext context) {
     final brands = ref.watch(brandsProvider).valueOrNull ?? const [];
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -324,7 +359,10 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               ChoiceChip(
                 label: Text(c.label),
                 selected: _condition == c.value,
-                labelStyle: WexText.body.copyWith(color: _condition == c.value ? WexColors.surface : WexColors.ink900),
+                labelStyle: WexText.body.copyWith(
+                    color: _condition == c.value
+                        ? WexColors.surface
+                        : WexColors.ink900),
                 onSelected: (_) => setState(() => _condition = c.value),
               ),
           ]),
@@ -336,14 +374,19 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               ChoiceChip(
                 label: const Text('الكل'),
                 selected: _brand == null,
-                labelStyle: WexText.body.copyWith(color: _brand == null ? WexColors.surface : WexColors.ink900),
+                labelStyle: WexText.body.copyWith(
+                    color:
+                        _brand == null ? WexColors.surface : WexColors.ink900),
                 onSelected: (_) => setState(() => _brand = null),
               ),
               for (final b in brands)
                 ChoiceChip(
                   label: Text(b.name, textDirection: TextDirection.ltr),
                   selected: _brand == b.slug,
-                  labelStyle: WexText.body.copyWith(color: _brand == b.slug ? WexColors.surface : WexColors.ink900),
+                  labelStyle: WexText.body.copyWith(
+                      color: _brand == b.slug
+                          ? WexColors.surface
+                          : WexColors.ink900),
                   onSelected: (_) => setState(() => _brand = b.slug),
                 ),
             ]),
@@ -372,12 +415,15 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
           ]),
           const SizedBox(height: 24),
           Row(children: [
-            Expanded(child: SecondaryButton('إزالة الكل', onPressed: () => widget.onApply(null, null, null, null))),
+            Expanded(
+                child: SecondaryButton('إزالة الكل',
+                    onPressed: () => widget.onApply(null, null, null, null))),
             const SizedBox(width: 12),
             Expanded(
                 flex: 2,
                 child: PrimaryButton('عرض النتائج',
-                    onPressed: () => widget.onApply(_brand, _condition, _num(_min), _num(_max)))),
+                    onPressed: () => widget.onApply(
+                        _brand, _condition, _num(_min), _num(_max)))),
           ]),
         ]),
       ),

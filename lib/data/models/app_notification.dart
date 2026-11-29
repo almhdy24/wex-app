@@ -5,6 +5,7 @@ class AppNotification {
   final String body;
   final String? orderNumber;
   final String? url;
+  final String? deepLink;
   final bool isRead;
   final DateTime? createdAt;
   const AppNotification({
@@ -14,9 +15,34 @@ class AppNotification {
     required this.body,
     this.orderNumber,
     this.url,
+    this.deepLink,
     this.isRead = false,
     this.createdAt,
   });
+  AppNotification copyWith({bool? isRead}) => AppNotification(
+      id: id,
+      type: type,
+      title: title,
+      body: body,
+      orderNumber: orderNumber,
+      url: url,
+      deepLink: deepLink,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt);
+
+  /// 'orders' | 'promos' (mirrors NotificationService::GROUPS).
+  bool get isPromo => type == 'announcement' || type == 'price_alert';
+
+  /// Where a tap should go: order first, then a server deep link, otherwise nowhere.
+  String? get route {
+    if (orderNumber != null && orderNumber!.isNotEmpty) {
+      return '/orders/$orderNumber';
+    }
+    final d = deepLink ?? url;
+    if (d != null && d.startsWith('/')) return d;
+    return null;
+  }
+
   factory AppNotification.fromJson(Map<String, dynamic> j) {
     final data =
         (j['data'] is Map) ? Map<String, dynamic>.from(j['data']) : const {};
@@ -27,6 +53,7 @@ class AppNotification {
       body: (j['body'] ?? '').toString(),
       orderNumber: (j['order_number'] ?? data['order_number'])?.toString(),
       url: data['url']?.toString(),
+      deepLink: j['deep_link']?.toString(),
       isRead: j['is_read'] == true,
       createdAt: DateTime.tryParse((j['created_at'] ?? '').toString()),
     );

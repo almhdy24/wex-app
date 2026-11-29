@@ -62,8 +62,10 @@ void main() {
       expect(t.full, 'HP ProBook 440 G7');
     });
     test('keeps Intel core ids lowercase and Arabic names untouched', () {
-      expect(normalizeProductName('LENOVO THINKPAD T480').full, 'Lenovo ThinkPad T480');
-      expect(normalizeProductName('Dell Latitude 7490').full, 'Dell Latitude 7490');
+      expect(normalizeProductName('LENOVO THINKPAD T480').full,
+          'Lenovo ThinkPad T480');
+      expect(normalizeProductName('Dell Latitude 7490').full,
+          'Dell Latitude 7490');
       final ar = normalizeProductName('شنطة ظهر لابتوب');
       expect(ar.brand, '');
       expect(ar.model, 'شنطة ظهر لابتوب');

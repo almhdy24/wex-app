@@ -17,14 +17,22 @@ class ContentPageScreen extends ConsumerWidget {
       appBar: AppTopBar(title: async.valueOrNull?.title ?? 'الصفحة'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ErrorState(message: 'تعذّر تحميل الصفحة.', onRetry: () => ref.invalidate(pageProvider(slug))),
+        error: (_, __) => ErrorState(
+            message: 'تعذّر تحميل الصفحة.',
+            onRetry: () => ref.invalidate(pageProvider(slug))),
         data: (page) {
-          final paras = page.body.split(RegExp(r'\n\s*\n')).where((p) => p.trim().isNotEmpty).toList();
+          final paras = page.body
+              .split(RegExp(r'\n\s*\n'))
+              .where((p) => p.trim().isNotEmpty)
+              .toList();
           return ListView(
             padding: AppScaffold.listPadding(context, top: 4),
             children: [
               for (final p in paras)
-                Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(p.trim(), style: WexText.body.copyWith(height: 1.9))),
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(p.trim(),
+                        style: WexText.body.copyWith(height: 1.9))),
             ],
           );
         },

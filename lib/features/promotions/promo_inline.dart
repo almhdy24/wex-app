@@ -27,7 +27,8 @@ class _PromoInlineState extends ConsumerState<PromoInline> {
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(promotionsProvider(widget.placement)).valueOrNull ?? const <Promotion>[];
+    final list = ref.watch(promotionsProvider(widget.placement)).valueOrNull ??
+        const <Promotion>[];
     if (list.isEmpty) return const SizedBox.shrink();
     final p = list.first;
     _viewTimer ??= Timer(const Duration(seconds: 1), () {

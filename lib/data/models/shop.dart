@@ -1,4 +1,5 @@
 import '../../core/format/store_status.dart';
+
 class Shop {
   final String name;
   final String address;
@@ -12,6 +13,7 @@ class Shop {
   final String ordersDisabledMessage;
   final bool tickerEnabled;
   final DateTime? pricesUpdatedAt;
+
   /// Opening windows per ISO weekday (1=Mon..7=Sun); null when the owner has not set `store_hours`.
   final Map<int, DayHours?>? storeHours;
 
@@ -35,7 +37,9 @@ class Shop {
     if (raw is! Map) return null;
     int? mins(dynamic v) {
       final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch((v ?? '').toString());
-      return m == null ? null : int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+      return m == null
+          ? null
+          : int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
     }
 
     final out = <int, DayHours?>{};

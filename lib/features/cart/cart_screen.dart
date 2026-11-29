@@ -21,6 +21,7 @@ import '../../ui/section_header.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
 import '../promotions/promo_inline.dart';
+import '../../data/models/cart_quote.dart';
 import 'cart_controller.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -32,17 +33,27 @@ class CartScreen extends ConsumerWidget {
     final cart = ref.read(cartControllerProvider.notifier);
     final shop = ref.watch(shopProvider).valueOrNull;
     final pct = shop?.appDiscountPercent ?? 0;
-    final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
-    final discount = (subtotal * pct / 100).round();
-    final total = subtotal - discount;
+    final quote = ref
+        .watch(cartQuoteProvider(QuoteArgs([
+          for (final i in items) (productId: i.productId, quantity: i.quantity)
+        ])))
+        .valueOrNull;
+    final t = CartTotals.resolve(
+        localSubtotal: items.fold<int>(0, (s, i) => s + i.lineTotal),
+        discountPercent: pct,
+        localFee: 0,
+        quote: quote);
+    final subtotal = t.subtotal;
+    final discount = t.discount;
+    final total = t.total;
 
     if (items.isEmpty) {
       return AppScaffold(
         appBar: const AppTopBar(title: 'السلة'),
         body: EmptyState(
           icon: LucideIcons.shoppingBag,
-          title: 'سلتك فاضية',
-          body: 'اختار جهازًا من المتجر وأضفه هنا.',
+          title: 'السلة فارغة',
+          body: 'اختر جهازًا من المتجر وأضفه هنا.',
           actionLabel: 'تصفّح المتجر',
           onAction: () => context.go('/catalog'),
         ),
@@ -58,7 +69,9 @@ class CartScreen extends ConsumerWidget {
           _CountUpMoney(total),
         ]),
         const SizedBox(height: 12),
-        PrimaryButton('متابعة الطلب', icon: LucideIcons.arrowLeft, onPressed: () => context.push('/checkout')),
+        PrimaryButton('متابعة الطلب',
+            icon: LucideIcons.arrowLeft,
+            onPressed: () => context.push('/checkout')),
       ]),
       body: ListView(
         padding: AppScaffold.listPadding(context, top: 4),
@@ -67,8 +80,10 @@ class CartScreen extends ConsumerWidget {
           for (var i = 0; i < items.length; i++) ...[
             _Line(
               item: items[i],
-              onInc: () => cart.setQuantity(items[i].productId, items[i].quantity + 1),
-              onDec: () => cart.setQuantity(items[i].productId, items[i].quantity - 1),
+              onInc: () =>
+                  cart.setQuantity(items[i].productId, items[i].quantity + 1),
+              onDec: () =>
+                  cart.setQuantity(items[i].productId, items[i].quantity - 1),
               onRemove: () => _remove(context, cart, items, i),
             ),
             const SizedBox(height: 12),
@@ -82,13 +97,20 @@ class CartScreen extends ConsumerWidget {
               border: Border.all(color: WexColors.line),
             ),
             child: Column(children: [
-              _SumRow('المجموع الفرعي', MoneyText(subtotal, style: WexText.body.copyWith(fontWeight: FontWeight.w600))),
+              _SumRow(
+                  'المجموع الفرعي',
+                  MoneyText(subtotal,
+                      style:
+                          WexText.body.copyWith(fontWeight: FontWeight.w600))),
               if (discount > 0)
                 _SumRow(
                   'خصم التطبيق ${isolate('$pct%')}',
-                  MoneyText(-discount, style: WexText.body.copyWith(fontWeight: FontWeight.w600), color: WexColors.success),
+                  MoneyText(-discount,
+                      style: WexText.body.copyWith(fontWeight: FontWeight.w600),
+                      color: WexColors.success),
                 ),
-              const _SumRow('التوصيل', Text('تُحسب في الخطوة التالية', style: WexText.bodyS)),
+              const _SumRow('التوصيل',
+                  Text('تُحسب في الخطوة التالية', style: WexText.bodyS)),
               const Divider(height: 24),
               Row(children: [
                 const Text('الإجمالي', style: WexText.titleM),
@@ -97,20 +119,25 @@ class CartScreen extends ConsumerWidget {
               ]),
             ]),
           ),
-          if (items.length <= 2) _CompleteSetup(inCart: {for (final i in items) i.productId}),
+          if (items.length <= 2)
+            _CompleteSetup(inCart: {for (final i in items) i.productId}),
         ],
       ),
     );
   }
 
-  void _remove(BuildContext context, CartController cart, List<CartItem> items, int i) {
+  void _remove(
+      BuildContext context, CartController cart, List<CartItem> items, int i) {
     final removed = items[i];
     cart.remove(removed.productId);
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(
         content: const Text('تم حذف المنتج'),
-        action: SnackBarAction(label: 'تراجع', textColor: WexColors.sun500, onPressed: () => cart.restore(removed, i)),
+        action: SnackBarAction(
+            label: 'تراجع',
+            textColor: WexColors.sun500,
+            onPressed: () => cart.restore(removed, i)),
       ));
   }
 }
@@ -133,7 +160,11 @@ class _SumRow extends StatelessWidget {
 class _Line extends StatelessWidget {
   final CartItem item;
   final VoidCallback onInc, onDec, onRemove;
-  const _Line({required this.item, required this.onInc, required this.onDec, required this.onRemove});
+  const _Line(
+      {required this.item,
+      required this.onInc,
+      required this.onDec,
+      required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -154,24 +185,40 @@ class _Line extends StatelessWidget {
         ),
         child: Column(children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 72, child: ProductPhoto(url: item.thumbUrl, aspectRatio: 1, padding: 6, memWidth: 200)),
+            SizedBox(
+                width: 72,
+                child: ProductPhoto(
+                    url: item.thumbUrl,
+                    aspectRatio: 1,
+                    padding: 6,
+                    memWidth: 200)),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text([t.brand, t.model].where((e) => e.isNotEmpty).join(' '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: RegExp(r'^[\x00-\x7F\s]+$').hasMatch(t.model.trim()) ? TextDirection.ltr : TextDirection.rtl,
-                    textAlign: TextAlign.start,
-                    style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                if (cond.isNotEmpty) AppTag(cond, dense: true),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Text('سعر الوحدة ', style: WexText.bodyS),
-                  MoneyText(item.priceSdg, style: WexText.bodyS.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                ]),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        [t.brand, t.model].where((e) => e.isNotEmpty).join(' '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection:
+                            RegExp(r'^[\x00-\x7F\s]+$').hasMatch(t.model.trim())
+                                ? TextDirection.ltr
+                                : TextDirection.rtl,
+                        textAlign: TextAlign.start,
+                        style:
+                            WexText.body.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    if (cond.isNotEmpty) AppTag(cond, dense: true),
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      Text('سعر الوحدة ', style: WexText.bodyS),
+                      MoneyText(item.priceSdg,
+                          style: WexText.bodyS.copyWith(fontFeatures: const [
+                            FontFeature.tabularFigures()
+                          ])),
+                    ]),
+                  ]),
             ),
             SizedBox(
               width: 44,
@@ -179,13 +226,18 @@ class _Line extends StatelessWidget {
               child: IconButton(
                 tooltip: 'حذف المنتج',
                 onPressed: onRemove,
-                icon: const Icon(LucideIcons.trash2, size: 20, color: WexColors.muted),
+                icon: const Icon(LucideIcons.trash2,
+                    size: 20, color: WexColors.muted),
               ),
             ),
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            QtyStepper(quantity: item.quantity, max: item.maxQty, onInc: onInc, onDec: onDec),
+            QtyStepper(
+                quantity: item.quantity,
+                max: item.maxQty,
+                onInc: onInc,
+                onDec: onDec),
             const Spacer(),
             MoneyText(item.lineTotal),
           ]),
@@ -202,7 +254,9 @@ class _SwipeBg extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         alignment: alignment,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(color: WexColors.dangerBg, borderRadius: BorderRadius.circular(Radii.card)),
+        decoration: BoxDecoration(
+            color: WexColors.dangerBg,
+            borderRadius: BorderRadius.circular(Radii.card)),
         child: const Icon(LucideIcons.trash2, color: WexColors.danger),
       );
 }
@@ -226,7 +280,8 @@ class _CountUpMoneyState extends State<_CountUpMoney> {
 
   @override
   Widget build(BuildContext context) {
-    Widget money(int v) => widget.large ? MoneyText.large(v) : MoneyText(v, style: WexText.priceM);
+    Widget money(int v) =>
+        widget.large ? MoneyText.large(v) : MoneyText(v, style: WexText.priceM);
     if (MediaQuery.of(context).disableAnimations) return money(widget.value);
     return TweenAnimationBuilder<double>(
       key: ValueKey(widget.value),
@@ -256,9 +311,14 @@ class _CompleteSetup extends ConsumerWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final p in list) ...[
-                SizedBox(width: 168, child: ProductCard(product: p, onTap: () => context.push('/products/${p.slug}'))),
+                SizedBox(
+                    width: 168,
+                    child: ProductCard(
+                        product: p,
+                        onTap: () => context.push('/products/${p.slug}'))),
                 const SizedBox(width: 12),
               ],
             ]),

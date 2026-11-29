@@ -115,7 +115,8 @@ class CatalogController extends StateNotifier<CatalogState> {
   }
 
   /// Replaces brand/condition/price exactly (nulls clear them); keeps search, type and sort.
-  void setFilters({String? brand, String? condition, int? minPriceSdg, int? maxPriceSdg}) {
+  void setFilters(
+      {String? brand, String? condition, int? minPriceSdg, int? maxPriceSdg}) {
     final q = state.query;
     state = state.copyWith(
         query: ProductQuery(

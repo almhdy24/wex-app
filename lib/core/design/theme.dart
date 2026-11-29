@@ -8,9 +8,9 @@ const kFontFamily = 'IBMPlexSansArabic';
 /// Token-driven theme. No Material 3 surface tints, no violet ripples, no card elevation.
 ThemeData buildWexTheme() {
   final scheme = ColorScheme.light(
-    primary: WexColors.teal600,
+    primary: WexColors.navy600,
     onPrimary: WexColors.surface,
-    secondary: WexColors.teal500,
+    secondary: WexColors.navy600,
     onSecondary: WexColors.surface,
     surface: WexColors.surface,
     onSurface: WexColors.ink900,
@@ -31,8 +31,8 @@ ThemeData buildWexTheme() {
     hoverColor: Colors.transparent,
   );
 
-  RoundedRectangleBorder shape12() =>
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.control));
+  RoundedRectangleBorder shape12() => RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Radii.control));
 
   return base.copyWith(
     textTheme: base.textTheme
@@ -47,7 +47,10 @@ ThemeData buildWexTheme() {
           labelLarge: WexText.titleM.copyWith(fontSize: 15, height: 22 / 15),
           labelMedium: WexText.label,
         )
-        .apply(fontFamily: kFontFamily, bodyColor: WexColors.ink900, displayColor: WexColors.ink900),
+        .apply(
+            fontFamily: kFontFamily,
+            bodyColor: WexColors.ink900,
+            displayColor: WexColors.ink900),
     appBarTheme: AppBarTheme(
       backgroundColor: WexColors.paper,
       surfaceTintColor: Colors.transparent,
@@ -67,26 +70,31 @@ ThemeData buildWexTheme() {
         side: const BorderSide(color: WexColors.line),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: WexColors.line, thickness: 1, space: 1),
+    dividerTheme:
+        const DividerThemeData(color: WexColors.line, thickness: 1, space: 1),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: WexColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheetTop))),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(Radii.sheetTop))),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)),
         elevation: const WidgetStatePropertyAll(0),
         shape: WidgetStatePropertyAll(shape12()),
-        textStyle: WidgetStatePropertyAll(WexText.titleM.copyWith(fontSize: 16, height: 24 / 16)),
+        textStyle: WidgetStatePropertyAll(
+            WexText.titleM.copyWith(fontSize: 16, height: 24 / 16)),
         foregroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) ? WexColors.disabled : WexColors.surface),
+            s.contains(WidgetState.disabled)
+                ? WexColors.disabled
+                : WexColors.surface),
         backgroundColor: WidgetStateProperty.resolveWith((s) {
           if (s.contains(WidgetState.disabled)) return WexColors.sunken;
-          if (s.contains(WidgetState.pressed)) return WexColors.teal700;
-          return WexColors.teal600;
+          if (s.contains(WidgetState.pressed)) return WexColors.navy700;
+          return WexColors.navy600;
         }),
       ),
     ),
@@ -97,14 +105,16 @@ ThemeData buildWexTheme() {
         shape: WidgetStatePropertyAll(shape12()),
         side: const WidgetStatePropertyAll(BorderSide(color: WexColors.line)),
         foregroundColor: const WidgetStatePropertyAll(WexColors.ink900),
-        textStyle: WidgetStatePropertyAll(WexText.titleM.copyWith(fontSize: 15, height: 22 / 15)),
+        textStyle: WidgetStatePropertyAll(
+            WexText.titleM.copyWith(fontSize: 15, height: 22 / 15)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: const WidgetStatePropertyAll(WexColors.teal600),
+        foregroundColor: const WidgetStatePropertyAll(WexColors.navy600),
         shape: WidgetStatePropertyAll(shape12()),
-        textStyle: WidgetStatePropertyAll(WexText.titleM.copyWith(fontSize: 15, height: 22 / 15)),
+        textStyle: WidgetStatePropertyAll(
+            WexText.titleM.copyWith(fontSize: 15, height: 22 / 15)),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -119,7 +129,8 @@ ThemeData buildWexTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: WexColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: Sp.s16, vertical: 14),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: Sp.s16, vertical: 14),
       hintStyle: WexText.body.copyWith(color: WexColors.disabled),
       labelStyle: WexText.bodyS,
       errorStyle: WexText.label.copyWith(color: WexColors.danger),
@@ -131,7 +142,7 @@ ThemeData buildWexTheme() {
           borderSide: const BorderSide(color: WexColors.line)),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: const BorderSide(color: WexColors.teal500, width: 2)),
+          borderSide: const BorderSide(color: WexColors.navy600, width: 2)),
       errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
           borderSide: const BorderSide(color: WexColors.danger)),
@@ -145,13 +156,18 @@ ThemeData buildWexTheme() {
       contentTextStyle: WexText.body.copyWith(color: WexColors.surface),
       shape: shape12(),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: WexColors.teal600),
+    progressIndicatorTheme:
+        const ProgressIndicatorThemeData(color: WexColors.navy600),
     checkboxTheme: CheckboxThemeData(
-      fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? WexColors.teal600 : WexColors.surface),
+      fillColor: WidgetStateProperty.resolveWith((s) =>
+          s.contains(WidgetState.selected)
+              ? WexColors.navy600
+              : WexColors.surface),
       side: const BorderSide(color: WexColors.line, width: 1.5),
     ),
-    radioTheme: const RadioThemeData(fillColor: WidgetStatePropertyAll(WexColors.teal600)),
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: WexColors.teal600),
+    radioTheme: const RadioThemeData(
+        fillColor: WidgetStatePropertyAll(WexColors.navy600)),
+    textSelectionTheme:
+        const TextSelectionThemeData(cursorColor: WexColors.navy600),
   );
 }

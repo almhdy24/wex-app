@@ -10,12 +10,14 @@ class AppScaffold extends StatelessWidget {
 
   /// Sticky bottom bar (e.g. total + CTA). Gets the floating shadow and the safe-area inset.
   final Widget? bottomBar;
-  const AppScaffold({super.key, this.appBar, required this.body, this.bottomBar});
+  const AppScaffold(
+      {super.key, this.appBar, required this.body, this.bottomBar});
 
   /// Padding for ListView / CustomScrollView / SingleChildScrollView inside [body].
   static EdgeInsets listPadding(BuildContext context,
           {double top = 0, double horizontal = 16, double extra = 24}) =>
-      EdgeInsets.fromLTRB(horizontal, top, horizontal, extra + MediaQuery.of(context).padding.bottom);
+      EdgeInsets.fromLTRB(horizontal, top, horizontal,
+          extra + MediaQuery.of(context).padding.bottom);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -25,10 +27,13 @@ class AppScaffold extends StatelessWidget {
         bottomNavigationBar: bottomBar == null
             ? null
             : DecoratedBox(
-                decoration: const BoxDecoration(color: WexColors.surface, boxShadow: Elev.float),
+                decoration: const BoxDecoration(
+                    color: WexColors.surface, boxShadow: Elev.float),
                 child: SafeArea(
                   top: false,
-                  child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: bottomBar),
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: bottomBar),
                 ),
               ),
       );

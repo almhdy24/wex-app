@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#061A55</color>
+    <color name="ic_launcher_background">#17356F</color>
+    <color name="wex_notification">#17356F</color>
+    <color name="wex_splash_bg">#F5F6F9</color>
 </resources>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../core/design/theme.dart';
 import '../core/strings.dart';
+import '../ui/splash_overlay.dart';
 import 'router.dart';
 
 class WexApp extends StatelessWidget {
@@ -24,7 +25,7 @@ class WexApp extends StatelessWidget {
       ],
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
+        child: SplashOverlay(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

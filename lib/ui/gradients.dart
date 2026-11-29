@@ -18,7 +18,12 @@ class EdgeFade extends StatelessWidget {
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.dstIn,
         shaderCallback: (r) => LinearGradient(
-          colors: [WexColors.surface.withValues(alpha: 0), WexColors.surface, WexColors.surface, WexColors.surface.withValues(alpha: 0)],
+          colors: [
+            WexColors.surface.withValues(alpha: 0),
+            WexColors.surface,
+            WexColors.surface,
+            WexColors.surface.withValues(alpha: 0)
+          ],
           stops: const [0, 0.03, 0.97, 1],
         ).createShader(r),
         child: child,

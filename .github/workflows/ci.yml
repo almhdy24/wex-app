@@ -22,6 +22,12 @@ jobs:
           cache: true
       - run: flutter --version
       - run: flutter pub get
+      - name: UI rules (verify_ui)
+        run: bash tools/verify_ui.sh .
+      - name: Arabic copy lint
+        run: python3 tools/lint_copy.py
+      - name: Contrast table
+        run: python3 scripts/check_contrast.py
       - run: flutter analyze
       - run: flutter test --exclude-tags golden
 

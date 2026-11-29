@@ -28,14 +28,16 @@ class _TabFade extends StatefulWidget {
   State<_TabFade> createState() => _TabFadeState();
 }
 
-class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+class _TabFadeState extends State<_TabFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 200), value: 1);
 
   @override
   void didUpdateWidget(covariant _TabFade old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index && !MediaQuery.of(context).disableAnimations) {
+    if (old.index != widget.index &&
+        !MediaQuery.of(context).disableAnimations) {
       _c.forward(from: 0.3);
     }
   }
@@ -47,6 +49,7 @@ class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin 
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: CurvedAnimation(parent: _c, curve: Curves.easeOutCubic), child: widget.child);
+  Widget build(BuildContext context) => FadeTransition(
+      opacity: CurvedAnimation(parent: _c, curve: Curves.easeOutCubic),
+      child: widget.child);
 }

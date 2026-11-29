@@ -12,6 +12,7 @@ class ProductPhoto extends StatelessWidget {
   final int memWidth; // decode width in logical px*dpr; keeps memory flat
   final double padding;
   final BorderRadius? radius;
+  final BoxFit fit;
   const ProductPhoto({
     super.key,
     required this.url,
@@ -20,6 +21,7 @@ class ProductPhoto extends StatelessWidget {
     this.memWidth = 480,
     this.padding = 12,
     this.radius,
+    this.fit = BoxFit.contain,
   });
 
   @override
@@ -28,7 +30,7 @@ class ProductPhoto extends StatelessWidget {
         ? const _Fallback()
         : CachedNetworkImage(
             imageUrl: url,
-            fit: BoxFit.contain,
+            fit: fit,
             memCacheWidth: memWidth,
             fadeInDuration: Motion.base,
             placeholder: (_, __) => const SizedBox.expand(),
@@ -38,7 +40,9 @@ class ProductPhoto extends StatelessWidget {
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: Container(
-        decoration: BoxDecoration(color: WexColors.sunken, borderRadius: radius ?? BorderRadius.circular(Radii.control)),
+        decoration: BoxDecoration(
+            color: WexColors.sunken,
+            borderRadius: radius ?? BorderRadius.circular(Radii.control)),
         clipBehavior: Clip.antiAlias,
         padding: EdgeInsets.all(padding),
         child: img,
@@ -50,6 +54,6 @@ class ProductPhoto extends StatelessWidget {
 class _Fallback extends StatelessWidget {
   const _Fallback();
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: Icon(LucideIcons.image, size: 32, color: WexColors.disabled));
+  Widget build(BuildContext context) => const Center(
+      child: Icon(LucideIcons.image, size: 32, color: WexColors.disabled));
 }

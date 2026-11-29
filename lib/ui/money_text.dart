@@ -9,10 +9,16 @@ class MoneyText extends StatelessWidget {
   final TextStyle style;
   final bool strike;
   final Color? color;
-  const MoneyText(this.value, {super.key, this.style = WexText.priceM, this.strike = false, this.color});
+  const MoneyText(this.value,
+      {super.key,
+      this.style = WexText.priceM,
+      this.strike = false,
+      this.color});
 
   /// Large price (26/32).
-  const MoneyText.large(this.value, {super.key, this.strike = false, this.color}) : style = WexText.priceL;
+  const MoneyText.large(this.value,
+      {super.key, this.strike = false, this.color})
+      : style = WexText.priceL;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +35,9 @@ class MoneyText extends StatelessWidget {
     );
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: isolate('${value < 0 ? '−' : ''}${formatAmount(value)}'), style: amount),
+        TextSpan(
+            text: isolate('${value < 0 ? '−' : ''}${formatAmount(value)}'),
+            style: amount),
         TextSpan(text: ' $currencyUnit', style: unit),
       ]),
       softWrap: false,

@@ -17,7 +17,8 @@ class FaqScreen extends ConsumerWidget {
       appBar: const AppTopBar(title: 'الأسئلة الشائعة'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ErrorState(onRetry: () => ref.invalidate(faqProvider)),
+        error: (_, __) =>
+            ErrorState(onRetry: () => ref.invalidate(faqProvider)),
         data: (items) => ListView(
           padding: AppScaffold.listPadding(context, top: 4),
           children: [
@@ -33,10 +34,14 @@ class FaqScreen extends ConsumerWidget {
                 child: ExpansionTile(
                   shape: const Border(),
                   collapsedShape: const Border(),
-                  title: Text(f.question, style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
+                  title: Text(f.question,
+                      style:
+                          WexText.body.copyWith(fontWeight: FontWeight.w600)),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(f.answer, style: WexText.bodyS.copyWith(height: 1.8))],
+                  children: [
+                    Text(f.answer, style: WexText.bodyS.copyWith(height: 1.8))
+                  ],
                 ),
               ),
           ],

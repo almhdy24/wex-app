@@ -5,6 +5,7 @@ import '../core/design/colors.g.dart';
 /// used by the bottom nav, sticky bars and sheets.
 abstract final class Elev {
   static const float = [
-    BoxShadow(color: WexColors.shadowSoft, blurRadius: 24, offset: Offset(0, -8)),
+    BoxShadow(
+        color: WexColors.shadowSoft, blurRadius: 24, offset: Offset(0, -8)),
   ];
 }

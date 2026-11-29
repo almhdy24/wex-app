@@ -1,3 +1,6 @@
+import '../data/models/cart_quote.dart';
+import '../data/repositories/cart_repository.dart';
+import '../features/notifications/notifications_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/auth/auth_controller.dart';
 import '../data/models/product.dart';
@@ -44,10 +47,28 @@ final meRepositoryProvider =
     Provider((ref) => MeRepository(ref.read(serverTimeApiProvider)));
 final notificationRepositoryProvider =
     Provider((ref) => NotificationRepository(ref.read(serverTimeApiProvider)));
-final notificationsProvider = FutureProvider.autoDispose(
-    (ref) => ref.read(notificationRepositoryProvider).list());
+final notificationsControllerProvider =
+    StateNotifierProvider.autoDispose<NotificationsController, NotifState>(
+        (ref) => NotificationsController(
+            ref.read(notificationRepositoryProvider),
+            () => ref.invalidate(unreadCountProvider)));
+final centerPrefsProvider = FutureProvider.autoDispose(
+    (ref) => ref.read(notificationRepositoryProvider).centerPrefs());
 final unreadCountProvider = FutureProvider.autoDispose(
     (ref) => ref.read(notificationRepositoryProvider).unreadCount());
+final cartRepositoryProvider =
+    Provider((ref) => CartRepository(ref.read(serverTimeApiProvider)));
+
+/// Server quote for a cart; null on any failure so screens fall back to the local estimate.
+final cartQuoteProvider =
+    FutureProvider.autoDispose.family<CartQuote?, QuoteArgs>((ref, a) async {
+  if (a.items.isEmpty) return null;
+  try {
+    return await ref.read(cartRepositoryProvider).quote(a);
+  } catch (_) {
+    return null;
+  }
+});
 final faqProvider = FutureProvider.autoDispose(
     (ref) => ref.read(contentRepositoryProvider).faq());
 final pageProvider = FutureProvider.autoDispose.family(
@@ -72,7 +93,9 @@ final pushServiceProvider = Provider((ref) => PushService(
 
 /// Real accessories from the store (for "أكمل جهازك" in the cart). Empty → row hidden.
 final accessoriesProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref.read(productRepositoryProvider).list(const ProductQuery(type: 'accessory', perPage: 8));
+  final page = await ref
+      .read(productRepositoryProvider)
+      .list(const ProductQuery(type: 'accessory', perPage: 8));
   return page.items;
 });
 
@@ -80,7 +103,8 @@ final promotionRepositoryProvider =
     Provider((ref) => PromotionRepository(ref.read(serverTimeApiProvider)));
 
 /// Active promotions for a placement. Any failure -> empty list (no hole, no error UI).
-final promotionsProvider = FutureProvider.autoDispose.family<List<Promotion>, String>((ref, placement) async {
+final promotionsProvider = FutureProvider.autoDispose
+    .family<List<Promotion>, String>((ref, placement) async {
   try {
     return await ref.read(promotionRepositoryProvider).list(placement);
   } catch (_) {
@@ -89,11 +113,30 @@ final promotionsProvider = FutureProvider.autoDispose.family<List<Promotion>, St
 });
 
 /// Products with a compare-at price (deals). Empty on any failure.
-final dealsProvider = FutureProvider.autoDispose<List<ProductListItem>>((ref) async {
+final dealsProvider =
+    FutureProvider.autoDispose<List<ProductListItem>>((ref) async {
   try {
-    final page = await ref.read(productRepositoryProvider).list(const ProductQuery(dealsOnly: true, perPage: 8));
+    final page = await ref
+        .read(productRepositoryProvider)
+        .list(const ProductQuery(dealsOnly: true, perPage: 8));
     return page.items;
   } catch (_) {
     return const [];
+  }
+});
+
+/// Item counts per type for the home category cells. Failures -> empty map (counts simply hide).
+final categoryCountsProvider =
+    FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  try {
+    final repo = ref.read(productRepositoryProvider);
+    final types = ['laptop', 'phone', 'accessory'];
+    final pages = await Future.wait(
+        [for (final t in types) repo.list(ProductQuery(type: t, perPage: 1))]);
+    return {
+      for (var i = 0; i < types.length; i++) types[i]: pages[i].meta.total
+    };
+  } catch (_) {
+    return const {};
   }
 });

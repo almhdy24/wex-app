@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../core/strings.dart';
 import '../../data/repositories/push_repository.dart';
@@ -38,11 +39,11 @@ class PushService {
     }
     FirebaseMessaging.onBackgroundMessage(firebaseBgHandler);
 
-    // Android 13+ runtime permission.
-    await FirebaseMessaging.instance.requestPermission();
+    // Android 13+ runtime permission is NOT requested here: it is asked after the
+    // first order or from the notification settings (see requestPermission).
 
     // Local notification channels (match the backend FcmProvider routing).
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('@drawable/ic_stat_wex');
     await _local.initialize(
       const InitializationSettings(android: androidInit),
       onDidReceiveNotificationResponse: (resp) {
@@ -124,6 +125,36 @@ class PushService {
     try {
       await repo.registerFcmToken(t, deviceLabel: 'Android');
     } catch (_) {}
+  }
+
+  static const _askedKey = 'wex_push_asked';
+
+  /// True once the system permission dialog has been shown (or the user declined our explanation).
+  Future<bool> alreadyAsked() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_askedKey) ??
+          false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> markAsked() async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_askedKey, true);
+    } catch (_) {}
+  }
+
+  /// Shows the system permission dialog. Call only after our own explanation.
+  Future<bool> requestPermission() async {
+    await markAsked();
+    try {
+      final s = await FirebaseMessaging.instance.requestPermission();
+      return s.authorizationStatus == AuthorizationStatus.authorized ||
+          s.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> disable() async {
