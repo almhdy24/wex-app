@@ -36,3 +36,7 @@ Branch `feat/navy-v3` in wex-app, wex-api, wex-web (created from `feat/premium-u
 ## Meta-verification (2026-11-29)
 - Scratch copy, 19 injected violations (old teal hex, teal token, BackdropFilter, gradient, Colors.*, NavigationBar, childAspectRatio, physical margin, shadow, emoji, raw price, raw order number, space before ؟, dialect word, glossary term, exclamation mark, Arabic-Indic digits, contrast pair, illegal order transition): all failed as expected; clean copy exit 0 on verify_ui, lint_copy, contrast and order logic.
 - First run found 3 gaps: teal-token rule used broken `grep` in a subshell (never failed), no raw-price rule, no raw-order-number rule (order detail used a raw Text). Fixed; `tools/meta_verify.py` keeps the harness.
+
+## Final state (2026-11-29)
+- Copy verifier rounds: 3 (round 3 findings applied except 2 deliberate skips). CI: app green, web ui-check green, e2e green (dispatched on branch).
+- Open: web route renames, products bulk/quick-edit/CSV, staff roles UI, device QA (docs/QA-v3.md), APK build, merge + restore workflow refs.
