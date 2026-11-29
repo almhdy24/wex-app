@@ -13,8 +13,9 @@ abstract final class CartTargets {
     for (final k in keys.reversed) {
       final ctx = k.currentContext;
       if (ctx == null) continue;
-      if (!TickerMode.valuesOf(ctx).enabled)
+      if (!TickerMode.valuesOf(ctx).enabled) {
         continue; // offstage tab in the IndexedStack
+      }
       final box = ctx.findRenderObject();
       if (box is RenderBox && box.attached && box.hasSize) {
         return box.localToGlobal(box.size.center(Offset.zero));

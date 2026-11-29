@@ -56,9 +56,10 @@ class CartTotals {
       required int discountPercent,
       required int localFee,
       CartQuote? quote}) {
-    if (quote != null)
+    if (quote != null) {
       return CartTotals(
           quote.subtotal, quote.discount, quote.deliveryFee, quote.total, true);
+    }
     final d = (localSubtotal * discountPercent / 100).round();
     return CartTotals(
         localSubtotal, d, localFee, localSubtotal - d + localFee, false);

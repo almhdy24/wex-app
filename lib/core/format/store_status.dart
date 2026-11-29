@@ -57,8 +57,9 @@ StoreStatus storeStatus(DateTime nowUtc, Map<int, DayHours?> hours) {
     final d = ((wd - 1 + i) % 7) + 1;
     final h = hours[d];
     if (h == null) continue;
-    if (i == 0 && nowMin >= h.open)
+    if (i == 0 && nowMin >= h.open) {
       continue; // today's window already started/passed
+    }
     final when = formatMinutes12(h.open);
     if (i == 0) return StoreStatus(false, 'مغلق الآن · يفتح $when');
     if (i == 1) return StoreStatus(false, 'مغلق الآن · يفتح غدًا $when');

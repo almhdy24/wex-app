@@ -28,8 +28,9 @@ class _NotifActionState extends ConsumerState<NotifAction>
   @override
   Widget build(BuildContext context) {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
-    if (unread > _last && !MediaQuery.of(context).disableAnimations)
+    if (unread > _last && !MediaQuery.of(context).disableAnimations) {
       _c.forward(from: 0);
+    }
     _last = unread;
     return Semantics(
       button: true,

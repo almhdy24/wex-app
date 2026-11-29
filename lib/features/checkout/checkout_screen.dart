@@ -254,10 +254,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ],
             onChanged: (v) {
               final a = toAsciiDigits(v);
-              if (a != v)
+              if (a != v) {
                 _phone.value = TextEditingValue(
                     text: a,
                     selection: TextSelection.collapsed(offset: a.length));
+              }
             },
             decoration: const InputDecoration(
               labelText: 'رقم الهاتف (واتساب)',

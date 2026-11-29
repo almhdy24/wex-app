@@ -52,7 +52,9 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
         _touching ||
         !_foreground ||
         _count < 2 ||
-        !_ctrl.hasClients) return;
+        !_ctrl.hasClients) {
+      return;
+    }
     if (MediaQuery.of(context).disableAnimations) return;
     final n = (_index + 1) % _count;
     _ctrl.animateToPage(n, duration: Motion.slow, curve: Curves.easeOutCubic);

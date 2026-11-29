@@ -205,8 +205,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final children = <Widget>[];
     for (var i = 0; i < rows.length; i++) {
       children.add(rows[i]);
-      if ((i + 1) % 3 == 0)
+      if ((i + 1) % 3 == 0) {
         children.add(const PromoInline(placement: 'store_inline'));
+      }
     }
     return RefreshIndicator(
       color: WexColors.navy600,
