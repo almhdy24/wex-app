@@ -1,31 +1,134 @@
 {
   "_comment": "bad -> good. 'fail' entries break the build; 'warn' entries depend on context and are reported only. The reviewer agent extends this file.",
   "fail": [
-    {"bad": "انشاء", "good": "إنشاء"},
-    {"bad": "اعادة", "good": "إعادة"},
-    {"bad": "اضافة", "good": "إضافة"},
-    {"bad": "ارسال", "good": "إرسال"},
-    {"bad": "الغاء", "good": "إلغاء"},
-    {"bad": "اتمام", "good": "إتمام"},
-    {"bad": "إستلام", "good": "استلام"},
-    {"bad": "إستخدام", "good": "استخدام"},
-    {"bad": "اللي", "good": "الذي / التي", "note": "dialect"},
-    {"bad": "نلقى", "good": "نجد", "note": "dialect"},
-    {"bad": "عشان", "good": "لأجل", "note": "dialect"},
-    {"bad": "عايز", "good": "تريد", "note": "dialect"},
-    {"bad": "شنو", "good": "ما", "note": "dialect"},
-    {"bad": "هسه", "good": "الآن", "note": "dialect"},
-    {"bad": "كدا", "good": "هكذا", "note": "dialect"},
-    {"bad": "كده", "good": "هكذا", "note": "dialect"},
-    {"bad": "دلوقتي", "good": "الآن", "note": "dialect"},
-    {"bad": "ليه", "good": "لماذا", "note": "dialect"},
-    {"bad": "منتجات الدرمان", "good": "", "note": "placeholder guard"}
+    {
+      "bad": "انشاء",
+      "good": "إنشاء"
+    },
+    {
+      "bad": "اعادة",
+      "good": "إعادة"
+    },
+    {
+      "bad": "اضافة",
+      "good": "إضافة"
+    },
+    {
+      "bad": "ارسال",
+      "good": "إرسال"
+    },
+    {
+      "bad": "الغاء",
+      "good": "إلغاء"
+    },
+    {
+      "bad": "اتمام",
+      "good": "إتمام"
+    },
+    {
+      "bad": "إستلام",
+      "good": "استلام"
+    },
+    {
+      "bad": "إستخدام",
+      "good": "استخدام"
+    },
+    {
+      "bad": "اللي",
+      "good": "الذي / التي",
+      "note": "dialect"
+    },
+    {
+      "bad": "نلقى",
+      "good": "نجد",
+      "note": "dialect"
+    },
+    {
+      "bad": "عشان",
+      "good": "لأجل",
+      "note": "dialect"
+    },
+    {
+      "bad": "عايز",
+      "good": "تريد",
+      "note": "dialect"
+    },
+    {
+      "bad": "شنو",
+      "good": "ما",
+      "note": "dialect"
+    },
+    {
+      "bad": "هسه",
+      "good": "الآن",
+      "note": "dialect"
+    },
+    {
+      "bad": "كدا",
+      "good": "هكذا",
+      "note": "dialect"
+    },
+    {
+      "bad": "كده",
+      "good": "هكذا",
+      "note": "dialect"
+    },
+    {
+      "bad": "دلوقتي",
+      "good": "الآن",
+      "note": "dialect"
+    },
+    {
+      "bad": "ليه",
+      "good": "لماذا",
+      "note": "dialect"
+    },
+    {
+      "bad": "منتجات الدرمان",
+      "good": "",
+      "note": "placeholder guard"
+    },
+    {
+      "bad": "حجز السعر",
+      "good": "تثبيت السعر",
+      "note": "glossary"
+    },
+    {
+      "bad": "مهلة الحجز",
+      "good": "مهلة تثبيت السعر",
+      "note": "glossary"
+    },
+    {
+      "bad": "التنبيهات",
+      "good": "الإشعارات",
+      "note": "customer notifications; admin announcement banners use 'الإعلانات'"
+    }
   ],
   "warn": [
-    {"bad": "الي", "good": "إلى", "note": "preposition only"},
-    {"bad": "علي", "good": "على", "note": "preposition only"},
-    {"bad": "مافي", "good": "لا يوجد", "note": "dialect"},
-    {"bad": "لقيت", "good": "وجدت", "note": "dialect"},
-    {"bad": "كلّمنا", "good": "راسلنا", "note": "register"}
+    {
+      "bad": "الي",
+      "good": "إلى",
+      "note": "preposition only"
+    },
+    {
+      "bad": "علي",
+      "good": "على",
+      "note": "preposition only"
+    },
+    {
+      "bad": "مافي",
+      "good": "لا يوجد",
+      "note": "dialect"
+    },
+    {
+      "bad": "لقيت",
+      "good": "وجدت",
+      "note": "dialect"
+    },
+    {
+      "bad": "كلّمنا",
+      "good": "راسلنا",
+      "note": "register"
+    }
   ]
 }
