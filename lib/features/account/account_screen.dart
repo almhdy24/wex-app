@@ -12,7 +12,7 @@ import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
 import '../../ui/icons.dart';
 
-const _appVersion = '1.1.0';
+const _appVersion = '1.2.0';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
