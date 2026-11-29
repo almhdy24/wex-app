@@ -25,3 +25,10 @@ Branch `feat/navy-v3` in wex-app, wex-api, wex-web (created from `feat/premium-u
 - Grouped list (اليوم/أمس/أقدم), unread dot, type icons, time-ago, filter chips, swipe read/delete with undo, mark-all, pull-to-refresh, cursor pagination, skeleton, deep links.
 - Settings screen: 3 switches via /notifications/prefs; pre-permission sheet (`explainAndRequestPush`); Android 13 dialog no longer shown at startup, only after first order or from settings.
 - Next: price-lock reminder cron, web bell + /notifications, admin bell + broadcast composer.
+
+## Phase 3/4/7 progress (2026-11-29)
+- App: cart/checkout totals from `/cart/quote`; product sticky bar shows price; W-stroke splash overlay (600ms + dot pop); order-placed success check (500ms) + haptic; timeline nodes reveal in sequence (80ms), current node pulses twice.
+- Admin: staff bell (30s poll, `since` cursor) via new `GET /admin/activity`.
+- API: composite indexes, order/proof rate limits, `notifications:price-lock-reminders`.
+- Copy: glossary sweep (تثبيت السعر, الإشعارات) enforced by lint_copy.py.
+- Next: Phase 5 web (offers page, filters, skeletons, SEO), Phase 6 admin (queue dashboard, orders, bulk), Phase 8 (tests, QA-v3, 1.2.0, meta-verification, CI, report).

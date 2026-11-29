@@ -90,6 +90,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           customerNotes: _notes.text.trim());
       ref.read(cartControllerProvider.notifier).clear();
       final number = (order['order_number'] ?? '').toString();
+      HapticFeedback.mediumImpact();
       if (mounted) context.go('/orders/$number', extra: {'justCreated': true});
     } on ApiException catch (e) {
       setState(() => _error = e.message);

@@ -21,6 +21,7 @@ import '../../ui/money_text.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
+import '../../ui/motion_widgets.dart';
 import '../push/push_permission.dart';
 import 'orders_screen.dart' show statusKind, statusText;
 
@@ -183,8 +184,8 @@ class _Header extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (justCreated) ...[
           Row(children: const [
-            Icon(LucideIcons.circleCheck, size: 20, color: WexColors.success),
-            SizedBox(width: 8),
+            SuccessCheck(size: 32),
+            SizedBox(width: 12),
             Text('تم استلام طلبك', style: WexText.body),
           ]),
           const SizedBox(height: 12),
@@ -460,6 +461,7 @@ class _Timeline extends StatelessWidget {
                 ? _Node.bad
                 : (i == events.length - 1 ? _Node.current : _Node.done),
             last: i == events.length - 1,
+            index: i,
           ),
       ]),
     );
@@ -470,7 +472,12 @@ class _Step extends StatelessWidget {
   final TimelineEvent event;
   final _Node node;
   final bool last;
-  const _Step({required this.event, required this.node, required this.last});
+  final int index;
+  const _Step(
+      {required this.event,
+      required this.node,
+      required this.last,
+      this.index = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -506,7 +513,7 @@ class _Step extends StatelessWidget {
         SizedBox(
           width: 24,
           child: Column(children: [
-            dot,
+            NodeReveal(index: index, pulse: node == _Node.current, child: dot),
             if (!last)
               const Expanded(child: VerticalDivider(width: 2, thickness: 2))
           ]),

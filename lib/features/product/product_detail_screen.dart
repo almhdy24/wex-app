@@ -95,6 +95,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     return AppScaffold(
       appBar: const AppTopBar(actions: [CartAction()]),
       bottomBar: Row(children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 12),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('السعر', style: WexText.bodyS),
+                MoneyText(p.priceSdg,
+                    style:
+                        WexText.titleM.copyWith(fontWeight: FontWeight.w700)),
+              ]),
+        ),
         Expanded(
           child: KeyedSubtree(
             key: _addKey,
