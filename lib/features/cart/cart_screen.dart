@@ -21,6 +21,7 @@ import '../../ui/section_header.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
 import '../promotions/promo_inline.dart';
+import '../../data/models/cart_quote.dart';
 import 'cart_controller.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -32,9 +33,19 @@ class CartScreen extends ConsumerWidget {
     final cart = ref.read(cartControllerProvider.notifier);
     final shop = ref.watch(shopProvider).valueOrNull;
     final pct = shop?.appDiscountPercent ?? 0;
-    final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
-    final discount = (subtotal * pct / 100).round();
-    final total = subtotal - discount;
+    final quote = ref
+        .watch(cartQuoteProvider(QuoteArgs([
+          for (final i in items) (productId: i.productId, quantity: i.quantity)
+        ])))
+        .valueOrNull;
+    final t = CartTotals.resolve(
+        localSubtotal: items.fold<int>(0, (s, i) => s + i.lineTotal),
+        discountPercent: pct,
+        localFee: 0,
+        quote: quote);
+    final subtotal = t.subtotal;
+    final discount = t.discount;
+    final total = t.total;
 
     if (items.isEmpty) {
       return AppScaffold(

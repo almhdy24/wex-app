@@ -1,3 +1,5 @@
+import '../data/models/cart_quote.dart';
+import '../data/repositories/cart_repository.dart';
 import '../features/notifications/notifications_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/auth/auth_controller.dart';
@@ -54,6 +56,19 @@ final centerPrefsProvider = FutureProvider.autoDispose(
     (ref) => ref.read(notificationRepositoryProvider).centerPrefs());
 final unreadCountProvider = FutureProvider.autoDispose(
     (ref) => ref.read(notificationRepositoryProvider).unreadCount());
+final cartRepositoryProvider =
+    Provider((ref) => CartRepository(ref.read(serverTimeApiProvider)));
+
+/// Server quote for a cart; null on any failure so screens fall back to the local estimate.
+final cartQuoteProvider =
+    FutureProvider.autoDispose.family<CartQuote?, QuoteArgs>((ref, a) async {
+  if (a.items.isEmpty) return null;
+  try {
+    return await ref.read(cartRepositoryProvider).quote(a);
+  } catch (_) {
+    return null;
+  }
+});
 final faqProvider = FutureProvider.autoDispose(
     (ref) => ref.read(contentRepositoryProvider).faq());
 final pageProvider = FutureProvider.autoDispose.family(

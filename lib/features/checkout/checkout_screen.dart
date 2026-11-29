@@ -1,3 +1,4 @@
+import '../../data/models/cart_quote.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,10 +107,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cart = ref.watch(cartControllerProvider);
     final pct = shop?.appDiscountPercent ?? 0;
     final lockHours = shop?.lockHours ?? 4;
-    final subtotal = cart.fold<int>(0, (s, i) => s + i.lineTotal);
-    final discount = (subtotal * pct / 100).round();
-    final fee = _type == 'delivery' ? (_zone?.feeSdg ?? 0) : 0;
-    final total = subtotal - discount + fee;
+    final quote = ref
+        .watch(cartQuoteProvider(QuoteArgs(
+          [
+            for (final i in cart) (productId: i.productId, quantity: i.quantity)
+          ],
+          deliveryType: _type,
+          zoneId: _type == 'delivery' ? _zone?.id : null,
+        )))
+        .valueOrNull;
+    final t = CartTotals.resolve(
+        localSubtotal: cart.fold<int>(0, (s, i) => s + i.lineTotal),
+        discountPercent: pct,
+        localFee: _type == 'delivery' ? (_zone?.feeSdg ?? 0) : 0,
+        quote: quote);
+    final subtotal = t.subtotal;
+    final discount = t.discount;
+    final fee = t.deliveryFee;
+    final total = t.total;
 
     if (shop != null && !shop.ordersEnabled) {
       return AppScaffold(
