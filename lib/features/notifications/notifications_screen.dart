@@ -68,7 +68,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       appBar: AppTopBar(title: 'الإشعارات', actions: [
         if (hasUnread)
           IconButton(
-              tooltip: 'تعليم الكل كمقروء',
+              tooltip: 'علّم الكل كمقروء',
               onPressed: ctl.markAll,
               icon: const Icon(LucideIcons.checkCheck, size: 22)),
         IconButton(
@@ -110,7 +110,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               title: st.filter == null
                   ? 'لا توجد إشعارات'
                   : 'لا توجد إشعارات في هذا القسم',
-              body: 'سنخبرك هنا بكل تحديث على طلباتك.',
+              body: 'ستظهر هنا تحديثات طلباتك.',
             ),
           ),
         ]),

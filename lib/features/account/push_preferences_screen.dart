@@ -22,7 +22,7 @@ class PushPreferencesScreen extends ConsumerWidget {
       } catch (_) {
         if (context.mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('تعذّر حفظ الإعداد')));
+              .showSnackBar(const SnackBar(content: Text('تعذّر حفظ الإعداد. حاول مجددًا.')));
         }
       }
       ref.invalidate(centerPrefsProvider);
@@ -44,7 +44,7 @@ class PushPreferencesScreen extends ConsumerWidget {
                 (v) => toggle('order_updates', v)),
             _row('تذكير تثبيت السعر', 'قبل انتهاء مهلة تثبيت السعر',
                 p.priceLock, (v) => toggle('price_lock', v)),
-            _row('العروض والإعلانات', 'عروض المتجر وتنبيهات الأسعار', p.promos,
+            _row('العروض والإعلانات', 'عروض المتجر وإشعارات الأسعار', p.promos,
                 (v) => toggle('promos', v)),
             const SizedBox(height: 16),
             SecondaryButton('السماح بإشعارات الجهاز', icon: LucideIcons.bell,
@@ -52,7 +52,7 @@ class PushPreferencesScreen extends ConsumerWidget {
               final granted = await explainAndRequestPush(context, ref);
               if (context.mounted && !granted) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('يمكنك تفعيلها لاحقًا من إعدادات الجهاز')));
+                    content: Text('فعّل الإشعارات لاحقًا من إعدادات الجهاز')));
               }
             }),
             const SizedBox(height: 8),
