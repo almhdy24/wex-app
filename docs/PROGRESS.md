@@ -32,3 +32,7 @@ Branch `feat/navy-v3` in wex-app, wex-api, wex-web (created from `feat/premium-u
 - API: composite indexes, order/proof rate limits, `notifications:price-lock-reminders`.
 - Copy: glossary sweep (تثبيت السعر, الإشعارات) enforced by lint_copy.py.
 - Next: Phase 5 web (offers page, filters, skeletons, SEO), Phase 6 admin (queue dashboard, orders, bulk), Phase 8 (tests, QA-v3, 1.2.0, meta-verification, CI, report).
+
+## Meta-verification (2026-11-29)
+- Scratch copy, 19 injected violations (old teal hex, teal token, BackdropFilter, gradient, Colors.*, NavigationBar, childAspectRatio, physical margin, shadow, emoji, raw price, raw order number, space before ؟, dialect word, glossary term, exclamation mark, Arabic-Indic digits, contrast pair, illegal order transition): all failed as expected; clean copy exit 0 on verify_ui, lint_copy, contrast and order logic.
+- First run found 3 gaps: teal-token rule used broken `grep` in a subshell (never failed), no raw-price rule, no raw-order-number rule (order detail used a raw Text). Fixed; `tools/meta_verify.py` keeps the harness.

@@ -46,7 +46,7 @@ report violet "old violet hex" < <(rg -n -i --no-heading -g '!*.g.dart' -g '!*.p
 [ -n "$WEB" ] && report violet "old brand color (web)" < <(rg -n -i --no-heading -g '*.{css,js,jsx,ts,tsx,html,json,svg,webmanifest}' -e "($VIOLET)" "$WEB" "$WEB/../index.html" "$WEB/../public" 2>/dev/null)
 [ -n "$API" ] && report violet "old brand color (backend)" < <(rg -n -i --no-heading -g '*.{php,css,html,svg,json}' -e "($VIOLET)" "$API/app" "$API/public" 2>/dev/null)
 
-rg -n -i --no-heading -g '!*.g.dart' -g '*.{dart,css,js,jsx,ts,tsx,html,json,py,php,md}' -e '(^|[^a-z])teal[-_]?[0-9]{2,3}|--v2-teal|--wex-teal|TagKind\.teal|PromoTheme\.teal' "$ROOT/lib" "$ROOT/tokens" "$ROOT/scripts" ${WEB:+"$WEB"} 2>/dev/null | grep -v 'check_contrast' | report teal-token "old teal token name (renamed navy)"
+report teal-token "old teal token name (renamed navy)" < <(rg -n -i --no-heading -g '!*.g.dart' -g '*.{dart,css,js,jsx,ts,tsx,html,json,py,php,md}' -e '(^|[^a-z])teal[-_]?[0-9]{2,3}|--v2-teal|--wex-teal|TagKind\.teal|PromoTheme\.teal' "$ROOT/lib" "$ROOT/tokens" "$ROOT/scripts" ${WEB:+"$WEB"} 2>/dev/null | rg -v 'check_contrast')
 # b) Flutter rules
 report childaspect "childAspectRatio on a grid (use content-driven heights)" < <(rg -n --no-heading -g '*.dart' 'childAspectRatio' "$ROOT/lib")
 report flutter-colors "Colors.* other than Colors.transparent" < <(rg -n -P --no-heading -g '*.dart' '(?<![A-Za-z])Colors\.(?!transparent\b)\w+' "$ROOT/lib")
@@ -57,6 +57,8 @@ report nav "Material NavigationBar" < <(rg -n -P --no-heading -g '*.dart' '\bNav
 report gradient "gradient outside lib/ui/gradients.dart" < <(rg -n -P --no-heading -g '*.dart' -g '!gradients.dart' '(Linear|Radial|Sweep)Gradient' "$ROOT/lib")
 report shadow "BoxShadow outside lib/ui/elevation.dart" < <(rg -n -P --no-heading -g '*.dart' -g '!elevation.dart' '\bBoxShadow\(' "$ROOT/lib")
 report font "hardcoded fontFamily outside the theme" < <(rg -n -P --no-heading -g '*.dart' -g '!theme.dart' "fontFamily\s*:|'Tajawal'|\"Tajawal\"" "$ROOT/lib")
+report raw-order-no "raw order number Text (use OrderNo from lib/ui/date_text.dart)" < <(rg -n -P --no-heading -g '*.dart' -g '!date_text.dart' 'Text\(\s*[\w.!]*\.(orderNumber|orderNo)\b' "$ROOT/lib")
+report raw-price "interpolated price string (use MoneyText / formatMoney)" < <(rg -n -P --no-heading -g '*.dart' -g '!money.dart' -g '!formatters.dart' -g '!money_text.dart' '\$\{?[\w.()]+\}?\s*ج\.س|ج\.س\s*\$\{?[\w.()]+\}?' "$ROOT/lib")
 report emoji "emoji character" < <(rg -n -P --no-heading -g '*.{dart,tsx,jsx,css,js}' '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{1F000}-\x{1F2FF}]' "$ROOT/lib" ${WEB:+"$WEB"} 2>/dev/null)
 
 # c) web / admin CSS

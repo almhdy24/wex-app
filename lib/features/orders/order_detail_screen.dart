@@ -192,21 +192,9 @@ class _Header extends StatelessWidget {
         ],
         Row(children: [
           Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(order.orderNumber,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: WexText.titleM.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                ),
-              ),
-            ),
+            child: OrderNo(order.orderNumber,
+                style: WexText.titleM.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()])),
           ),
           SizedBox(
             width: 44,
