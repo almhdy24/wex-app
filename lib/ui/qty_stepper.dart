@@ -10,7 +10,12 @@ class QtyStepper extends StatelessWidget {
   final int max;
   final VoidCallback onInc;
   final VoidCallback onDec;
-  const QtyStepper({super.key, required this.quantity, required this.max, required this.onInc, required this.onDec});
+  const QtyStepper(
+      {super.key,
+      required this.quantity,
+      required this.max,
+      required this.onInc,
+      required this.onDec});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -25,15 +30,20 @@ class QtyStepper extends StatelessWidget {
               border: Border.all(color: WexColors.line),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              _btn(LucideIcons.minus, 'إنقاص الكمية', quantity > 1 ? onDec : null),
+              _btn(LucideIcons.minus, 'إنقاص الكمية',
+                  quantity > 1 ? onDec : null),
               SizedBox(
                 width: 28,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 120),
-                  child: Text('$quantity', key: ValueKey(quantity), textAlign: TextAlign.center, style: WexText.numeric),
+                  child: Text('$quantity',
+                      key: ValueKey(quantity),
+                      textAlign: TextAlign.center,
+                      style: WexText.numeric),
                 ),
               ),
-              _btn(LucideIcons.plus, 'زيادة الكمية', quantity < max ? onInc : null),
+              _btn(LucideIcons.plus, 'زيادة الكمية',
+                  quantity < max ? onInc : null),
             ]),
           ),
         ),
@@ -48,7 +58,9 @@ class QtyStepper extends StatelessWidget {
           child: SizedBox(
             width: 36,
             height: 36,
-            child: Icon(icon, size: 18, color: onTap == null ? WexColors.disabled : WexColors.ink900),
+            child: Icon(icon,
+                size: 18,
+                color: onTap == null ? WexColors.disabled : WexColors.ink900),
           ),
         ),
       );

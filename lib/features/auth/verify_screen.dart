@@ -123,12 +123,10 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
         children: [
           const SizedBox(height: 12),
           const Text(Ar.verifyTitle,
-              textAlign: TextAlign.center,
-              style: WexText.titleL),
+              textAlign: TextAlign.center, style: WexText.titleL),
           const SizedBox(height: 8),
           Text(Ar.verifySentTo(widget.email),
-              textAlign: TextAlign.center,
-              style: WexText.bodyS),
+              textAlign: TextAlign.center, style: WexText.bodyS),
           const SizedBox(height: Sp.x9),
           Directionality(
             textDirection: TextDirection.ltr,
@@ -177,8 +175,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
           const SizedBox(height: Sp.x6),
           Center(
             child: _resendIn > 0
-                ? Text(Ar.resendCountdown(_resendIn),
-                    style: WexText.bodyS)
+                ? Text(Ar.resendCountdown(_resendIn), style: WexText.bodyS)
                 : TextButton(onPressed: _resend, child: const Text(Ar.resend)),
           ),
         ],

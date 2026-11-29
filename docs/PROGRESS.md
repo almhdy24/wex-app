@@ -20,3 +20,8 @@ Branch `feat/navy-v3` in wex-app, wex-api, wex-web (created from `feat/premium-u
 ## Phase 2 — copy round 2 (verifier round 1 findings)
 - Fresh verifier found 9 high/medium (out_for_delivery label, completed/confirmed/ready labels, PushTemplates order_confirmed). All fixed in web and API; low items (V1-011..019) deferred.
 - Next: second verifier pass, then Phase 3 remainder (product screen, cart quote, animations), Phase 4 UI, Phase 7.
+
+## Phase 4 app — notification center (done)
+- Grouped list (اليوم/أمس/أقدم), unread dot, type icons, time-ago, filter chips, swipe read/delete with undo, mark-all, pull-to-refresh, cursor pagination, skeleton, deep links.
+- Settings screen: 3 switches via /notifications/prefs; pre-permission sheet (`explainAndRequestPush`); Android 13 dialog no longer shown at startup, only after first order or from settings.
+- Next: price-lock reminder cron, web bell + /notifications, admin bell + broadcast composer.

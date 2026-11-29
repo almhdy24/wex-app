@@ -7,7 +7,8 @@ class BrandSymbol extends StatelessWidget {
   final double size;
   const BrandSymbol({super.key, this.size = 28});
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _SymbolPainter()));
+  Widget build(BuildContext context) => SizedBox(
+      width: size, height: size, child: CustomPaint(painter: _SymbolPainter()));
 }
 
 class _SymbolPainter extends CustomPainter {
@@ -15,7 +16,8 @@ class _SymbolPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final k = size.width / 64;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, size.height), Radius.circular(18 * k)),
+      RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, size.height),
+          Radius.circular(18 * k)),
       Paint()..color = WexColors.navy600,
     );
     final path = Path()
@@ -33,7 +35,8 @@ class _SymbolPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(Offset(51 * k, 19 * k), 5.4 * k, Paint()..color = WexColors.sun500);
+    canvas.drawCircle(
+        Offset(51 * k, 19 * k), 5.4 * k, Paint()..color = WexColors.sun500);
   }
 
   @override
@@ -44,9 +47,11 @@ class _SymbolPainter extends CustomPainter {
 class BrandLockup extends StatelessWidget {
   const BrandLockup({super.key});
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
         const BrandSymbol(),
         const SizedBox(width: 8),
-        Text('ويكس تكنولوجي', style: WexText.titleM.copyWith(fontWeight: FontWeight.w700)),
+        Text('ويكس تكنولوجي',
+            style: WexText.titleM.copyWith(fontWeight: FontWeight.w700)),
       ]);
 }

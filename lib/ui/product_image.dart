@@ -40,7 +40,9 @@ class ProductPhoto extends StatelessWidget {
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: Container(
-        decoration: BoxDecoration(color: WexColors.sunken, borderRadius: radius ?? BorderRadius.circular(Radii.control)),
+        decoration: BoxDecoration(
+            color: WexColors.sunken,
+            borderRadius: radius ?? BorderRadius.circular(Radii.control)),
         clipBehavior: Clip.antiAlias,
         padding: EdgeInsets.all(padding),
         child: img,
@@ -52,6 +54,6 @@ class ProductPhoto extends StatelessWidget {
 class _Fallback extends StatelessWidget {
   const _Fallback();
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: Icon(LucideIcons.image, size: 32, color: WexColors.disabled));
+  Widget build(BuildContext context) => const Center(
+      child: Icon(LucideIcons.image, size: 32, color: WexColors.disabled));
 }

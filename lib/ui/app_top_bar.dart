@@ -9,7 +9,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final bool showBack;
   final List<Widget> actions;
-  const AppTopBar({super.key, this.title, this.showBack = true, this.actions = const []});
+  const AppTopBar(
+      {super.key, this.title, this.showBack = true, this.actions = const []});
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
@@ -30,8 +31,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                 height: 48,
                 child: IconButton(
                   tooltip: 'رجوع',
-                  icon: Icon(rtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft, size: 24, color: WexColors.ink900),
-                  onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+                  icon: Icon(
+                      rtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
+                      size: 24,
+                      color: WexColors.ink900),
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go('/'),
                 ),
               )
             else
@@ -39,7 +44,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
             Expanded(
               child: title == null
                   ? const SizedBox.shrink()
-                  : Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: WexText.titleM),
+                  : Text(title!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: WexText.titleM),
             ),
             ...actions,
             const SizedBox(width: 4),

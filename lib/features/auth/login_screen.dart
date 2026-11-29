@@ -79,12 +79,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const Center(child: BrandSymbol(size: 64)),
               const SizedBox(height: Sp.x8),
               const Text(Ar.loginTitle,
-                  textAlign: TextAlign.center,
-                  style: WexText.titleL),
+                  textAlign: TextAlign.center, style: WexText.titleL),
               const SizedBox(height: 8),
               const Text(Ar.loginSubtitle,
-                  textAlign: TextAlign.center,
-                  style: WexText.bodyS),
+                  textAlign: TextAlign.center, style: WexText.bodyS),
               const SizedBox(height: Sp.x10),
 
               // PRIMARY: Google

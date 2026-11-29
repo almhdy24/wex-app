@@ -46,13 +46,20 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     final t = p.title;
     final cond = conditionLabel(p.condition);
     final chips = p.specChips.isNotEmpty ? p.specChips : specChips(p.specs);
-    final inCart = ref.watch(cartControllerProvider).where((e) => e.productId == p.id).firstOrNull;
+    final inCart = ref
+        .watch(cartControllerProvider)
+        .where((e) => e.productId == p.id)
+        .firstOrNull;
     final cart = ref.read(cartControllerProvider.notifier);
 
-    final priceBlock = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      if (p.isDeal) MoneyText(p.compareAtSdg!, style: WexText.label, strike: true),
-      MoneyText(p.priceSdg),
-    ]);
+    final priceBlock = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (p.isDeal)
+            MoneyText(p.compareAtSdg!, style: WexText.label, strike: true),
+          MoneyText(p.priceSdg),
+        ]);
 
     final addButton = Semantics(
       button: true,
@@ -70,7 +77,9 @@ class _ProductCardState extends ConsumerState<ProductCard> {
             child: AnimatedSwitcher(
               duration: Motion.fast,
               child: Icon(_justAdded ? LucideIcons.check : LucideIcons.plus,
-                  key: ValueKey(_justAdded), size: 20, color: WexColors.surface),
+                  key: ValueKey(_justAdded),
+                  size: 20,
+                  color: WexColors.surface),
             ),
           ),
         ),
@@ -79,7 +88,9 @@ class _ProductCardState extends ConsumerState<ProductCard> {
 
     Widget bottom() {
       if (p.isOutOfStock) {
-        return const Align(alignment: AlignmentDirectional.centerStart, child: AppTag('نفد من المخزون', kind: TagKind.danger));
+        return const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppTag('نفد من المخزون', kind: TagKind.danger));
       }
       if (inCart == null) {
         return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -98,7 +109,11 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       // takes its own line above.
       return LayoutBuilder(builder: (context, box) {
         if (box.maxWidth >= 200) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: priceBlock), const SizedBox(width: 8), stepper]);
+          return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: priceBlock),
+            const SizedBox(width: 8),
+            stepper
+          ]);
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           priceBlock,
@@ -122,54 +137,73 @@ class _ProductCardState extends ConsumerState<ProductCard> {
           onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Stack(children: [
-                // 4:3 cover crop (server card image) on the sunken tile, radius 8.
-                ProductPhoto(
-                  url: p.cardUrl,
-                  heroTag: 'product-${p.id}',
-                  memWidth: 420,
-                  fit: BoxFit.cover,
-                  padding: 0,
-                  radius: BorderRadius.circular(8),
-                ),
-                if (cond.isNotEmpty) PositionedDirectional(top: 6, start: 6, child: AppTag(cond, dense: true)),
-              ]),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (t.brand.isNotEmpty) Text(t.brand, textDirection: TextDirection.ltr, style: WexText.label),
-                  Text(t.model,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: _isLatin(t.model) ? TextDirection.ltr : TextDirection.rtl,
-                      textAlign: TextAlign.start,
-                      style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                  if (chips.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(chips.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.start,
-                        style: WexText.label.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                  ],
-                  const SizedBox(height: 12),
-                  bottom(),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(children: [
+                    // 4:3 cover crop (server card image) on the sunken tile, radius 8.
+                    ProductPhoto(
+                      url: p.cardUrl,
+                      heroTag: 'product-${p.id}',
+                      memWidth: 420,
+                      fit: BoxFit.cover,
+                      padding: 0,
+                      radius: BorderRadius.circular(8),
+                    ),
+                    if (cond.isNotEmpty)
+                      PositionedDirectional(
+                          top: 6, start: 6, child: AppTag(cond, dense: true)),
+                  ]),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (t.brand.isNotEmpty)
+                            Text(t.brand,
+                                textDirection: TextDirection.ltr,
+                                style: WexText.label),
+                          Text(t.model,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: _isLatin(t.model)
+                                  ? TextDirection.ltr
+                                  : TextDirection.rtl,
+                              textAlign: TextAlign.start,
+                              style: WexText.body
+                                  .copyWith(fontWeight: FontWeight.w600)),
+                          if (chips.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(chips.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textDirection: TextDirection.ltr,
+                                textAlign: TextAlign.start,
+                                style: WexText.label.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ])),
+                          ],
+                          const SizedBox(height: 12),
+                          bottom(),
+                        ]),
+                  ),
                 ]),
-              ),
-            ]),
           ),
         ),
       ),
     );
   }
 
-  static bool _isLatin(String s) => RegExp(r'^[\x00-\x7F\s]+$').hasMatch(s.trim());
+  static bool _isLatin(String s) =>
+      RegExp(r'^[\x00-\x7F\s]+$').hasMatch(s.trim());
 }
 
 /// Two-column rows with equal card heights (content-driven; no fixed child aspect ratio).
-List<Widget> productRows(List<ProductListItem> items, Widget Function(ProductListItem) card, {double gap = 12}) {
+List<Widget> productRows(
+    List<ProductListItem> items, Widget Function(ProductListItem) card,
+    {double gap = 12}) {
   final rows = <Widget>[];
   for (var i = 0; i < items.length; i += 2) {
     final a = items[i];

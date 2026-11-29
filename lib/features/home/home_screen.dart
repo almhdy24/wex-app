@@ -26,8 +26,9 @@ import '../../ui/tag.dart';
 import '../promotions/promo_carousel.dart';
 import '../promotions/promo_actions.dart';
 
-final featuredProvider = FutureProvider.autoDispose(
-    (ref) => ref.read(productRepositoryProvider).list(const ProductQuery(sort: 'newest', perPage: 8)));
+final featuredProvider = FutureProvider.autoDispose((ref) => ref
+    .read(productRepositoryProvider)
+    .list(const ProductQuery(sort: 'newest', perPage: 8)));
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -36,8 +37,10 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(shopProvider).valueOrNull;
     final featured = ref.watch(featuredProvider);
-    final deals = ref.watch(dealsProvider).valueOrNull ?? const <ProductListItem>[];
-    final counts = ref.watch(categoryCountsProvider).valueOrNull ?? const <String, int>{};
+    final deals =
+        ref.watch(dealsProvider).valueOrNull ?? const <ProductListItem>[];
+    final counts =
+        ref.watch(categoryCountsProvider).valueOrNull ?? const <String, int>{};
 
     return AppScaffold(
       body: RefreshIndicator(
@@ -59,7 +62,14 @@ class HomeScreen extends ConsumerWidget {
                 height: 56,
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(start: 16, end: 4),
-                  child: Row(children: [Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: BrandLockup())), NotifAction(), CartAction()]),
+                  child: Row(children: [
+                    Expanded(
+                        child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: BrandLockup())),
+                    NotifAction(),
+                    CartAction()
+                  ]),
                 ),
               ),
               // Search
@@ -81,9 +91,14 @@ class HomeScreen extends ConsumerWidget {
                           border: Border.all(color: WexColors.line),
                         ),
                         child: const Row(children: [
-                          Icon(LucideIcons.search, size: 20, color: WexColors.muted),
+                          Icon(LucideIcons.search,
+                              size: 20, color: WexColors.muted),
                           SizedBox(width: 12),
-                          Expanded(child: Text('ابحث عن لابتوب أو ماركة', maxLines: 1, overflow: TextOverflow.ellipsis, style: WexText.body)),
+                          Expanded(
+                              child: Text('ابحث عن لابتوب أو ماركة',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: WexText.body)),
                         ]),
                       ),
                     ),
@@ -93,16 +108,36 @@ class HomeScreen extends ConsumerWidget {
               const _Strip(),
               const PromoCarousel(),
               // Categories
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('تسوّق حسب الفئة', style: WexText.titleM)),
+              const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Text('تسوّق حسب الفئة', style: WexText.titleM)),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(children: [
-                  _CategoryCell(LucideIcons.laptop, 'حواسيب', counts['laptop'] == null ? null : devicesLabel(counts['laptop']!), () => context.go('/catalog?type=laptop')),
+                  _CategoryCell(
+                      LucideIcons.laptop,
+                      'حواسيب',
+                      counts['laptop'] == null
+                          ? null
+                          : devicesLabel(counts['laptop']!),
+                      () => context.go('/catalog?type=laptop')),
                   const SizedBox(width: 12),
-                  _CategoryCell(LucideIcons.smartphone, 'هواتف', counts['phone'] == null ? null : devicesLabel(counts['phone']!), () => context.go('/catalog?type=phone')),
+                  _CategoryCell(
+                      LucideIcons.smartphone,
+                      'هواتف',
+                      counts['phone'] == null
+                          ? null
+                          : devicesLabel(counts['phone']!),
+                      () => context.go('/catalog?type=phone')),
                   const SizedBox(width: 12),
-                  _CategoryCell(LucideIcons.headphones, 'ملحقات', counts['accessory'] == null ? null : piecesLabel(counts['accessory']!), () => context.go('/catalog?type=accessory')),
+                  _CategoryCell(
+                      LucideIcons.headphones,
+                      'ملحقات',
+                      counts['accessory'] == null
+                          ? null
+                          : piecesLabel(counts['accessory']!),
+                      () => context.go('/catalog?type=accessory')),
                 ]),
               ),
               const SizedBox(height: 24),
@@ -111,25 +146,37 @@ class HomeScreen extends ConsumerWidget {
               // Latest
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SectionHeader('أحدث الأجهزة', onSeeAll: () => context.go('/catalog')),
+                child: SectionHeader('أحدث الأجهزة',
+                    onSeeAll: () => context.go('/catalog')),
               ),
               const SizedBox(height: 4),
               featured.when(
                 loading: () => const SkeletonScope(child: _RailSkeleton()),
-                error: (_, __) => ErrorState(message: 'تعذّر تحميل الأجهزة. حاول مرة أخرى.', onRetry: () => ref.invalidate(featuredProvider)),
+                error: (_, __) => ErrorState(
+                    message: 'تعذّر تحميل الأجهزة. حاول مرة أخرى.',
+                    onRetry: () => ref.invalidate(featuredProvider)),
                 data: (page) => page.items.isEmpty
-                    ? const EmptyState(icon: LucideIcons.packageOpen, title: 'لا توجد أجهزة معروضة الآن', body: 'لا توجد أجهزة معروضة الآن. عد لاحقًا.')
+                    ? const EmptyState(
+                        icon: LucideIcons.packageOpen,
+                        title: 'لا توجد أجهزة معروضة الآن',
+                        body: 'لا توجد أجهزة معروضة الآن. عد لاحقًا.')
                     : _Rail(items: page.items),
               ),
               if (deals.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: SectionHeader('عروض مميزة')),
+                const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: SectionHeader('عروض مميزة')),
                 const SizedBox(height: 4),
                 _Rail(items: deals),
               ],
               const SizedBox(height: 24),
-              if (shop != null && shop.whatsapp.isNotEmpty) _HelpRow(whatsapp: shop.whatsapp),
-              if (shop != null) ...[const SizedBox(height: 24), _StoreCard(shop: shop)],
+              if (shop != null && shop.whatsapp.isNotEmpty)
+                _HelpRow(whatsapp: shop.whatsapp),
+              if (shop != null) ...[
+                const SizedBox(height: 24),
+                _StoreCard(shop: shop)
+              ],
             ],
           ),
         ),
@@ -143,7 +190,8 @@ class _Strip extends ConsumerWidget {
   const _Strip();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(promotionsProvider('home_strip')).valueOrNull ?? const [];
+    final list =
+        ref.watch(promotionsProvider('home_strip')).valueOrNull ?? const [];
     if (list.isEmpty) return const SizedBox.shrink();
     final p = list.first;
     return Padding(
@@ -159,7 +207,13 @@ class _Strip extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                Expanded(child: Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: WexText.bodyS.copyWith(color: WexColors.sun700, fontWeight: FontWeight.w500))),
+                Expanded(
+                    child: Text(p.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WexText.bodyS.copyWith(
+                            color: WexColors.sun700,
+                            fontWeight: FontWeight.w500))),
               ]),
             ),
           ),
@@ -182,19 +236,25 @@ class _CategoryCell extends StatelessWidget {
           label: label,
           child: Material(
             color: WexColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card), side: const BorderSide(color: WexColors.line)),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.card),
+                side: const BorderSide(color: WexColors.line)),
             child: InkWell(
               borderRadius: BorderRadius.circular(Radii.card),
               onTap: onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 88),
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icon, size: 28, color: WexColors.ink900),
-                  const SizedBox(height: 8),
-                  Text(label, style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                  if (count != null) Text(count!, style: WexText.label),
-                ]),
+                child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 28, color: WexColors.ink900),
+                      const SizedBox(height: 8),
+                      Text(label,
+                          style: WexText.body
+                              .copyWith(fontWeight: FontWeight.w600)),
+                      if (count != null) Text(count!, style: WexText.label),
+                    ]),
               ),
             ),
           ),
@@ -226,12 +286,18 @@ class _TrustRow extends StatelessWidget {
               if (i > 0) const VerticalDivider(width: 1),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(cells[i].$1, size: 22, color: WexColors.navy600),
-                    const SizedBox(height: 8),
-                    Text(cells[i].$2, textAlign: TextAlign.center, style: WexText.label.copyWith(color: WexColors.ink900)),
-                  ]),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(cells[i].$1, size: 22, color: WexColors.navy600),
+                        const SizedBox(height: 8),
+                        Text(cells[i].$2,
+                            textAlign: TextAlign.center,
+                            style: WexText.label
+                                .copyWith(color: WexColors.ink900)),
+                      ]),
                 ),
               ),
             ],
@@ -257,7 +323,11 @@ class _Rail extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 12),
-            SizedBox(width: cardW, child: ProductCard(product: items[i], onTap: () => context.push('/products/${items[i].slug}'))),
+            SizedBox(
+                width: cardW,
+                child: ProductCard(
+                    product: items[i],
+                    onTap: () => context.push('/products/${items[i].slug}'))),
           ],
         ]),
       ),
@@ -286,20 +356,29 @@ class _HelpRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Material(
           color: WexColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card), side: const BorderSide(color: WexColors.line)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.card),
+              side: const BorderSide(color: WexColors.line)),
           child: InkWell(
             borderRadius: BorderRadius.circular(Radii.card),
             onTap: () => openWhatsApp(whatsapp, text: 'مرحبًا، أبحث عن جهاز.'),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-                const Icon(LucideIcons.messageCircle, size: 28, color: WexColors.whatsapp),
+                const Icon(LucideIcons.messageCircle,
+                    size: 28, color: WexColors.whatsapp),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('لم تجد ما تبحث عنه؟', style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                    const Text('راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.', style: WexText.bodyS),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('لم تجد ما تبحث عنه؟',
+                            style: WexText.body
+                                .copyWith(fontWeight: FontWeight.w600)),
+                        const Text(
+                            'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.',
+                            style: WexText.bodyS),
+                      ]),
                 ),
               ]),
             ),
@@ -314,7 +393,8 @@ class _StoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hours = shop.storeHours;
-    final status = hours == null ? null : storeStatus(DateTime.now().toUtc(), hours);
+    final status =
+        hours == null ? null : storeStatus(DateTime.now().toUtc(), hours);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -344,18 +424,35 @@ class _StoreCard extends StatelessWidget {
           ],
           if (status != null) ...[
             const SizedBox(height: 12),
-            AppTag(status.text, kind: status.isOpen ? TagKind.success : TagKind.neutral),
+            AppTag(status.text,
+                kind: status.isOpen ? TagKind.success : TagKind.neutral),
           ],
           const SizedBox(height: 16),
           Row(children: [
-            if (shop.phone.isNotEmpty) Expanded(child: SecondaryButton('اتصل بالمحل', icon: LucideIcons.phone, compact: true, onPressed: () => openDialer(shop.phone))),
-            if (shop.phone.isNotEmpty && shop.whatsapp.isNotEmpty) const SizedBox(width: 8),
-            if (shop.whatsapp.isNotEmpty) Expanded(child: SecondaryButton('واتساب', icon: LucideIcons.messageCircle, compact: true, onPressed: () => openWhatsApp(shop.whatsapp))),
-            if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty) const SizedBox(width: 8),
+            if (shop.phone.isNotEmpty)
+              Expanded(
+                  child: SecondaryButton('اتصل بالمحل',
+                      icon: LucideIcons.phone,
+                      compact: true,
+                      onPressed: () => openDialer(shop.phone))),
+            if (shop.phone.isNotEmpty && shop.whatsapp.isNotEmpty)
+              const SizedBox(width: 8),
+            if (shop.whatsapp.isNotEmpty)
+              Expanded(
+                  child: SecondaryButton('واتساب',
+                      icon: LucideIcons.messageCircle,
+                      compact: true,
+                      onPressed: () => openWhatsApp(shop.whatsapp))),
+            if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty)
+              const SizedBox(width: 8),
             if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty)
               Expanded(
-                child: SecondaryButton('الخريطة', icon: LucideIcons.map, compact: true,
-                    onPressed: () => shop.shopMapLink.isNotEmpty ? openUrl(shop.shopMapLink) : openMaps(shop.address)),
+                child: SecondaryButton('الخريطة',
+                    icon: LucideIcons.map,
+                    compact: true,
+                    onPressed: () => shop.shopMapLink.isNotEmpty
+                        ? openUrl(shop.shopMapLink)
+                        : openMaps(shop.address)),
               ),
           ]),
         ]),

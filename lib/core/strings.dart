@@ -23,7 +23,8 @@ abstract final class Ar {
   static const catPhones = 'الهواتف';
   static const catAccessories = 'الملحقات';
   static const notFoundTitle = 'لم تجد ما تبحث عنه؟';
-  static const notFoundBody = 'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.';
+  static const notFoundBody =
+      'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.';
   static const contactWhatsapp = 'تواصل عبر واتساب';
   static const callStore = 'اتصل بالمحل';
   static const openMaps = 'الموقع على الخريطة';
@@ -144,6 +145,7 @@ abstract final class Ar {
   static const sortPriceAsc = 'الأقل سعرًا';
   static const sortPriceDesc = 'الأعلى سعرًا';
   static const sortBy = 'ترتيب حسب';
+
   /// Arabic plural forms: 0 / نتيجة واحدة / نتيجتان / 3–10 نتائج / 11+ نتيجة.
   static String results(int n) {
     if (n <= 0) return 'لا توجد نتائج';
@@ -195,6 +197,7 @@ abstract final class Ar {
     if (s >= 3 && s <= 10) return '$s ثوانٍ';
     return '$s ثانية';
   }
+
   static const googleFailed =
       'تعذّر تسجيل الدخول عبر Google. جرّب البريد الإلكتروني.';
   static const invalidEmail = 'أدخل بريدًا إلكترونيًا صحيحًا';
@@ -214,7 +217,8 @@ abstract final class Ar {
   static const description = 'الوصف';
   static const showLess = 'عرض أقل';
   static const showMore = 'عرض المزيد';
-  static String waProductInquiry(String name) => 'مرحبًا، أريد الاستفسار عن: $name';
+  static String waProductInquiry(String name) =>
+      'مرحبًا، أريد الاستفسار عن: $name';
   static const waLooking = 'مرحبًا، أبحث عن جهاز.';
   static const storeHeading = 'المتجر';
   static const whatsappLabel = 'واتساب';
@@ -254,13 +258,16 @@ abstract final class Ar {
   static const ordersAll = 'الكل';
   static const ordersProcessing = 'قيد التجهيز';
   static const ordersActiveHero = 'طلباتك النشطة';
-  static String ordersActiveCount(int n) =>
-      n == 0 ? 'لا توجد طلبات نشطة' : (n == 1 ? 'طلب واحد قيد المتابعة' : '$n طلبات قيد المتابعة');
+  static String ordersActiveCount(int n) => n == 0
+      ? 'لا توجد طلبات نشطة'
+      : (n == 1 ? 'طلب واحد قيد المتابعة' : '$n طلبات قيد المتابعة');
   static const completeTransfer = 'أكمل التحويل';
   static const orderContactWa = 'تواصل عبر واتساب';
   static const orderAgain = 'اطلب مجددًا';
   static const browseStore = 'تصفّح المتجر';
-  static String itemsChip(int n) => n == 1 ? 'قطعة واحدة' : (n == 2 ? 'قطعتان' : (n <= 10 ? '$n قطع' : '$n قطعة'));
+  static String itemsChip(int n) => n == 1
+      ? 'قطعة واحدة'
+      : (n == 2 ? 'قطعتان' : (n <= 10 ? '$n قطع' : '$n قطعة'));
   static String lockLeft(String t) => 'يتبقى $t';
   static const ordersEmptyTitle = 'لا توجد طلبات بعد';
   static const ordersEmptyBody = 'اختر جهازك الأول وسنتولى الباقي.';

@@ -6,8 +6,11 @@ class PromotionRepository {
   PromotionRepository(this.api);
 
   Future<List<Promotion>> list(String placement) async {
-    final env = await api.get('/promotions', query: {'placement': placement, 'platform': 'app'});
-    return (env.data as List? ?? []).map((e) => Promotion.fromJson(Map<String, dynamic>.from(e))).toList();
+    final env = await api
+        .get('/promotions', query: {'placement': placement, 'platform': 'app'});
+    return (env.data as List? ?? [])
+        .map((e) => Promotion.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   /// Fire-and-forget; failures are silent.

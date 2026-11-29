@@ -117,7 +117,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         body: EmptyState(
           icon: LucideIcons.circlePause,
           title: 'استقبال الطلبات متوقف مؤقتًا',
-          body: shop.ordersDisabledMessage.isEmpty ? 'حاول مرة أخرى لاحقًا.' : shop.ordersDisabledMessage,
+          body: shop.ordersDisabledMessage.isEmpty
+              ? 'حاول مرة أخرى لاحقًا.'
+              : shop.ordersDisabledMessage,
         ),
       );
     }
@@ -143,9 +145,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         children: [
           _Title(1, 'طريقة الاستلام'),
           const SizedBox(height: 12),
-          _Choice(selected: _type == 'pickup', icon: LucideIcons.store, title: 'استلام من المحل', note: 'مجانًا', onTap: () => setState(() => _type = 'pickup')),
+          _Choice(
+              selected: _type == 'pickup',
+              icon: LucideIcons.store,
+              title: 'استلام من المحل',
+              note: 'مجانًا',
+              onTap: () => setState(() => _type = 'pickup')),
           const SizedBox(height: 8),
-          _Choice(selected: _type == 'delivery', icon: LucideIcons.truck, title: 'توصيل', note: 'حسب المنطقة', onTap: () => setState(() => _type = 'delivery')),
+          _Choice(
+              selected: _type == 'delivery',
+              icon: LucideIcons.truck,
+              title: 'توصيل',
+              note: 'حسب المنطقة',
+              onTap: () => setState(() => _type = 'delivery')),
           AnimatedSize(
             duration: Motion.base,
             curve: Curves.easeOutCubic,
@@ -156,9 +168,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     child: Column(children: [
                       zones.when(
                         loading: () => const LinearProgressIndicator(),
-                        error: (_, __) => const Text('تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.', style: WexText.bodyS),
+                        error: (_, __) => const Text(
+                            'تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.',
+                            style: WexText.bodyS),
                         data: (list) => InputDecorator(
-                          decoration: const InputDecoration(labelText: 'منطقة التوصيل'),
+                          decoration:
+                              const InputDecoration(labelText: 'منطقة التوصيل'),
                           child: DropdownButton<ShippingZone>(
                             value: _zone,
                             isExpanded: true,
@@ -166,24 +181,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             hint: const Text('اختر المنطقة'),
                             items: [
                               for (final z in list)
-                                DropdownMenuItem(value: z, child: Text('${z.name}، ${z.feeSdg == 0 ? 'مجانًا' : formatMoney(z.feeSdg)}')),
+                                DropdownMenuItem(
+                                    value: z,
+                                    child: Text(
+                                        '${z.name}، ${z.feeSdg == 0 ? 'مجانًا' : formatMoney(z.feeSdg)}')),
                             ],
                             onChanged: (z) => setState(() => _zone = z),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل بالتفصيل')),
+                      TextField(
+                          controller: _address,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                              labelText: 'عنوان التوصيل بالتفصيل')),
                     ]),
                   )
                 : (shop != null && shop.address.isNotEmpty
                     ? Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Icon(LucideIcons.mapPin, size: 20, color: WexColors.muted),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(shop.address, style: WexText.body)),
-                        ]),
+                        child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(LucideIcons.mapPin,
+                                  size: 20, color: WexColors.muted),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child:
+                                      Text(shop.address, style: WexText.body)),
+                            ]),
                       )
                     : const SizedBox(width: double.infinity)),
           ),
@@ -206,10 +233,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹\s-]'))],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹\s-]'))
+            ],
             onChanged: (v) {
               final a = toAsciiDigits(v);
-              if (a != v) _phone.value = TextEditingValue(text: a, selection: TextSelection.collapsed(offset: a.length));
+              if (a != v)
+                _phone.value = TextEditingValue(
+                    text: a,
+                    selection: TextSelection.collapsed(offset: a.length));
             },
             decoration: const InputDecoration(
               labelText: 'رقم الهاتف (واتساب)',
@@ -219,9 +251,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(controller: _notes, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
+          TextField(
+              controller: _notes,
+              decoration:
+                  const InputDecoration(labelText: 'ملاحظات (اختياري)')),
           if (_error != null)
-            Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: WexText.body.copyWith(color: WexColors.danger))),
+            Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(_error!,
+                    style: WexText.body.copyWith(color: WexColors.danger))),
           const SizedBox(height: 24),
           // Collapsible order summary
           InkWell(
@@ -229,8 +267,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: SizedBox(
               height: 48,
               child: Row(children: [
-                Expanded(child: Text('ملخص الطلب · ${itemsLabel(cart.fold<int>(0, (s, i) => s + i.quantity))}', style: WexText.titleM)),
-                AnimatedRotation(turns: _summaryOpen ? 0.5 : 0, duration: Motion.base, child: const Icon(LucideIcons.chevronDown, size: 22)),
+                Expanded(
+                    child: Text(
+                        'ملخص الطلب · ${itemsLabel(cart.fold<int>(0, (s, i) => s + i.quantity))}',
+                        style: WexText.titleM)),
+                AnimatedRotation(
+                    turns: _summaryOpen ? 0.5 : 0,
+                    duration: Motion.base,
+                    child: const Icon(LucideIcons.chevronDown, size: 22)),
               ]),
             ),
           ),
@@ -242,21 +286,48 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ? const SizedBox(width: double.infinity)
                 : Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: WexColors.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: WexColors.line)),
+                    decoration: BoxDecoration(
+                        color: WexColors.surface,
+                        borderRadius: BorderRadius.circular(Radii.card),
+                        border: Border.all(color: WexColors.line)),
                     child: Column(children: [
                       for (final i in cart)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(children: [
-                            Expanded(child: Text('${normalizeProductName(i.name).full} × ${i.quantity}', maxLines: 1, overflow: TextOverflow.ellipsis, style: WexText.bodyS)),
-                            MoneyText(i.lineTotal, style: WexText.bodyS.copyWith(color: WexColors.ink900, fontWeight: FontWeight.w600)),
+                            Expanded(
+                                child: Text(
+                                    '${normalizeProductName(i.name).full} × ${i.quantity}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: WexText.bodyS)),
+                            MoneyText(i.lineTotal,
+                                style: WexText.bodyS.copyWith(
+                                    color: WexColors.ink900,
+                                    fontWeight: FontWeight.w600)),
                           ]),
                         ),
                       const Divider(height: 20),
-                      _line('المجموع الفرعي', MoneyText(subtotal, style: WexText.bodyS.copyWith(color: WexColors.ink900, fontWeight: FontWeight.w600))),
+                      _line(
+                          'المجموع الفرعي',
+                          MoneyText(subtotal,
+                              style: WexText.bodyS.copyWith(
+                                  color: WexColors.ink900,
+                                  fontWeight: FontWeight.w600))),
                       if (discount > 0)
-                        _line('خصم التطبيق ${isolate('$pct%')}', MoneyText(-discount, style: WexText.bodyS.copyWith(fontWeight: FontWeight.w600), color: WexColors.success)),
-                      if (_type == 'delivery') _line('رسوم التوصيل', MoneyText(fee, style: WexText.bodyS.copyWith(color: WexColors.ink900, fontWeight: FontWeight.w600))),
+                        _line(
+                            'خصم التطبيق ${isolate('$pct%')}',
+                            MoneyText(-discount,
+                                style: WexText.bodyS
+                                    .copyWith(fontWeight: FontWeight.w600),
+                                color: WexColors.success)),
+                      if (_type == 'delivery')
+                        _line(
+                            'رسوم التوصيل',
+                            MoneyText(fee,
+                                style: WexText.bodyS.copyWith(
+                                    color: WexColors.ink900,
+                                    fontWeight: FontWeight.w600))),
                     ]),
                   ),
           ),
@@ -267,7 +338,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Widget _line(String l, Widget v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(children: [Expanded(child: Text(l, style: WexText.bodyS)), v]),
+        child:
+            Row(children: [Expanded(child: Text(l, style: WexText.bodyS)), v]),
       );
 }
 
@@ -281,7 +353,9 @@ class _Title extends StatelessWidget {
           width: 24,
           height: 24,
           alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: WexColors.ink900)),
+          decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: WexColors.ink900)),
           child: Text('$n', style: WexText.numeric.copyWith(fontSize: 12)),
         ),
         const SizedBox(width: 12),
@@ -296,7 +370,13 @@ class _Choice extends StatelessWidget {
   final String note;
   final String? badge;
   final VoidCallback onTap;
-  const _Choice({required this.selected, required this.icon, required this.title, required this.note, this.badge, required this.onTap});
+  const _Choice(
+      {required this.selected,
+      required this.icon,
+      required this.title,
+      required this.note,
+      this.badge,
+      required this.onTap});
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
@@ -308,7 +388,9 @@ class _Choice extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? WexColors.navy50 : WexColors.surface,
             borderRadius: BorderRadius.circular(Radii.card),
-            border: Border.all(color: selected ? WexColors.navy600 : WexColors.line, width: selected ? 2 : 1),
+            border: Border.all(
+                color: selected ? WexColors.navy600 : WexColors.line,
+                width: selected ? 2 : 1),
           ),
           child: Material(
             color: Colors.transparent,
@@ -324,13 +406,22 @@ class _Choice extends StatelessWidget {
                   Icon(icon, size: 24, color: WexColors.ink900),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                      Text(note, style: WexText.bodyS),
-                      if (badge != null) ...[const SizedBox(height: 8), AppTag(badge!, kind: TagKind.success)],
-                    ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: WexText.body
+                                  .copyWith(fontWeight: FontWeight.w600)),
+                          Text(note, style: WexText.bodyS),
+                          if (badge != null) ...[
+                            const SizedBox(height: 8),
+                            AppTag(badge!, kind: TagKind.success)
+                          ],
+                        ]),
                   ),
-                  Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle, size: 22, color: selected ? WexColors.navy600 : WexColors.disabled),
+                  Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                      size: 22,
+                      color: selected ? WexColors.navy600 : WexColors.disabled),
                 ]),
               ),
             ),

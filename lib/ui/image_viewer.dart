@@ -10,7 +10,8 @@ void openImageViewer(BuildContext context, List<String> urls, int start) {
     opaque: true,
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, __, ___) => _Viewer(urls: urls, start: start),
-    transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+    transitionsBuilder: (_, a, __, child) =>
+        FadeTransition(opacity: a, child: child),
   ));
 }
 
@@ -43,7 +44,9 @@ class _ViewerState extends State<_Viewer> {
             itemBuilder: (_, i) => InteractiveViewer(
               minScale: 1,
               maxScale: 5,
-              child: Center(child: CachedNetworkImage(imageUrl: widget.urls[i], fit: BoxFit.contain)),
+              child: Center(
+                  child: CachedNetworkImage(
+                      imageUrl: widget.urls[i], fit: BoxFit.contain)),
             ),
           ),
           SafeArea(
@@ -59,7 +62,9 @@ class _ViewerState extends State<_Viewer> {
                 if (widget.urls.length > 1)
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Text('${_i + 1} / ${widget.urls.length}', style: WexText.numeric.copyWith(color: WexColors.surface)),
+                    child: Text('${_i + 1} / ${widget.urls.length}',
+                        style:
+                            WexText.numeric.copyWith(color: WexColors.surface)),
                   ),
                 const SizedBox(width: 12),
               ]),

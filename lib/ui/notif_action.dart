@@ -13,8 +13,10 @@ class NotifAction extends ConsumerStatefulWidget {
   ConsumerState<NotifAction> createState() => _NotifActionState();
 }
 
-class _NotifActionState extends ConsumerState<NotifAction> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+class _NotifActionState extends ConsumerState<NotifAction>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 400));
   int _last = 0;
 
   @override
@@ -26,7 +28,8 @@ class _NotifActionState extends ConsumerState<NotifAction> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
-    if (unread > _last && !MediaQuery.of(context).disableAnimations) _c.forward(from: 0);
+    if (unread > _last && !MediaQuery.of(context).disableAnimations)
+      _c.forward(from: 0);
     _last = unread;
     return Semantics(
       button: true,
@@ -40,8 +43,12 @@ class _NotifActionState extends ConsumerState<NotifAction> with SingleTickerProv
           child: Stack(alignment: Alignment.center, children: [
             AnimatedBuilder(
               animation: _c,
-              builder: (_, child) => Transform.rotate(angle: 0.35 * math.sin(_c.value * math.pi * 4) * (1 - _c.value), child: child),
-              child: const Icon(LucideIcons.bell, size: 24, color: WexColors.ink900),
+              builder: (_, child) => Transform.rotate(
+                  angle:
+                      0.35 * math.sin(_c.value * math.pi * 4) * (1 - _c.value),
+                  child: child),
+              child: const Icon(LucideIcons.bell,
+                  size: 24, color: WexColors.ink900),
             ),
             if (unread > 0)
               PositionedDirectional(
@@ -50,7 +57,8 @@ class _NotifActionState extends ConsumerState<NotifAction> with SingleTickerProv
                 child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(
+                      color: WexColors.navy600, shape: BoxShape.circle),
                 ),
               ),
           ]),

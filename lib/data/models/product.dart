@@ -86,8 +86,12 @@ class ProductListItem {
       imagePath: (j['primary_image'] ?? img['path'])?.toString(),
       cardPath: img['card_path']?.toString(),
       specs: _specMap(j['specs']),
-      compareAtSdg: (j['compare_at_sdg'] is num) ? (j['compare_at_sdg'] as num).round() : null,
-      specChips: (j['spec_chips'] is List) ? [for (final c in j['spec_chips']) c.toString()] : const [],
+      compareAtSdg: (j['compare_at_sdg'] is num)
+          ? (j['compare_at_sdg'] as num).round()
+          : null,
+      specChips: (j['spec_chips'] is List)
+          ? [for (final c in j['spec_chips']) c.toString()]
+          : const [],
     );
   }
 }
@@ -189,7 +193,9 @@ class ProductDetail {
       categoryName: cat?['name_ar']?.toString(),
       categoryId: cat?['id'] as int?,
       brandName: brand?['name']?.toString(),
-      compareAtSdg: (j['compare_at_sdg'] is num) ? (j['compare_at_sdg'] as num).round() : null,
+      compareAtSdg: (j['compare_at_sdg'] is num)
+          ? (j['compare_at_sdg'] as num).round()
+          : null,
       images: (j['images'] as List? ?? [])
           .map((e) => ProductImage.fromJson(Map<String, dynamic>.from(e)))
           .toList(),

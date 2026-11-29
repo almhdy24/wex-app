@@ -174,8 +174,7 @@ class OrderListItem {
       itemsCount: ((j['items_count'] ?? 0) as num).round(),
       linesCount: ((j['lines_count'] ?? 0) as num).round(),
       firstItemName: first?['name']?.toString(),
-      firstItemImage:
-          (img == null || img.isEmpty) ? null : Env.assetUrl(img),
+      firstItemImage: (img == null || img.isEmpty) ? null : Env.assetUrl(img),
       secondsRemaining: ((j['seconds_remaining'] ?? 0) as num).round(),
     );
   }

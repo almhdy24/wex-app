@@ -34,7 +34,8 @@ class AppBottomNav extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     final reduce = MediaQuery.of(context).disableAnimations;
     return DecoratedBox(
-      decoration: const BoxDecoration(color: WexColors.surface, boxShadow: Elev.float),
+      decoration:
+          const BoxDecoration(color: WexColors.surface, boxShadow: Elev.float),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -44,7 +45,8 @@ class AppBottomNav extends ConsumerWidget {
             return Stack(children: [
               // Sliding indicator (start-based so it mirrors in RTL).
               AnimatedPositionedDirectional(
-                duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+                duration:
+                    reduce ? Duration.zero : const Duration(milliseconds: 240),
                 curve: const Cubic(0.2, 0, 0, 1),
                 top: 0,
                 start: cell * index + (cell - 32) / 2,
@@ -53,7 +55,8 @@ class AppBottomNav extends ConsumerWidget {
                 child: const DecoratedBox(
                   decoration: BoxDecoration(
                     color: WexColors.navy600,
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(3)),
+                    borderRadius:
+                        BorderRadius.vertical(bottom: Radius.circular(3)),
                   ),
                 ),
               ),
@@ -84,7 +87,11 @@ class _NavCell extends StatelessWidget {
   final bool active;
   final bool showDot;
   final VoidCallback onTap;
-  const _NavCell({required this.item, required this.active, required this.showDot, required this.onTap});
+  const _NavCell(
+      {required this.item,
+      required this.active,
+      required this.showDot,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +106,8 @@ class _NavCell extends StatelessWidget {
           child: Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(color: WexColors.navy600, shape: BoxShape.circle),
+            decoration: const BoxDecoration(
+                color: WexColors.navy600, shape: BoxShape.circle),
           ),
         ),
     ]);
@@ -119,14 +127,18 @@ class _NavCell extends StatelessWidget {
                     key: const ValueKey('pop'),
                     tween: Tween(begin: 0.0, end: 1.0),
                     duration: const Duration(milliseconds: 180),
-                    builder: (_, t, child) => Transform.scale(scale: 1 + 0.12 * math.sin(math.pi * t), child: child),
+                    builder: (_, t, child) => Transform.scale(
+                        scale: 1 + 0.12 * math.sin(math.pi * t), child: child),
                     child: icon,
                   )
                 : icon,
             const SizedBox(height: 2),
             Text(item.label,
                 maxLines: 1,
-                style: WexText.label.copyWith(fontSize: 12, color: color, fontWeight: active ? FontWeight.w600 : FontWeight.w500)),
+                style: WexText.label.copyWith(
+                    fontSize: 12,
+                    color: color,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500)),
           ]),
         ),
       ),

@@ -9,7 +9,8 @@ class DateText extends StatelessWidget {
   final TextStyle style;
   const DateText(this.utc, {super.key, this.style = WexText.bodyS});
   @override
-  Widget build(BuildContext context) => Text(formatDateTimeAr(utc), style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+  Widget build(BuildContext context) => Text(formatDateTimeAr(utc),
+      style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
 }
 
 /// Order number: one line, LTR, never wraps, shrinks instead of truncating, shown once per card.
@@ -23,7 +24,8 @@ class OrderNo extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: Text(formatOrderNo(number), maxLines: 1, softWrap: false, style: style),
+          child: Text(formatOrderNo(number),
+              maxLines: 1, softWrap: false, style: style),
         ),
       );
 }

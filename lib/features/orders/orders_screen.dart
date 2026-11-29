@@ -47,7 +47,10 @@ String _filterLabel(OrderFilter f) => switch (f) {
 StatusKind statusKind(OrderStatus s) => switch (s) {
       OrderStatus.pendingPayment => StatusKind.pending,
       OrderStatus.paymentReview => StatusKind.review,
-      OrderStatus.confirmed || OrderStatus.readyForPickup || OrderStatus.outForDelivery => StatusKind.confirmed,
+      OrderStatus.confirmed ||
+      OrderStatus.readyForPickup ||
+      OrderStatus.outForDelivery =>
+        StatusKind.confirmed,
       OrderStatus.completed => StatusKind.done,
       OrderStatus.cancelled || OrderStatus.expired => StatusKind.bad,
       _ => StatusKind.neutral,
@@ -97,10 +100,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           child: ListView(
             physics: const NeverScrollableScrollPhysics(),
             padding: AppScaffold.listPadding(context),
-            children: [for (var i = 0; i < 3; i++) ...const [SkeletonBox(height: 150, radius: Radii.card), SizedBox(height: 12)]],
+            children: [
+              for (var i = 0; i < 3; i++) ...const [
+                SkeletonBox(height: 150, radius: Radii.card),
+                SizedBox(height: 12)
+              ]
+            ],
           ),
         ),
-        error: (_, __) => ErrorState(onRetry: () => ref.invalidate(ordersListProvider)),
+        error: (_, __) =>
+            ErrorState(onRetry: () => ref.invalidate(ordersListProvider)),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(
@@ -117,10 +126,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             final b = bucketOf(o.status);
             counts[b] = counts[b]! + 1;
           }
-          final shown = _filter == OrderFilter.all ? list : list.where((o) => bucketOf(o.status) == _filter).toList();
-          final active = shown.where((o) => o.status == OrderStatus.pendingPayment || o.status == OrderStatus.paymentReview).toList();
-          final rest = _filter == OrderFilter.all ? shown.where((o) => !active.contains(o)).toList() : shown;
-          final showActiveSection = _filter == OrderFilter.all && active.isNotEmpty;
+          final shown = _filter == OrderFilter.all
+              ? list
+              : list.where((o) => bucketOf(o.status) == _filter).toList();
+          final active = shown
+              .where((o) =>
+                  o.status == OrderStatus.pendingPayment ||
+                  o.status == OrderStatus.paymentReview)
+              .toList();
+          final rest = _filter == OrderFilter.all
+              ? shown.where((o) => !active.contains(o)).toList()
+              : shown;
+          final showActiveSection =
+              _filter == OrderFilter.all && active.isNotEmpty;
           return RefreshIndicator(
             color: WexColors.navy600,
             onRefresh: () async => ref.invalidate(ordersListProvider),
@@ -139,9 +157,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                         final f = OrderFilter.values[i];
                         final sel = _filter == f;
                         return ChoiceChip(
-                          label: Text('${_filterLabel(f)} ${isolate('${counts[f]}')}'),
+                          label: Text(
+                              '${_filterLabel(f)} ${isolate('${counts[f]}')}'),
                           selected: sel,
-                          labelStyle: WexText.body.copyWith(color: sel ? WexColors.surface : WexColors.ink900, fontWeight: FontWeight.w500),
+                          labelStyle: WexText.body.copyWith(
+                              color: sel ? WexColors.surface : WexColors.ink900,
+                              fontWeight: FontWeight.w500),
                           onSelected: (_) => setState(() => _filter = f),
                         );
                       },
@@ -152,7 +173,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 if (shown.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(child: Text('لا توجد طلبات في هذا التصنيف', style: WexText.bodyS)),
+                    child: Center(
+                        child: Text('لا توجد طلبات في هذا التصنيف',
+                            style: WexText.bodyS)),
                   ),
                 if (showActiveSection) ...[
                   const Text('طلبات نشطة', style: WexText.titleM),
@@ -182,12 +205,14 @@ class _OrderCard extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     try {
-      final o = await ref.read(orderRepositoryProvider).reorder(order.orderNumber);
+      final o =
+          await ref.read(orderRepositoryProvider).reorder(order.orderNumber);
       final n = (o['order_number'] ?? '').toString();
       ref.invalidate(ordersListProvider);
       if (n.isNotEmpty) router.go('/orders/$n');
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('تعذّر إعادة الطلب')));
+      messenger
+          .showSnackBar(const SnackBar(content: Text('تعذّر إعادة الطلب')));
     }
   }
 
@@ -195,20 +220,26 @@ class _OrderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lines = order.linesCount > 0 ? order.linesCount : order.itemsCount;
     final others = lines - 1;
-    final label = order.statusLabel.isEmpty ? statusText(order.status) : order.statusLabel;
-    final expired = order.status == OrderStatus.expired || order.status == OrderStatus.cancelled;
+    final label = order.statusLabel.isEmpty
+        ? statusText(order.status)
+        : order.statusLabel;
+    final expired = order.status == OrderStatus.expired ||
+        order.status == OrderStatus.cancelled;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: WexColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card), side: const BorderSide(color: WexColors.line)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.card),
+            side: const BorderSide(color: WexColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/orders/${order.orderNumber}'),
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: OrderNo(order.orderNumber)),
                 const SizedBox(width: 8),
@@ -216,16 +247,27 @@ class _OrderCard extends ConsumerWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                SizedBox(width: 48, child: ProductPhoto(url: order.firstItemImage ?? '', aspectRatio: 1, padding: 4, memWidth: 140)),
+                SizedBox(
+                    width: 48,
+                    child: ProductPhoto(
+                        url: order.firstItemImage ?? '',
+                        aspectRatio: 1,
+                        padding: 4,
+                        memWidth: 140)),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(order.firstItemName ?? 'طلب ${order.orderNumber}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-                    if (others > 0) Text('+ ${otherDevicesLabel(others)}', style: WexText.bodyS),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(order.firstItemName ?? 'طلب ${order.orderNumber}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: WexText.body
+                                .copyWith(fontWeight: FontWeight.w600)),
+                        if (others > 0)
+                          Text('+ ${otherDevicesLabel(others)}',
+                              style: WexText.bodyS),
+                      ]),
                 ),
               ]),
               const SizedBox(height: 12),
@@ -236,10 +278,13 @@ class _OrderCard extends ConsumerWidget {
               ]),
               if (order.status == OrderStatus.pendingPayment) ...[
                 const SizedBox(height: 12),
-                PrimaryButton('ارفع إشعار التحويل', onPressed: () => context.push('/orders/${order.orderNumber}')),
+                PrimaryButton('ارفع إشعار التحويل',
+                    onPressed: () =>
+                        context.push('/orders/${order.orderNumber}')),
               ] else if (expired) ...[
                 const SizedBox(height: 12),
-                SecondaryButton('اطلب مجددًا', onPressed: () => _reorder(context, ref)),
+                SecondaryButton('اطلب مجددًا',
+                    onPressed: () => _reorder(context, ref)),
               ],
             ]),
           ),

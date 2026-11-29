@@ -13,7 +13,8 @@ abstract final class CartTargets {
     for (final k in keys.reversed) {
       final ctx = k.currentContext;
       if (ctx == null) continue;
-      if (!TickerMode.valuesOf(ctx).enabled) continue; // offstage tab in the IndexedStack
+      if (!TickerMode.valuesOf(ctx).enabled)
+        continue; // offstage tab in the IndexedStack
       final box = ctx.findRenderObject();
       if (box is RenderBox && box.attached && box.hasSize) {
         return box.localToGlobal(box.size.center(Offset.zero));
@@ -38,7 +39,11 @@ void flyToCart(BuildContext source, {String? imageUrl}) {
 
   late OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) => _Fly(start: start, end: end, imageUrl: imageUrl, onDone: () => entry.remove()),
+    builder: (_) => _Fly(
+        start: start,
+        end: end,
+        imageUrl: imageUrl,
+        onDone: () => entry.remove()),
   );
   overlay.insert(entry);
   Future.delayed(const Duration(milliseconds: 1500), () {
@@ -50,18 +55,27 @@ class _Fly extends StatefulWidget {
   final Offset start, end;
   final String? imageUrl;
   final VoidCallback onDone;
-  const _Fly({required this.start, required this.end, required this.onDone, this.imageUrl});
+  const _Fly(
+      {required this.start,
+      required this.end,
+      required this.onDone,
+      this.imageUrl});
   @override
   State<_Fly> createState() => _FlyState();
 }
 
 class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 420))
-        ..addStatusListener((s) { if (s == AnimationStatus.completed) widget.onDone(); })
-        ..forward();
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 420))
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) widget.onDone();
+    })
+    ..forward();
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   Offset _bezier(double t) {
     final a = widget.start, b = widget.end;
@@ -88,11 +102,18 @@ class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
                   height: size,
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: WexColors.navy600, borderRadius: BorderRadius.circular(size * 0.2)),
+                  decoration: BoxDecoration(
+                      color: WexColors.navy600,
+                      borderRadius: BorderRadius.circular(size * 0.2)),
                   child: (widget.imageUrl == null || widget.imageUrl!.isEmpty)
-                      ? Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6)
-                      : Image.network(widget.imageUrl!, fit: BoxFit.cover, width: size, height: size,
-                          errorBuilder: (_, __, ___) => Icon(LucideIcons.plus, color: WexColors.surface, size: size * 0.6)),
+                      ? Icon(LucideIcons.plus,
+                          color: WexColors.surface, size: size * 0.6)
+                      : Image.network(widget.imageUrl!,
+                          fit: BoxFit.cover,
+                          width: size,
+                          height: size,
+                          errorBuilder: (_, __, ___) => Icon(LucideIcons.plus,
+                              color: WexColors.surface, size: size * 0.6)),
                 ),
               ),
             ]);

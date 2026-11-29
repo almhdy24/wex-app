@@ -25,17 +25,26 @@ import '../../ui/tag.dart';
 import '../../core/widgets/fly_to_cart.dart';
 import '../cart/cart_controller.dart';
 
-final productDetailProvider = FutureProvider.autoDispose.family<ProductDetail, String>(
+final productDetailProvider =
+    FutureProvider.autoDispose.family<ProductDetail, String>(
   (ref, slug) => ref.read(productRepositoryProvider).detail(slug),
 );
 
-const _keyLabels = ['المعالج', 'الرام', 'التخزين', 'الشاشة', 'كرت الشاشة', 'البطارية'];
+const _keyLabels = [
+  'المعالج',
+  'الرام',
+  'التخزين',
+  'الشاشة',
+  'كرت الشاشة',
+  'البطارية'
+];
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final String slug;
   const ProductDetailScreen({super.key, required this.slug});
   @override
-  ConsumerState<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
@@ -60,7 +69,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       ),
       error: (_, __) => AppScaffold(
         appBar: const AppTopBar(actions: [CartAction()]),
-        body: ErrorState(onRetry: () => ref.invalidate(productDetailProvider(widget.slug))),
+        body: ErrorState(
+            onRetry: () => ref.invalidate(productDetailProvider(widget.slug))),
       ),
       data: (p) => _content(p),
     );
@@ -73,9 +83,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final thumbs = [for (final i in p.images) i.thumbUrl];
     final rows = buildSpecRows(p.specs);
     final byLabel = {for (final r in rows) r.label: r.value};
-    final keySpecs = [for (final l in _keyLabels) if (byLabel[l] != null) (l, byLabel[l]!)];
+    final keySpecs = [
+      for (final l in _keyLabels)
+        if (byLabel[l] != null) (l, byLabel[l]!)
+    ];
     final cond = conditionLabel(p.condition);
-    final inCart = ref.watch(cartControllerProvider).any((e) => e.productId == p.id);
+    final inCart =
+        ref.watch(cartControllerProvider).any((e) => e.productId == p.id);
     final lockText = formatHoursAr(shop?.lockHours ?? 4);
 
     return AppScaffold(
@@ -85,8 +99,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           child: KeyedSubtree(
             key: _addKey,
             child: PrimaryButton(
-              p.isOutOfStock ? 'غير متوفر' : (inCart ? 'تمت الإضافة · عرض السلة' : 'أضف إلى السلة'),
-              icon: p.isOutOfStock ? null : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
+              p.isOutOfStock
+                  ? 'غير متوفر'
+                  : (inCart ? 'تمت الإضافة · عرض السلة' : 'أضف إلى السلة'),
+              icon: p.isOutOfStock
+                  ? null
+                  : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
               onPressed: p.isOutOfStock
                   ? null
                   : () {
@@ -108,7 +126,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             size: 52,
             iconColor: WexColors.whatsapp,
             onPressed: () => openWhatsApp(shop.whatsapp,
-                text: 'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}'),
+                text:
+                    'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}'),
           ),
         ],
       ]),
@@ -128,7 +147,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (_, i) => GestureDetector(
                     onTap: () => openImageViewer(context, urls, i),
-                    child: ProductPhoto(url: urls[i], heroTag: i == 0 ? 'product-${p.id}' : null, memWidth: 900, padding: 16),
+                    child: ProductPhoto(
+                        url: urls[i],
+                        heroTag: i == 0 ? 'product-${p.id}' : null,
+                        memWidth: 900,
+                        padding: 16),
                   ),
                 ),
               ),
@@ -143,14 +166,23 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     itemCount: thumbs.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, i) => GestureDetector(
-                      onTap: () => _page.animateToPage(i, duration: Motion.base, curve: Curves.easeOutCubic),
+                      onTap: () => _page.animateToPage(i,
+                          duration: Motion.base, curve: Curves.easeOutCubic),
                       child: Container(
                         width: 56,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(Radii.control),
-                          border: Border.all(color: i == _index ? WexColors.ink900 : WexColors.line, width: i == _index ? 2 : 1),
+                          border: Border.all(
+                              color: i == _index
+                                  ? WexColors.ink900
+                                  : WexColors.line,
+                              width: i == _index ? 2 : 1),
                         ),
-                        child: ProductPhoto(url: thumbs[i], aspectRatio: 1, padding: 4, memWidth: 160),
+                        child: ProductPhoto(
+                            url: thumbs[i],
+                            aspectRatio: 1,
+                            padding: 4,
+                            memWidth: 160),
                       ),
                     ),
                   ),
@@ -159,23 +191,38 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             ]),
           const SizedBox(height: 24),
           // Info
-          if (t.brand.isNotEmpty) Text(t.brand, textDirection: TextDirection.ltr, style: WexText.bodyS),
+          if (t.brand.isNotEmpty)
+            Text(t.brand,
+                textDirection: TextDirection.ltr, style: WexText.bodyS),
           Text(t.model,
-              textDirection: RegExp(r'^[\x00-\x7F\s]+$').hasMatch(t.model.trim()) ? TextDirection.ltr : TextDirection.rtl,
+              textDirection:
+                  RegExp(r'^[\x00-\x7F\s]+$').hasMatch(t.model.trim())
+                      ? TextDirection.ltr
+                      : TextDirection.rtl,
               textAlign: TextAlign.start,
               style: WexText.titleL),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            MoneyText.large(p.priceSdg),
-            if (p.isDeal) MoneyText(p.compareAtSdg!, style: WexText.bodyS, strike: true),
-            if (p.isDeal) AppTag('توفير ${formatMoney(p.compareAtSdg! - p.priceSdg)}', kind: TagKind.sun),
-          ]),
+          Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                MoneyText.large(p.priceSdg),
+                if (p.isDeal)
+                  MoneyText(p.compareAtSdg!,
+                      style: WexText.bodyS, strike: true),
+                if (p.isDeal)
+                  AppTag('توفير ${formatMoney(p.compareAtSdg! - p.priceSdg)}',
+                      kind: TagKind.sun),
+              ]),
           const SizedBox(height: 4),
-          const Text('السعر قابل للتغيير حتى تأكيد الطلب.', style: WexText.bodyS),
+          const Text('السعر قابل للتغيير حتى تأكيد الطلب.',
+              style: WexText.bodyS),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (cond.isNotEmpty) AppTag(cond),
-            if (p.stockStatus == StockStatus.lowStock) const AppTag('كمية محدودة', kind: TagKind.sun),
+            if (p.stockStatus == StockStatus.lowStock)
+              const AppTag('كمية محدودة', kind: TagKind.sun),
             if (p.isOutOfStock) const AppTag('غير متوفر', kind: TagKind.danger),
           ]),
           // Key specs
@@ -186,7 +233,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             LayoutBuilder(builder: (context, c) {
               final w = (c.maxWidth - 12) / 2;
               return Wrap(spacing: 12, runSpacing: 16, children: [
-                for (final s in keySpecs) SizedBox(width: w, child: _SpecCell(label: s.$1, value: s.$2)),
+                for (final s in keySpecs)
+                  SizedBox(
+                      width: w, child: _SpecCell(label: s.$1, value: s.$2)),
               ]);
             }),
           ],
@@ -198,7 +247,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               child: SizedBox(
                 height: 48,
                 child: Row(children: [
-                  const Expanded(child: Text('كل المواصفات', style: WexText.titleM)),
+                  const Expanded(
+                      child: Text('كل المواصفات', style: WexText.titleM)),
                   AnimatedRotation(
                     turns: _allSpecs ? 0.5 : 0,
                     duration: Motion.base,
@@ -225,11 +275,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           if (i > 0) const Divider(),
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Expanded(child: Text(rows[i].label, style: WexText.bodyS)),
-                              const SizedBox(width: 12),
-                              Flexible(child: _value(rows[i].value, align: TextAlign.end)),
-                            ]),
+                            child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                      child: Text(rows[i].label,
+                                          style: WexText.bodyS)),
+                                  const SizedBox(width: 12),
+                                  Flexible(
+                                      child: _value(rows[i].value,
+                                          align: TextAlign.end)),
+                                ]),
                           ),
                         ],
                       ]),
@@ -242,7 +298,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           const SizedBox(height: 12),
           _Step(1, 'أضف الجهاز إلى السلة وأكمل بيانات الطلب.'),
           _Step(2, 'نثبّت لك السعر $lockText بعد الطلب.'),
-          _Step(3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.', last: true),
+          _Step(3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.',
+              last: true),
         ],
       ),
     );
@@ -262,7 +319,8 @@ class _SpecCell extends StatelessWidget {
   final String value;
   const _SpecCell({required this.label, required this.value});
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: WexText.label),
         const SizedBox(height: 2),
         _value(value),
@@ -274,7 +332,8 @@ class _Segments extends StatelessWidget {
   final int index;
   const _Segments({required this.count, required this.index});
   @override
-  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+  Widget build(BuildContext context) =>
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (var i = 0; i < count; i++)
           AnimatedContainer(
             duration: Motion.base,
@@ -305,8 +364,11 @@ class _Step extends StatelessWidget {
                 width: 28,
                 height: 28,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: WexColors.ink900)),
-                child: Text('$n', style: WexText.numeric.copyWith(fontSize: 13)),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: WexColors.ink900)),
+                child:
+                    Text('$n', style: WexText.numeric.copyWith(fontSize: 13)),
               ),
               if (!last) const Expanded(child: VerticalDivider(width: 1)),
             ]),
@@ -329,7 +391,8 @@ class _DetailSkeleton extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: const [
-          AspectRatio(aspectRatio: 4 / 3, child: SkeletonBox(height: double.infinity)),
+          AspectRatio(
+              aspectRatio: 4 / 3, child: SkeletonBox(height: double.infinity)),
           SizedBox(height: 24),
           SkeletonBox(height: 14, width: 60),
           SizedBox(height: 8),

@@ -1,8 +1,18 @@
 import 'money.dart';
 
 const _months = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
 ];
 
 /// Africa/Khartoum is fixed UTC+2 (no DST).
@@ -41,8 +51,11 @@ String formatCountdown(Duration d, {bool alwaysHours = false}) {
   final m = (s % 3600) ~/ 60;
   final sec = s % 60;
   String two(int n) => n.toString().padLeft(2, '0');
-  return (h > 0 || alwaysHours) ? '${two(h)}:${two(m)}:${two(sec)}' : '${two(m)}:${two(sec)}';
+  return (h > 0 || alwaysHours)
+      ? '${two(h)}:${two(m)}:${two(sec)}'
+      : '${two(m)}:${two(sec)}';
 }
 
 /// Strips direction marks from [s] (handy for tests).
-String stripIsolates(String s) => s.replaceAll(lri, '').replaceAll(rli, '').replaceAll(pdi, '');
+String stripIsolates(String s) =>
+    s.replaceAll(lri, '').replaceAll(rli, '').replaceAll(pdi, '');

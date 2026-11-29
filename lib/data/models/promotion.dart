@@ -6,10 +6,14 @@ enum PromoLayout { text, image, split }
 
 enum PromoAction { product, category, filter, url, whatsapp, none }
 
-PromoTheme _theme(String? s) =>
-    s == 'teal' ? PromoTheme.navy : PromoTheme.values.firstWhere((e) => e.name == s, orElse: () => PromoTheme.ink);
-PromoLayout _layout(String? s) => PromoLayout.values.firstWhere((e) => e.name == s, orElse: () => PromoLayout.text);
-PromoAction _action(String? s) => PromoAction.values.firstWhere((e) => e.name == s, orElse: () => PromoAction.none);
+PromoTheme _theme(String? s) => s == 'teal'
+    ? PromoTheme.navy
+    : PromoTheme.values
+        .firstWhere((e) => e.name == s, orElse: () => PromoTheme.ink);
+PromoLayout _layout(String? s) => PromoLayout.values
+    .firstWhere((e) => e.name == s, orElse: () => PromoLayout.text);
+PromoAction _action(String? s) => PromoAction.values
+    .firstWhere((e) => e.name == s, orElse: () => PromoAction.none);
 
 class Promotion {
   final int id;
