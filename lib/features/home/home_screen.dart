@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
 import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
 import '../../core/format/store_status.dart';
+import '../../core/network/app_config.dart';
 import '../../core/utils/arabic_duration.dart';
 import '../../core/utils/launchers.dart';
 import '../../data/models/product.dart';
@@ -16,15 +19,15 @@ import '../../ui/app_scaffold.dart';
 import '../../ui/brand_logo.dart';
 import '../../ui/buttons.dart';
 import '../../ui/cart_action.dart';
-import '../../ui/notif_action.dart';
 import '../../ui/icons.dart';
+import '../../ui/notif_action.dart';
 import '../../ui/product_card.dart';
 import '../../ui/section_header.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
-import '../promotions/promo_carousel.dart';
 import '../promotions/promo_actions.dart';
+import '../promotions/promo_carousel.dart';
 
 final featuredProvider = FutureProvider.autoDispose((ref) => ref
     .read(productRepositoryProvider)
@@ -44,7 +47,7 @@ class HomeScreen extends ConsumerWidget {
 
     return AppScaffold(
       body: RefreshIndicator(
-        color: WexColors.navy600,
+        color: context.wex.primary,
         onRefresh: () async {
           ref.invalidate(shopProvider);
           ref.invalidate(featuredProvider);
@@ -86,15 +89,15 @@ class HomeScreen extends ConsumerWidget {
                         height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
-                          color: WexColors.surface,
+                          color: context.wex.surface,
                           borderRadius: BorderRadius.circular(Radii.control),
-                          border: Border.all(color: WexColors.line),
+                          border: Border.all(color: context.wex.line),
                         ),
-                        child: const Row(children: [
+                        child: Row(children: [
                           Icon(LucideIcons.search,
-                              size: 20, color: WexColors.muted),
-                          SizedBox(width: 12),
-                          Expanded(
+                              size: 20, color: context.wex.muted),
+                          const SizedBox(width: 12),
+                          const Expanded(
                               child: Text('ابحث عن لابتوب أو ماركة',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -141,7 +144,9 @@ class HomeScreen extends ConsumerWidget {
                 ]),
               ),
               const SizedBox(height: 24),
-              _TrustRow(lockHours: shop?.lockHours ?? 4),
+              _TrustRow(
+                  lockHours:
+                      shop?.lockHours ?? AppConfig.defaults.priceLockHours),
               const SizedBox(height: 24),
               // Latest
               Padding(
@@ -152,7 +157,8 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               featured.when(
                 loading: () => const SkeletonScope(child: _RailSkeleton()),
-                error: (_, __) => ErrorState(
+                error: (e, _) => ErrorState(
+                    error: e,
                     message: 'تعذّر تحميل الأجهزة. حاول مرة أخرى.',
                     onRetry: () => ref.invalidate(featuredProvider)),
                 data: (page) => page.items.isEmpty
@@ -197,7 +203,7 @@ class _Strip extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Material(
-        color: WexColors.sun50,
+        color: context.wex.accentSoft,
         borderRadius: BorderRadius.circular(Radii.control),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.control),
@@ -212,7 +218,7 @@ class _Strip extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: WexText.bodyS.copyWith(
-                            color: WexColors.sun700,
+                            color: context.wex.accentInk,
                             fontWeight: FontWeight.w500))),
               ]),
             ),
@@ -235,10 +241,10 @@ class _CategoryCell extends StatelessWidget {
           button: true,
           label: label,
           child: Material(
-            color: WexColors.surface,
+            color: context.wex.surface,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(Radii.card),
-                side: const BorderSide(color: WexColors.line)),
+                side: BorderSide(color: context.wex.line)),
             child: InkWell(
               borderRadius: BorderRadius.circular(Radii.card),
               onTap: onTap,
@@ -248,12 +254,12 @@ class _CategoryCell extends StatelessWidget {
                 child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 28, color: WexColors.ink900),
+                      Icon(icon, size: 28, color: context.wex.text),
                       const SizedBox(height: 8),
                       Text(label,
                           style: WexText.body
                               .copyWith(fontWeight: FontWeight.w600)),
-                      if (count != null) Text(count!, style: WexText.label),
+                      if (count != null) Text(count!, style: context.wex.label),
                     ]),
               ),
             ),
@@ -276,9 +282,9 @@ class _TrustRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         decoration: BoxDecoration(
-          color: WexColors.surface,
+          color: context.wex.surface,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.line),
+          border: Border.all(color: context.wex.line),
         ),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -291,12 +297,12 @@ class _TrustRow extends StatelessWidget {
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(cells[i].$1, size: 22, color: WexColors.navy600),
+                        Icon(cells[i].$1, size: 22, color: context.wex.primary),
                         const SizedBox(height: 8),
                         Text(cells[i].$2,
                             textAlign: TextAlign.center,
-                            style: WexText.label
-                                .copyWith(color: WexColors.ink900)),
+                            style: context.wex.label
+                                .copyWith(color: context.wex.text)),
                       ]),
                 ),
               ),
@@ -355,10 +361,10 @@ class _HelpRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Material(
-          color: WexColors.surface,
+          color: context.wex.surface,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.card),
-              side: const BorderSide(color: WexColors.line)),
+              side: BorderSide(color: context.wex.line)),
           child: InkWell(
             borderRadius: BorderRadius.circular(Radii.card),
             onTap: () => openWhatsApp(whatsapp, text: 'مرحبًا، أبحث عن جهاز.'),
@@ -375,9 +381,9 @@ class _HelpRow extends StatelessWidget {
                         Text('لم تجد ما تبحث عنه؟',
                             style: WexText.body
                                 .copyWith(fontWeight: FontWeight.w600)),
-                        const Text(
+                        Text(
                             'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.',
-                            style: WexText.bodyS),
+                            style: context.wex.bodyS),
                       ]),
                 ),
               ]),
@@ -400,16 +406,16 @@ class _StoreCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: WexColors.surface,
+          color: context.wex.surface,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.line),
+          border: Border.all(color: context.wex.line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('المتجر', style: WexText.titleM),
           if (shop.address.isNotEmpty) ...[
             const SizedBox(height: 12),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(LucideIcons.mapPin, size: 20, color: WexColors.muted),
+              Icon(LucideIcons.mapPin, size: 20, color: context.wex.muted),
               const SizedBox(width: 8),
               Expanded(child: Text(shop.address, style: WexText.body)),
             ]),
@@ -417,7 +423,7 @@ class _StoreCard extends StatelessWidget {
           if (shop.workingHours.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(LucideIcons.clock, size: 20, color: WexColors.muted),
+              Icon(LucideIcons.clock, size: 20, color: context.wex.muted),
               const SizedBox(width: 8),
               Expanded(child: Text(shop.workingHours, style: WexText.body)),
             ]),

@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/auth/auth_controller.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/time_ago.dart';
+import '../../core/strings.dart';
 import '../../data/models/app_notification.dart';
 import '../../ui/app_scaffold.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/icons.dart';
 import '../../ui/skeleton.dart';
@@ -34,8 +40,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     });
   }
 
+  bool _pendingUndo = false;
+
   @override
   void dispose() {
+    // Leaving the screen commits a pending delete instead of leaving it dangling.
+    if (_pendingUndo) AppToast.dismiss();
     _scroll.dispose();
     super.dispose();
   }
@@ -44,23 +54,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final c = ref.read(notificationsControllerProvider.notifier);
     final idx = c.removeLocal(n);
     if (idx == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.clearSnackBars();
-    messenger
-        .showSnackBar(SnackBar(
-          duration: const Duration(seconds: 4),
-          content: const Text('تم حذف الإشعار'),
-          action: SnackBarAction(
-              label: 'تراجع', onPressed: () => c.restore(n, idx)),
-        ))
-        .closed
-        .then((reason) {
-      if (reason != SnackBarClosedReason.action) c.commitDelete(n);
-    });
+    _pendingUndo = true;
+    AppToast.undo(context, 'تم حذف الإشعار',
+        onUndo: () => c.restore(n, idx),
+        onClosed: (reason) {
+          _pendingUndo = false;
+          if (reason != ToastClose.action) unawaited(c.commitDelete(n));
+        });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Guests can browse the whole store; sign-in is only asked for here, at checkout and for wishlist.
+    if (!ref.watch(authControllerProvider).isAuthenticated) {
+      return AppScaffold(
+        appBar: const AppTopBar(title: 'الإشعارات'),
+        body: EmptyState(
+          icon: LucideIcons.bell,
+          title: Ar.loginNeededNotifications,
+          actionLabel: Ar.signIn,
+          onAction: () => context.push('/login'),
+        ),
+      );
+    }
     final st = ref.watch(notificationsControllerProvider);
     final ctl = ref.read(notificationsControllerProvider.notifier);
     final hasUnread = st.items.any((n) => !n.isRead);
@@ -98,7 +114,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ),
       );
     }
-    if (st.error) return ErrorState(onRetry: ctl.refresh);
+    if (st.error) return ErrorState(error: st.failure, onRetry: ctl.refresh);
     if (st.items.isEmpty) {
       return RefreshIndicator(
         onRefresh: ctl.refresh,
@@ -150,7 +166,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               padding: const EdgeInsetsDirectional.only(top: 16, bottom: 8),
               child: Text(r,
                   style: WexText.titleM
-                      .copyWith(fontSize: 14, color: WexColors.muted)),
+                      .copyWith(fontSize: 14, color: context.wex.muted)),
             );
           }
           final n = r as AppNotification;
@@ -158,19 +174,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Dismissible(
               key: ValueKey('n${n.id}'),
-              background: const _SwipeBg(
+              background: _SwipeBg(
                   icon: LucideIcons.check,
                   label: 'مقروء',
-                  color: WexColors.navy600,
+                  color: context.wex.primary,
                   alignStart: true),
-              secondaryBackground: const _SwipeBg(
+              secondaryBackground: _SwipeBg(
                   icon: LucideIcons.trash2,
                   label: 'حذف',
-                  color: WexColors.danger,
+                  color: context.wex.danger,
                   alignStart: false),
               confirmDismiss: (dir) async {
                 if (dir == DismissDirection.startToEnd) {
-                  ctl.markRead(n);
+                  unawaited(ctl.markRead(n));
                   return false;
                 }
                 return true;
@@ -179,7 +195,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               child: _NotifTile(
                 n: n,
                 onTap: () {
-                  ctl.markRead(n);
+                  unawaited(ctl.markRead(n));
                   final route = n.route;
                   if (route != null) context.push(route);
                 },
@@ -214,11 +230,11 @@ class _Filters extends StatelessWidget {
               selected: value == v,
               showCheckmark: false,
               onSelected: (_) => onChanged(v),
-              selectedColor: WexColors.navy600,
-              backgroundColor: WexColors.surface,
-              side: const BorderSide(color: WexColors.line),
+              selectedColor: context.wex.primary,
+              backgroundColor: context.wex.surface,
+              side: BorderSide(color: context.wex.line),
               labelStyle: WexText.bodyS.copyWith(
-                  color: value == v ? WexColors.surface : WexColors.ink900,
+                  color: value == v ? context.wex.onInverse : context.wex.text,
                   fontWeight: FontWeight.w600),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(Radii.pill)),
@@ -248,11 +264,11 @@ class _SwipeBg extends StatelessWidget {
             : AlignmentDirectional.centerEnd,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: WexColors.surface, size: 20),
+          Icon(icon, color: context.wex.onPrimary, size: 20),
           const SizedBox(width: 8),
           Text(label,
               style: WexText.bodyS.copyWith(
-                  color: WexColors.surface, fontWeight: FontWeight.w600)),
+                  color: context.wex.onPrimary, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -270,10 +286,10 @@ class _NotifTile extends StatelessWidget {
   const _NotifTile({required this.n, required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        color: n.isRead ? WexColors.surface : WexColors.navy50,
+        color: n.isRead ? context.wex.surface : context.wex.primarySoft,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.card),
-            side: const BorderSide(color: WexColors.line)),
+            side: BorderSide(color: context.wex.line)),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.card),
           onTap: onTap,
@@ -284,11 +300,11 @@ class _NotifTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                    color: WexColors.navy50,
+                    color: context.wex.primarySoft,
                     borderRadius: BorderRadius.circular(Radii.control),
-                    border: Border.all(color: WexColors.navy100)),
-                child:
-                    Icon(_iconFor(n.type), size: 20, color: WexColors.navy600),
+                    border: Border.all(color: context.wex.primaryLine)),
+                child: Icon(_iconFor(n.type),
+                    size: 20, color: context.wex.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -307,22 +323,22 @@ class _NotifTile extends StatelessWidget {
                             width: 8,
                             height: 8,
                             margin: const EdgeInsetsDirectional.only(start: 8),
-                            decoration: const BoxDecoration(
-                                color: WexColors.navy600,
+                            decoration: BoxDecoration(
+                                color: context.wex.primary,
                                 shape: BoxShape.circle),
                           ),
                       ]),
                       if (n.body.isNotEmpty)
                         Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(n.body, style: WexText.bodyS)),
+                            child: Text(n.body, style: context.wex.bodyS)),
                       if (n.createdAt != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                               timeAgo(DateTime.now().toUtc(), n.createdAt!),
                               style: WexText.bodyS.copyWith(
-                                  color: WexColors.muted, fontSize: 12)),
+                                  color: context.wex.muted, fontSize: 12)),
                         ),
                     ]),
               ),

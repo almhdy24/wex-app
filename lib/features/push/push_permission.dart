@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/typography.dart';
 import '../../ui/app_sheet.dart';
 import '../../ui/buttons.dart';
@@ -45,7 +46,7 @@ class _Point extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Icon(icon, size: 20, color: WexColors.navy600),
+          Icon(icon, size: 20, color: context.wex.primary),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: WexText.body)),
         ]),

@@ -17,7 +17,8 @@ class ContentPageScreen extends ConsumerWidget {
       appBar: AppTopBar(title: async.valueOrNull?.title ?? 'الصفحة'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ErrorState(
+        error: (e, _) => ErrorState(
+            error: e,
             message: 'تعذّر تحميل الصفحة.',
             onRetry: () => ref.invalidate(pageProvider(slug))),
         data: (page) {

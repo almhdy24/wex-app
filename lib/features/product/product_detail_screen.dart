@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/env.dart';
 import '../../app/providers.dart';
 import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/money.dart';
+import '../../core/network/app_config.dart';
 import '../../core/utils/arabic_duration.dart';
 import '../../core/utils/launchers.dart';
 import '../../core/utils/spec_normalizer.dart';
+import '../../core/widgets/fly_to_cart.dart';
 import '../../data/models/product.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_top_bar.dart';
@@ -22,7 +26,6 @@ import '../../ui/product_image.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
-import '../../core/widgets/fly_to_cart.dart';
 import '../cart/cart_controller.dart';
 
 final productDetailProvider =
@@ -67,9 +70,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         appBar: AppTopBar(actions: [CartAction()]),
         body: SkeletonScope(child: _DetailSkeleton()),
       ),
-      error: (_, __) => AppScaffold(
+      error: (e, _) => AppScaffold(
         appBar: const AppTopBar(actions: [CartAction()]),
         body: ErrorState(
+            error: e,
             onRetry: () => ref.invalidate(productDetailProvider(widget.slug))),
       ),
       data: (p) => _content(p),
@@ -90,7 +94,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final cond = conditionLabel(p.condition);
     final inCart =
         ref.watch(cartControllerProvider).any((e) => e.productId == p.id);
-    final lockText = formatHoursAr(shop?.lockHours ?? 4);
+    final lockText =
+        formatHoursAr(shop?.lockHours ?? AppConfig.defaults.priceLockHours);
 
     return AppScaffold(
       appBar: const AppTopBar(actions: [CartAction()]),
@@ -101,7 +106,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('السعر', style: WexText.bodyS),
+                Text('السعر', style: context.wex.bodyS),
                 MoneyText(p.priceSdg,
                     style:
                         WexText.titleM.copyWith(fontWeight: FontWeight.w700)),
@@ -186,8 +191,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           borderRadius: BorderRadius.circular(Radii.control),
                           border: Border.all(
                               color: i == _index
-                                  ? WexColors.ink900
-                                  : WexColors.line,
+                                  ? context.wex.text
+                                  : context.wex.line,
                               width: i == _index ? 2 : 1),
                         ),
                         child: ProductPhoto(
@@ -205,7 +210,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           // Info
           if (t.brand.isNotEmpty)
             Text(t.brand,
-                textDirection: TextDirection.ltr, style: WexText.bodyS),
+                textDirection: TextDirection.ltr, style: context.wex.bodyS),
           Text(t.model,
               textDirection:
                   RegExp(r'^[\x00-\x7F\s]+$').hasMatch(t.model.trim())
@@ -222,14 +227,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 MoneyText.large(p.priceSdg),
                 if (p.isDeal)
                   MoneyText(p.compareAtSdg!,
-                      style: WexText.bodyS, strike: true),
+                      style: context.wex.bodyS, strike: true),
                 if (p.isDeal)
                   AppTag('توفير ${formatMoney(p.compareAtSdg! - p.priceSdg)}',
                       kind: TagKind.sun),
               ]),
           const SizedBox(height: 4),
-          const Text('السعر قابل للتغيير حتى تأكيد الطلب.',
-              style: WexText.bodyS),
+          Text('السعر قابل للتغيير حتى تأكيد الطلب.', style: context.wex.bodyS),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (cond.isNotEmpty) AppTag(cond),
@@ -277,9 +281,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ? const SizedBox(width: double.infinity)
                   : Container(
                       decoration: BoxDecoration(
-                        color: WexColors.surface,
+                        color: context.wex.surface,
                         borderRadius: BorderRadius.circular(Radii.card),
-                        border: Border.all(color: WexColors.line),
+                        border: Border.all(color: context.wex.line),
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Column(children: [
@@ -292,7 +296,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 children: [
                                   Expanded(
                                       child: Text(rows[i].label,
-                                          style: WexText.bodyS)),
+                                          style: context.wex.bodyS)),
                                   const SizedBox(width: 12),
                                   Flexible(
                                       child: _value(rows[i].value,
@@ -308,9 +312,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           const SizedBox(height: 24),
           const Text('كيف يتم الطلب', style: WexText.titleM),
           const SizedBox(height: 12),
-          _Step(1, 'أضف الجهاز إلى السلة وأكمل بيانات الطلب.'),
+          const _Step(1, 'أضف الجهاز إلى السلة وأكمل بيانات الطلب.'),
           _Step(2, 'نثبّت لك السعر $lockText بعد الطلب.'),
-          _Step(3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.',
+          const _Step(
+              3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.',
               last: true),
         ],
       ),
@@ -333,7 +338,7 @@ class _SpecCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: WexText.label),
+        Text(label, style: context.wex.label),
         const SizedBox(height: 2),
         _value(value),
       ]);
@@ -354,7 +359,7 @@ class _Segments extends StatelessWidget {
             height: 3,
             width: i == index ? 20 : 6,
             decoration: BoxDecoration(
-              color: i == index ? WexColors.ink900 : WexColors.line,
+              color: i == index ? context.wex.text : context.wex.line,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -378,7 +383,7 @@ class _Step extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: WexColors.ink900)),
+                    border: Border.all(color: context.wex.text)),
                 child:
                     Text('$n', style: WexText.numeric.copyWith(fontSize: 13)),
               ),

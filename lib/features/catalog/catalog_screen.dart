@@ -1,18 +1,22 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
+import '../../core/strings.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_sheet.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
 import '../../ui/cart_action.dart';
+import '../../ui/form_kit.dart';
 import '../../ui/gradients.dart';
 import '../../ui/icons.dart';
 import '../../ui/product_card.dart';
@@ -59,12 +63,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       ProductQuery(type: widget.initialType, search: widget.initialSearch);
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _searchCtrl.text = widget.initialSearch ?? '';
+    // Typing collapses the chips/sort rows so the results keep room above the keyboard.
+    _searchFocus.addListener(() => setState(() {}));
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
         ref.read(catalogControllerProvider(_initial).notifier).loadMore();
@@ -77,6 +84,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     _debounce?.cancel();
     _scroll.dispose();
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -97,80 +105,96 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     return AppScaffold(
       appBar: const AppTopBar(
           title: 'المتجر', showBack: false, actions: [CartAction()]),
-      body: Column(children: [
-        // Sticky header: search, category chips, count + sort + filter.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: SizedBox(
-            height: 48,
-            child: TextField(
-              controller: _searchCtrl,
-              autofocus: widget.autofocusSearch,
-              textInputAction: TextInputAction.search,
-              onChanged: (v) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400),
-                    () => ctrl.setSearch(v.trim()));
-              },
-              decoration: const InputDecoration(
-                hintText: 'ابحث عن لابتوب أو ماركة',
-                prefixIcon:
-                    Icon(LucideIcons.search, size: 20, color: WexColors.muted),
-                contentPadding: EdgeInsets.symmetric(vertical: 0),
+      body: LayoutBuilder(builder: (context, box) {
+        final compact = _searchFocus.hasFocus || box.maxHeight < 420;
+        return Column(children: [
+          // Sticky header: search, category chips, count + sort + filter.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SizedBox(
+              height: 48,
+              child: TextField(
+                controller: _searchCtrl,
+                focusNode: _searchFocus,
+                autofocus: widget.autofocusSearch,
+                textInputAction: TextInputAction.search,
+                keyboardType: TextInputType.text,
+                scrollPadding: fieldScrollPadding(context),
+                onSubmitted: (v) {
+                  _debounce?.cancel();
+                  ctrl.setSearch(v.trim());
+                  _searchFocus.unfocus();
+                },
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 400),
+                      () => ctrl.setSearch(v.trim()));
+                },
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن لابتوب أو ماركة',
+                  prefixIcon: Icon(LucideIcons.search,
+                      size: 20, color: context.wex.muted),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                ),
               ),
             ),
           ),
-        ),
-        SizedBox(
-          height: 44,
-          child: EdgeFade(
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _types.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final t = _types[i];
-                final selected = q.type == t.value;
-                return ChoiceChip(
-                  label: Text(t.label),
-                  selected: selected,
-                  labelStyle: WexText.body.copyWith(
-                      color: selected ? WexColors.surface : WexColors.ink900,
-                      fontWeight: FontWeight.w500),
-                  onSelected: (_) => ctrl.setType(t.value),
-                );
-              },
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Row(children: [
-            Expanded(
-                child: Text(state.loading ? ' ' : resultsLabel(state.total),
-                    style: WexText.bodyS)),
+          if (!compact)
             SizedBox(
               height: 44,
-              child: TextButton.icon(
-                onPressed: () => _openSort(q.sort ?? 'newest', ctrl.setSort),
-                icon: const Icon(LucideIcons.arrowUpDown, size: 18),
-                label: const Text('ترتيب'),
+              child: EdgeFade(
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _types.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final t = _types[i];
+                    final selected = q.type == t.value;
+                    return ChoiceChip(
+                      label: Text(t.label),
+                      selected: selected,
+                      labelStyle: WexText.body.copyWith(
+                          color: selected
+                              ? context.wex.onInverse
+                              : context.wex.text,
+                          fontWeight: FontWeight.w500),
+                      onSelected: (_) => ctrl.setType(t.value),
+                    );
+                  },
+                ),
               ),
             ),
-            SizedBox(
-              height: 44,
-              child: TextButton.icon(
-                onPressed: () => _openFilters(q, ctrl),
-                icon: const Icon(LucideIcons.slidersHorizontal, size: 18),
-                label: Text(active == 0 ? 'تصفية' : 'تصفية ($active)'),
-              ),
+          if (!compact)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(children: [
+                Expanded(
+                    child: Text(state.loading ? ' ' : resultsLabel(state.total),
+                        style: context.wex.bodyS)),
+                SizedBox(
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        _openSort(q.sort ?? 'newest', ctrl.setSort),
+                    icon: const Icon(LucideIcons.arrowUpDown, size: 18),
+                    label: const Text('ترتيب'),
+                  ),
+                ),
+                SizedBox(
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: () => _openFilters(q, ctrl),
+                    icon: const Icon(LucideIcons.slidersHorizontal, size: 18),
+                    label: Text(active == 0 ? 'تصفية' : 'تصفية ($active)'),
+                  ),
+                ),
+              ]),
             ),
-          ]),
-        ),
-        const Divider(),
-        Expanded(child: _results(state, ctrl)),
-      ]),
+          const Divider(),
+          Expanded(child: _results(state, ctrl)),
+        ]);
+      }),
     );
   }
 
@@ -185,7 +209,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       );
     }
     if (state.error != null && state.items.isEmpty) {
-      return ErrorState(onRetry: ctrl.refresh);
+      return ErrorState(
+          message: Ar.productsLoadError,
+          error: state.error,
+          onRetry: ctrl.refresh);
     }
     if (state.items.isEmpty) {
       return EmptyState(
@@ -210,7 +237,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       }
     }
     return RefreshIndicator(
-      color: WexColors.navy600,
+      color: context.wex.primary,
       onRefresh: ctrl.refresh,
       child: ListView(
         controller: _scroll,
@@ -235,8 +262,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ListTile(
               title: Text(s.label, style: WexText.body),
               trailing: s.value == current
-                  ? const Icon(LucideIcons.check,
-                      size: 20, color: WexColors.navy600)
+                  ? Icon(LucideIcons.check,
+                      size: 20, color: context.wex.primary)
                   : null,
               onTap: () {
                 Navigator.of(ctx).pop();
@@ -269,9 +296,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 class _SkeletonRow extends StatelessWidget {
   const _SkeletonRow();
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(children: const [
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Row(children: [
           Expanded(child: _SkeletonCard()),
           SizedBox(width: 12),
           Expanded(child: _SkeletonCard()),
@@ -285,9 +312,9 @@ class _SkeletonCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: WexColors.surface,
+          color: context.wex.surface,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.line),
+          border: Border.all(color: context.wex.line),
         ),
         child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,8 +388,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 selected: _condition == c.value,
                 labelStyle: WexText.body.copyWith(
                     color: _condition == c.value
-                        ? WexColors.surface
-                        : WexColors.ink900),
+                        ? context.wex.onInverse
+                        : context.wex.text),
                 onSelected: (_) => setState(() => _condition = c.value),
               ),
           ]),
@@ -375,8 +402,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 label: const Text('الكل'),
                 selected: _brand == null,
                 labelStyle: WexText.body.copyWith(
-                    color:
-                        _brand == null ? WexColors.surface : WexColors.ink900),
+                    color: _brand == null
+                        ? context.wex.onInverse
+                        : context.wex.text),
                 onSelected: (_) => setState(() => _brand = null),
               ),
               for (final b in brands)
@@ -385,8 +413,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   selected: _brand == b.slug,
                   labelStyle: WexText.body.copyWith(
                       color: _brand == b.slug
-                          ? WexColors.surface
-                          : WexColors.ink900),
+                          ? context.wex.onInverse
+                          : context.wex.text),
                   onSelected: (_) => setState(() => _brand = b.slug),
                 ),
             ]),
@@ -399,6 +427,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               child: TextField(
                 controller: _min,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                scrollPadding: fieldScrollPadding(context),
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(hintText: 'من'),
               ),
@@ -408,6 +438,10 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               child: TextField(
                 controller: _max,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                scrollPadding: fieldScrollPadding(context),
+                onSubmitted: (_) =>
+                    widget.onApply(_brand, _condition, _num(_min), _num(_max)),
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(hintText: 'إلى'),
               ),

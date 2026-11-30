@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/errors/failure.dart';
+import '../../core/network/api_exception.dart';
 import '../../data/models/app_notification.dart';
 import '../../data/repositories/notification_repository.dart';
 
@@ -9,6 +11,7 @@ class NotifState {
   final bool loading;
   final bool loadingMore;
   final bool error;
+  final Failure? failure;
   const NotifState({
     this.items = const [],
     this.nextCursor,
@@ -16,6 +19,7 @@ class NotifState {
     this.loading = true,
     this.loadingMore = false,
     this.error = false,
+    this.failure,
   });
 
   NotifState copyWith({
@@ -25,6 +29,7 @@ class NotifState {
     bool? loading,
     bool? loadingMore,
     bool? error,
+    Object? failure = _keep,
   }) =>
       NotifState(
         items: items ?? this.items,
@@ -34,6 +39,7 @@ class NotifState {
         loading: loading ?? this.loading,
         loadingMore: loadingMore ?? this.loadingMore,
         error: error ?? this.error,
+        failure: identical(failure, _keep) ? this.failure : failure as Failure?,
       );
   static const _keep = Object();
   bool get hasMore => nextCursor != null;
@@ -49,13 +55,15 @@ class NotificationsController extends StateNotifier<NotifState> {
   }
 
   Future<void> refresh() async {
-    state = state.copyWith(loading: state.items.isEmpty, error: false);
+    state = state.copyWith(
+        loading: state.items.isEmpty, error: false, failure: null);
     try {
       final p = await repo.page(type: state.filter);
       state = state.copyWith(
           items: p.items, nextCursor: p.nextCursor, loading: false);
-    } catch (_) {
-      state = state.copyWith(loading: false, error: state.items.isEmpty);
+    } on ApiException catch (e) {
+      state = state.copyWith(
+          loading: false, error: state.items.isEmpty, failure: e.failure);
     }
   }
 
@@ -121,9 +129,9 @@ class NotificationsController extends StateNotifier<NotifState> {
     try {
       await repo.delete(n.id);
     } catch (_) {
-      restore(n, 0);
+      if (mounted) restore(n, 0);
     }
-    onUnreadChanged();
+    if (mounted) onUnreadChanged();
   }
 
   void _replace(int id, AppNotification Function(AppNotification) f) {

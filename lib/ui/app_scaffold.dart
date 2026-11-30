@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+import '../core/design/palette.dart';
 import 'elevation.dart';
 
 /// Every screen goes through this. It owns the bottom inset (safe area + breathing room)
@@ -21,14 +21,16 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: WexColors.paper,
+        // The keyboard shrinks the body; a sticky [bottomBar] rides above it.
+        resizeToAvoidBottomInset: true,
+        backgroundColor: context.wex.bg,
         appBar: appBar,
         body: body,
         bottomNavigationBar: bottomBar == null
             ? null
             : DecoratedBox(
-                decoration: const BoxDecoration(
-                    color: WexColors.surface, boxShadow: Elev.float),
+                decoration: BoxDecoration(
+                    color: context.wex.surface, boxShadow: Elev.float),
                 child: SafeArea(
                   top: false,
                   child: Padding(

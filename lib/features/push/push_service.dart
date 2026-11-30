@@ -1,8 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/logging/app_log.dart';
 import '../../core/strings.dart';
 import '../../data/repositories/push_repository.dart';
 import '../../firebase_options.dart';
@@ -34,7 +35,7 @@ class PushService {
       await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform);
     } catch (e) {
-      debugPrint('Firebase init skipped: $e');
+      AppLog.w('Firebase init skipped', e);
       return;
     }
     FirebaseMessaging.onBackgroundMessage(firebaseBgHandler);

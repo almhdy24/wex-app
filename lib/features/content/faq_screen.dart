@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../ui/app_scaffold.dart';
@@ -17,8 +18,8 @@ class FaqScreen extends ConsumerWidget {
       appBar: const AppTopBar(title: 'الأسئلة الشائعة'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) =>
-            ErrorState(onRetry: () => ref.invalidate(faqProvider)),
+        error: (e, _) =>
+            ErrorState(error: e, onRetry: () => ref.invalidate(faqProvider)),
         data: (items) => ListView(
           padding: AppScaffold.listPadding(context, top: 4),
           children: [
@@ -26,9 +27,9 @@ class FaqScreen extends ConsumerWidget {
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 decoration: BoxDecoration(
-                  color: WexColors.surface,
+                  color: context.wex.surface,
                   borderRadius: BorderRadius.circular(Radii.card),
-                  border: Border.all(color: WexColors.line),
+                  border: Border.all(color: context.wex.line),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ExpansionTile(

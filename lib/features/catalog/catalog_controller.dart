@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
+import '../../core/errors/failure.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/network/api_exception.dart';
-import '../../core/strings.dart';
 import '../../data/models/product.dart';
 import '../../data/repositories/product_repository.dart';
 
@@ -12,7 +14,7 @@ class CatalogState {
   final bool loadingMore;
   final bool hasMore;
   final int total;
-  final String? error;
+  final Failure? error;
 
   const CatalogState({
     required this.query,
@@ -31,7 +33,7 @@ class CatalogState {
     bool? loadingMore,
     bool? hasMore,
     int? total,
-    String? error,
+    Failure? error,
     bool clearError = false,
   }) =>
       CatalogState(
@@ -78,11 +80,14 @@ class CatalogController extends StateNotifier<CatalogState> {
     } on ApiException catch (e) {
       if (req != _reqId) return;
       state =
-          state.copyWith(loading: false, loadingMore: false, error: e.message);
-    } catch (_) {
+          state.copyWith(loading: false, loadingMore: false, error: e.failure);
+    } catch (e, st) {
       if (req != _reqId) return;
+      AppLog.e('catalog load failed', e, st);
       state = state.copyWith(
-          loading: false, loadingMore: false, error: Ar.productsLoadError);
+          loading: false,
+          loadingMore: false,
+          error: UnknownFailure(newReference()));
     }
   }
 

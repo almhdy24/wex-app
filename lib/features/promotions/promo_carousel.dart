@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../data/models/promotion.dart';
 import '../../ui/promo_card.dart';
@@ -123,7 +125,7 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
                   height: 3,
                   width: i == _index ? 20 : 6,
                   decoration: BoxDecoration(
-                      color: i == _index ? WexColors.ink900 : WexColors.line,
+                      color: i == _index ? context.wex.text : context.wex.line,
                       borderRadius: BorderRadius.circular(2)),
                 ),
             ]),

@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/money.dart';
 import '../../core/format/plural.dart';
+import '../../core/network/api_exception.dart';
 import '../../data/models/order.dart';
 import '../../ui/app_scaffold.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
 import '../../ui/date_text.dart';
@@ -108,8 +113,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             ],
           ),
         ),
-        error: (_, __) =>
-            ErrorState(onRetry: () => ref.invalidate(ordersListProvider)),
+        error: (e, _) => ErrorState(
+            error: e, onRetry: () => ref.invalidate(ordersListProvider)),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(
@@ -140,7 +145,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           final showActiveSection =
               _filter == OrderFilter.all && active.isNotEmpty;
           return RefreshIndicator(
-            color: WexColors.navy600,
+            color: context.wex.primary,
             onRefresh: () async => ref.invalidate(ordersListProvider),
             child: ListView(
               padding: AppScaffold.listPadding(context, top: 4),
@@ -161,7 +166,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                               '${_filterLabel(f)} ${isolate('${counts[f]}')}'),
                           selected: sel,
                           labelStyle: WexText.body.copyWith(
-                              color: sel ? WexColors.surface : WexColors.ink900,
+                              color: sel
+                                  ? context.wex.onInverse
+                                  : context.wex.text,
                               fontWeight: FontWeight.w500),
                           onSelected: (_) => setState(() => _filter = f),
                         );
@@ -171,11 +178,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (shown.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Center(
                         child: Text('لا توجد طلبات في هذا التصنيف',
-                            style: WexText.bodyS)),
+                            style: context.wex.bodyS)),
                   ),
                 if (showActiveSection) ...[
                   const Text('طلبات نشطة', style: WexText.titleM),
@@ -202,7 +209,6 @@ class _OrderCard extends ConsumerWidget {
   const _OrderCard({required this.order});
 
   Future<void> _reorder(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     try {
       final o =
@@ -210,9 +216,11 @@ class _OrderCard extends ConsumerWidget {
       final n = (o['order_number'] ?? '').toString();
       ref.invalidate(ordersListProvider);
       if (n.isNotEmpty) router.go('/orders/$n');
-    } catch (_) {
-      messenger
-          .showSnackBar(const SnackBar(content: Text('تعذّر إعادة الطلب')));
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        AppToast.failure(context, e.failure,
+            onRetry: () => unawaited(_reorder(context, ref)));
+      }
     }
   }
 
@@ -229,10 +237,10 @@ class _OrderCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: WexColors.surface,
+        color: context.wex.surface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.card),
-            side: const BorderSide(color: WexColors.line)),
+            side: BorderSide(color: context.wex.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/orders/${order.orderNumber}'),
@@ -266,7 +274,7 @@ class _OrderCard extends ConsumerWidget {
                                 .copyWith(fontWeight: FontWeight.w600)),
                         if (others > 0)
                           Text('+ ${otherDevicesLabel(others)}',
-                              style: WexText.bodyS),
+                              style: context.wex.bodyS),
                       ]),
                 ),
               ]),
@@ -281,7 +289,8 @@ class _OrderCard extends ConsumerWidget {
                 PrimaryButton('ارفع إشعار التحويل',
                     onPressed: () =>
                         context.push('/orders/${order.orderNumber}')),
-              ] else if (expired) ...[
+              ] else if (expired &&
+                  ref.watch(appConfigProvider).config.flag('reorder')) ...[
                 const SizedBox(height: 12),
                 SecondaryButton('اطلب مجددًا',
                     onPressed: () => _reorder(context, ref)),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +10,11 @@ import '../../data/models/promotion.dart';
 /// Runs the promo's action, then records the click (silent on failure).
 Future<void> handlePromoTap(
     BuildContext context, WidgetRef ref, Promotion p) async {
-  ref.read(promotionRepositoryProvider).event(p.id, 'click');
+  unawaited(ref.read(promotionRepositoryProvider).event(p.id, 'click'));
   final v = p.actionValue ?? '';
   switch (p.actionType) {
     case PromoAction.product:
-      context.push('/products/$v');
+      unawaited(context.push<void>('/products/$v'));
     case PromoAction.category:
       // action_value is a category slug; map the known ones to the store's type filter.
       final type = switch (v) {
@@ -41,6 +43,6 @@ final _viewed = <int>{};
 /// One view event per session per promo.
 void recordPromoView(WidgetRef ref, Promotion p) {
   if (_viewed.add(p.id)) {
-    ref.read(promotionRepositoryProvider).event(p.id, 'view');
+    unawaited(ref.read(promotionRepositoryProvider).event(p.id, 'view'));
   }
 }

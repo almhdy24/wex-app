@@ -4,15 +4,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_controller.dart';
-import '../../core/design/colors.g.dart';
-import '../../core/design/spacing.dart';
+import '../../core/design/palette.dart';
+import '../../core/design/typography.dart';
+import '../../core/errors/failure.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/strings.dart';
 import '../../core/utils/ascii_digits.dart';
-import '../../core/design/typography.dart';
 import '../../ui/app_scaffold.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
+import '../../ui/form_kit.dart';
+import 'otp_errors.dart';
+
+const _codeLength = 6;
+const _resendSeconds = 60;
 
 class VerifyScreen extends ConsumerStatefulWidget {
   final String email;
@@ -22,25 +29,24 @@ class VerifyScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyScreenState extends ConsumerState<VerifyScreen> {
-  final _ctrls = List.generate(6, (_) => TextEditingController());
-  final _nodes = List.generate(6, (_) => FocusNode());
+  final _code = TextEditingController();
   final _name = TextEditingController();
-  bool _busy = false, _needName = false;
+  final _codeFocus = FocusNode();
+  final _nameFocus = FocusNode();
+  bool _busy = false, _needName = false, _resending = false;
   String? _error;
-  int _resendIn = 60;
+  int _resendIn = _resendSeconds;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _startResend();
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _nodes.first.requestFocus());
   }
 
-  void _startResend() {
-    _resendIn = 60;
+  void _startResend([int seconds = _resendSeconds]) {
     _timer?.cancel();
+    setState(() => _resendIn = seconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
       setState(() => _resendIn--);
@@ -51,38 +57,24 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in _ctrls) {
-      c.dispose();
-    }
-    for (final n in _nodes) {
-      n.dispose();
-    }
+    _code.dispose();
     _name.dispose();
+    _codeFocus.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
-  String get _code => _ctrls.map((c) => c.text).join();
-
-  void _onChanged(int i, String v) {
-    final digits = toAsciiDigits(v);
-    if (digits.length > 1) {
-      // paste
-      for (var j = 0; j < 6 && j < digits.length; j++) {
-        _ctrls[j].text = digits[j];
-      }
-      setState(() {});
-      if (_code.length == 6) _submit();
+  Future<void> _submit() async {
+    if (_busy) return;
+    final code = _code.text;
+    if (code.length != _codeLength) {
+      setState(() => _error = Ar.verifyCodeLen);
+      _codeFocus.requestFocus();
       return;
     }
-    if (digits.isNotEmpty && i < 5) _nodes[i + 1].requestFocus();
-    if (digits.isEmpty && i > 0) _nodes[i - 1].requestFocus();
-    setState(() {});
-    if (_code.length == 6) _submit();
-  }
-
-  Future<void> _submit() async {
-    if (_code.length != 6) {
-      setState(() => _error = Ar.verifyCodeLen);
+    if (_needName && _name.text.trim().isEmpty) {
+      setState(() => _error = Ar.nameNeeded);
+      _nameFocus.requestFocus();
       return;
     }
     setState(() {
@@ -92,91 +84,164 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
     try {
       await ref.read(authControllerProvider.notifier).verifyEmailOtp(
           email: widget.email,
-          code: _code,
+          code: code,
           name: _needName ? _name.text.trim() : null);
-      if (mounted) context.go('/');
+      if (!mounted) return;
+      // Back to whatever opened the login (checkout, wishlist, notifications...).
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go('/');
+      }
     } on ApiException catch (e) {
-      setState(() {
-        if (e.fieldError('name') != null) _needName = true;
-        _error = e.message;
-      });
+      if (!mounted) return;
+      final err = classifyOtp(e.failure);
+      switch (err.issue) {
+        case OtpIssue.nameRequired:
+          setState(() {
+            _needName = true;
+            _error = err.message;
+          });
+          _nameFocus.requestFocus();
+        case OtpIssue.invalid:
+          setState(() => _error = err.message);
+          _code.clear();
+          _codeFocus.requestFocus();
+        case OtpIssue.tooManyAttempts:
+          setState(() => _error = err.message);
+          _code.clear();
+        case OtpIssue.rateLimited:
+        case OtpIssue.mailUnavailable:
+        case OtpIssue.other:
+          AppToast.failure(context, e.failure,
+              onRetry: err.canRetry ? _submit : null);
+      }
+    } catch (e, st) {
+      AppLog.e('verifyEmailOtp failed', e, st);
+      if (mounted) {
+        AppToast.failure(context, UnknownFailure(newReference()),
+            onRetry: _submit);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _resend() async {
+    if (_resending || _resendIn > 0) return;
+    setState(() => _resending = true);
     try {
       await ref
           .read(authControllerProvider.notifier)
           .requestEmailOtp(widget.email);
+      if (!mounted) return;
+      setState(() => _error = null);
       _startResend();
-    } catch (_) {}
+      AppToast.success(context, Ar.otpResent);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      final err = classifyOtp(e.failure);
+      final f = e.failure;
+      if (f is RateLimitedFailure && f.retryAfter != null) {
+        _startResend(f.retryAfter!.inSeconds.clamp(1, 3600));
+      }
+      AppToast.failure(context, f, onRetry: err.canRetry ? _resend : null);
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.wex;
     return AppScaffold(
       appBar: const AppTopBar(),
-      body: ListView(
-        padding: AppScaffold.listPadding(context, top: 8),
+      bottomBar:
+          PrimaryButton(Ar.confirmLogin, loading: _busy, onPressed: _submit),
+      body: FormScroll(
         children: [
           const SizedBox(height: 12),
           const Text(Ar.verifyTitle,
               textAlign: TextAlign.center, style: WexText.titleL),
           const SizedBox(height: 8),
           Text(Ar.verifySentTo(widget.email),
-              textAlign: TextAlign.center, style: WexText.bodyS),
-          const SizedBox(height: Sp.x9),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (var i = 0; i < 6; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: SizedBox(
-                    width: 46,
-                    height: 56,
-                    child: TextField(
-                      controller: _ctrls[i],
-                      focusNode: _nodes[i],
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      maxLength: 1,
-                      style: WexText.titleL,
-                      decoration: const InputDecoration(
-                          counterText: '', contentPadding: EdgeInsets.zero),
-                      onChanged: (v) => _onChanged(i, v),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                            RegExp(r'[0-9٠-٩۰-۹]'))
-                      ],
-                    ),
+              textAlign: TextAlign.center, style: p.bodyS),
+          const SizedBox(height: 24),
+          AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: TextField(
+                    controller: _code,
+                    focusNode: _codeFocus,
+                    autofocus: true,
+                    textAlign: TextAlign.center,
+                    keyboardType: TextInputType.number,
+                    textInputAction:
+                        _needName ? TextInputAction.next : TextInputAction.done,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    maxLength: _codeLength,
+                    scrollPadding: fieldScrollPadding(context),
+                    style: WexText.titleL.copyWith(letterSpacing: 10),
+                    inputFormatters: [
+                      TextInputFormatter.withFunction((old, v) {
+                        final d = toAsciiDigits(v.text)
+                            .replaceAll(RegExp(r'[^0-9]'), '');
+                        final cut = d.length > _codeLength
+                            ? d.substring(0, _codeLength)
+                            : d;
+                        return TextEditingValue(
+                            text: cut,
+                            selection:
+                                TextSelection.collapsed(offset: cut.length));
+                      }),
+                    ],
+                    onChanged: (v) {
+                      if (_error != null) setState(() => _error = null);
+                      if (v.length == _codeLength && !_needName) _submit();
+                    },
+                    onSubmitted: (_) =>
+                        _needName ? _nameFocus.requestFocus() : _submit(),
+                    decoration: const InputDecoration(
+                        counterText: '', hintText: '------'),
                   ),
                 ),
-            ]),
-          ),
-          if (_needName)
-            Padding(
-              padding: const EdgeInsets.only(top: Sp.x6),
-              child: TextField(
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: Ar.nameHint)),
+                if (_needName) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _name,
+                    focusNode: _nameFocus,
+                    keyboardType: TextInputType.name,
+                    textInputAction: TextInputAction.done,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.name],
+                    scrollPadding: fieldScrollPadding(context),
+                    onSubmitted: (_) => _submit(),
+                    decoration: const InputDecoration(labelText: Ar.nameHint),
+                  ),
+                ],
+              ],
             ),
+          ),
           if (_error != null)
             Padding(
-                padding: const EdgeInsets.only(top: Sp.x6),
+              padding: const EdgeInsets.only(top: 12),
+              child: Semantics(
+                liveRegion: true,
                 child: Text(_error!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: WexColors.danger))),
-          const SizedBox(height: Sp.x7),
-          PrimaryButton(Ar.confirmLogin,
-              loading: _busy, onPressed: _busy ? null : _submit),
-          const SizedBox(height: Sp.x6),
+                    style: WexText.bodyS.copyWith(color: p.dangerText)),
+              ),
+            ),
+          const SizedBox(height: 16),
           Center(
             child: _resendIn > 0
-                ? Text(Ar.resendCountdown(_resendIn), style: WexText.bodyS)
-                : TextButton(onPressed: _resend, child: const Text(Ar.resend)),
+                ? Text(Ar.resendCountdown(_resendIn), style: p.bodyS)
+                : TextButton(
+                    onPressed: _resending ? null : _resend,
+                    child: const Text(Ar.resend)),
           ),
         ],
       ),

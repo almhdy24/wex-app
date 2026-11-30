@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wex_app/core/utils/arabic_duration.dart';
-import 'package:wex_app/core/utils/formatters.dart';
-import 'package:wex_app/core/utils/ascii_digits.dart';
-import 'package:wex_app/core/utils/sudan_phone.dart';
-import 'package:wex_app/core/utils/server_time.dart';
-import 'package:wex_app/core/utils/product_name.dart';
 import 'package:wex_app/core/strings.dart';
+import 'package:wex_app/core/utils/arabic_duration.dart';
+import 'package:wex_app/core/utils/ascii_digits.dart';
+import 'package:wex_app/core/utils/formatters.dart';
+import 'package:wex_app/core/utils/product_name.dart';
+import 'package:wex_app/core/utils/server_time.dart';
+import 'package:wex_app/core/utils/sudan_phone.dart';
 
 void main() {
   group('formatHoursAr', () {

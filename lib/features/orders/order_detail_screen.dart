@@ -1,27 +1,31 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/dates.dart';
+import '../../core/network/api_exception.dart';
 import '../../data/models/order.dart';
 import '../../ui/app_scaffold.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
 import '../../ui/date_text.dart';
 import '../../ui/icons.dart';
 import '../../ui/money_text.dart';
+import '../../ui/motion_widgets.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
-import '../../ui/motion_widgets.dart';
 import '../push/push_permission.dart';
 import 'orders_screen.dart' show statusKind, statusText;
 
@@ -51,10 +55,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     }
   }
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
   Future<void> _upload() async {
     final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
@@ -69,9 +69,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           .read(orderRepositoryProvider)
           .uploadProof(widget.orderNumber, compressed?.path ?? picked.path);
       ref.invalidate(orderDetailProvider(widget.orderNumber));
-      if (mounted) _toast('تم رفع إشعار التحويل');
-    } catch (_) {
-      if (mounted) _toast('تعذّر رفع الإشعار');
+      if (mounted) AppToast.success(context, 'تم رفع إشعار التحويل');
+    } on ApiException catch (e) {
+      if (mounted) AppToast.failure(context, e.failure, onRetry: _upload);
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -83,8 +83,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           await ref.read(orderRepositoryProvider).reorder(widget.orderNumber);
       final n = (o['order_number'] ?? '').toString();
       if (mounted && n.isNotEmpty) context.go('/orders/$n');
-    } catch (_) {
-      if (mounted) _toast('تعذّر إعادة الطلب');
+    } on ApiException catch (e) {
+      if (mounted) AppToast.failure(context, e.failure, onRetry: _reorder);
     }
   }
 
@@ -107,12 +107,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             ],
           ),
         ),
-        error: (_, __) => ErrorState(
+        error: (e, _) => ErrorState(
+            error: e,
             message: 'تعذّر تحميل الطلب.',
             onRetry: () =>
                 ref.invalidate(orderDetailProvider(widget.orderNumber))),
         data: (o) => RefreshIndicator(
-          color: WexColors.navy600,
+          color: context.wex.primary,
           onRefresh: () async =>
               ref.invalidate(orderDetailProvider(widget.orderNumber)),
           child: ListView(
@@ -125,7 +126,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 const SizedBox(height: 12),
               ],
               if (o.isExpired) ...[
-                _ExpiredBanner(onReorder: _reorder),
+                _ExpiredBanner(
+                    onReorder:
+                        ref.watch(appConfigProvider).config.flag('reorder')
+                            ? _reorder
+                            : null),
                 const SizedBox(height: 12),
               ],
               if (o.payment.canUpload) ...[
@@ -164,9 +169,9 @@ class _Card extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: WexColors.surface,
+          color: context.wex.surface,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.line),
+          border: Border.all(color: context.wex.line),
         ),
         child: child,
       );
@@ -183,7 +188,7 @@ class _Header extends StatelessWidget {
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (justCreated) ...[
-          Row(children: const [
+          const Row(children: [
             SuccessCheck(size: 32),
             SizedBox(width: 12),
             Text('تم استلام طلبك', style: WexText.body),
@@ -204,8 +209,7 @@ class _Header extends StatelessWidget {
               icon: const Icon(LucideIcons.copy, size: 20),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: order.orderNumber));
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم نسخ رقم الطلب')));
+                AppToast.success(context, 'تم نسخ رقم الطلب');
               },
             ),
           ),
@@ -261,12 +265,12 @@ class _LockCardState extends ConsumerState<_LockCard> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: WexColors.sun50,
+          color: context.wex.accentSoft,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.sun100),
+          border: Border.all(color: context.wex.accentLine),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('السعر مثبّت، أكمل التحويل خلال', style: WexText.bodyS),
+          Text('السعر مثبّت، أكمل التحويل خلال', style: context.wex.bodyS),
           const SizedBox(height: 4),
           Directionality(
             textDirection: TextDirection.ltr,
@@ -278,7 +282,7 @@ class _LockCardState extends ConsumerState<_LockCard> {
           ),
           const SizedBox(height: 4),
           Row(children: [
-            const Text('المبلغ المطلوب ', style: WexText.bodyS),
+            Text('المبلغ المطلوب ', style: context.wex.bodyS),
             MoneyText(widget.order.totalSdg),
           ]),
         ]),
@@ -286,21 +290,23 @@ class _LockCardState extends ConsumerState<_LockCard> {
 }
 
 class _ExpiredBanner extends StatelessWidget {
-  final VoidCallback onReorder;
+  final VoidCallback? onReorder;
   const _ExpiredBanner({required this.onReorder});
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: WexColors.dangerBg,
+            color: context.wex.dangerBg,
             borderRadius: BorderRadius.circular(Radii.card)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('انتهت مهلة تثبيت السعر لهذا الطلب.',
               style: WexText.body.copyWith(
-                  color: WexColors.dangerText, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          SecondaryButton('أعد الطلب بالسعر الحالي', onPressed: onReorder),
+                  color: context.wex.dangerText, fontWeight: FontWeight.w600)),
+          if (onReorder != null) ...[
+            const SizedBox(height: 12),
+            SecondaryButton('أعد الطلب بالسعر الحالي', onPressed: onReorder),
+          ],
         ]),
       );
 }
@@ -316,12 +322,14 @@ class _Note extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: good ? WexColors.successBg : WexColors.navy50,
+            color: good ? context.wex.successBg : context.wex.primarySoft,
             borderRadius: BorderRadius.circular(Radii.card),
           ),
           child: Text(text,
               style: WexText.body.copyWith(
-                  color: good ? WexColors.successText : WexColors.navy700)),
+                  color: good
+                      ? context.wex.successText
+                      : context.wex.onPrimarySoft)),
         ),
       );
 }
@@ -341,7 +349,7 @@ class _Accounts extends StatelessWidget {
             const SizedBox(height: 12),
             Text(a.bankName,
                 style: WexText.body.copyWith(fontWeight: FontWeight.w600)),
-            Text(a.accountName, style: WexText.bodyS),
+            Text(a.accountName, style: context.wex.bodyS),
             Row(children: [
               Expanded(
                 child: Align(
@@ -361,8 +369,7 @@ class _Accounts extends StatelessWidget {
                   icon: const Icon(LucideIcons.copy, size: 20),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: a.accountNumber));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('تم نسخ رقم الحساب')));
+                    AppToast.success(context, 'تم نسخ رقم الحساب');
                   },
                 ),
               ),
@@ -394,7 +401,7 @@ class _Summary extends StatelessWidget {
                 'الخصم',
                 MoneyText(-order.discountSdg,
                     style: WexText.body.copyWith(fontWeight: FontWeight.w600),
-                    color: WexColors.success)),
+                    color: context.wex.success)),
           if (order.deliveryType == 'delivery')
             _row(
                 'رسوم التوصيل',
@@ -473,28 +480,28 @@ class _Step extends StatelessWidget {
       _Node.done => Container(
           width: 24,
           height: 24,
-          decoration: const BoxDecoration(
-              color: WexColors.navy600, shape: BoxShape.circle),
-          child: const Icon(LucideIcons.check,
-              size: 14, color: WexColors.surface)),
+          decoration:
+              BoxDecoration(color: context.wex.primary, shape: BoxShape.circle),
+          child:
+              Icon(LucideIcons.check, size: 14, color: context.wex.onPrimary)),
       _Node.current => Container(
           width: 24,
           height: 24,
           decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: WexColors.navy600, width: 2)),
+              border: Border.all(color: context.wex.primary, width: 2)),
           child: Center(
               child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                      color: WexColors.navy600, shape: BoxShape.circle)))),
+                  decoration: BoxDecoration(
+                      color: context.wex.primary, shape: BoxShape.circle)))),
       _Node.bad => Container(
           width: 24,
           height: 24,
-          decoration: const BoxDecoration(
-              color: WexColors.danger, shape: BoxShape.circle),
-          child: const Icon(LucideIcons.x, size: 14, color: WexColors.surface)),
+          decoration:
+              BoxDecoration(color: context.wex.danger, shape: BoxShape.circle),
+          child: Icon(LucideIcons.x, size: 14, color: context.wex.onPrimary)),
     };
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -516,13 +523,13 @@ class _Step extends StatelessWidget {
                   style: WexText.body.copyWith(
                       fontWeight: FontWeight.w600,
                       color: node == _Node.bad
-                          ? WexColors.danger
-                          : WexColors.ink900)),
+                          ? context.wex.danger
+                          : context.wex.text)),
               if (event.createdAt != null) DateText(event.createdAt!),
               if ((event.note ?? '').isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(event.note!, style: WexText.bodyS)),
+                    child: Text(event.note!, style: context.wex.bodyS)),
             ]),
           ),
         ),

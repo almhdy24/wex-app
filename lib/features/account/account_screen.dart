@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../app/env.dart';
 import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
+import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
 import '../../ui/icons.dart';
-
-const _appVersion = '1.2.0';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -35,13 +36,13 @@ class AccountScreen extends ConsumerWidget {
                 width: 56,
                 height: 56,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                    color: WexColors.ink900, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: context.wex.text, shape: BoxShape.circle),
                 child: Text(
                   auth.user!.name.isNotEmpty
                       ? auth.user!.name.characters.first
                       : 'و',
-                  style: WexText.titleL.copyWith(color: WexColors.paper),
+                  style: WexText.titleL.copyWith(color: context.wex.bg),
                 ),
               ),
               const SizedBox(width: 16),
@@ -60,7 +61,7 @@ class AccountScreen extends ConsumerWidget {
                           child: Text(auth.user!.email,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: WexText.bodyS),
+                              style: context.wex.bodyS),
                         ),
                       ),
                     ]),
@@ -70,17 +71,17 @@ class AccountScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: WexColors.surface,
+                color: context.wex.surface,
                 borderRadius: BorderRadius.circular(Radii.card),
-                border: Border.all(color: WexColors.line),
+                border: Border.all(color: context.wex.line),
               ),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('لم تسجّل الدخول', style: WexText.titleM),
                     const SizedBox(height: 4),
-                    const Text('سجّل الدخول لمتابعة طلباتك وحفظ بياناتك.',
-                        style: WexText.bodyS),
+                    Text('سجّل الدخول لمتابعة طلباتك وحفظ بياناتك.',
+                        style: context.wex.bodyS),
                     const SizedBox(height: 16),
                     PrimaryButton('تسجيل الدخول',
                         onPressed: () => context.push('/login')),
@@ -102,6 +103,9 @@ class AccountScreen extends ConsumerWidget {
                 () => context.push('/push-preferences')
               ),
           ]),
+          const SizedBox(height: 24),
+          const _GroupTitle(Ar.appearance),
+          const _ThemeModePicker(),
           const SizedBox(height: 24),
           const _GroupTitle('الدعم والسياسات'),
           _Group(chevron: chevron, items: [
@@ -144,8 +148,8 @@ class AccountScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 24),
           Center(
-              child: Text('ويكس تكنولوجي · الإصدار $_appVersion',
-                  style: WexText.label)),
+              child: Text('ويكس تكنولوجي · الإصدار ${Env.appVersion}',
+                  style: context.wex.label)),
         ],
       ),
     );
@@ -158,7 +162,7 @@ class _GroupTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: WexText.label),
+        child: Text(text, style: context.wex.label),
       );
 }
 
@@ -172,13 +176,13 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-          color: WexColors.surface,
+          color: context.wex.surface,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: WexColors.line),
+          border: Border.all(color: context.wex.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
-          color: WexColors.surface,
+          color: context.wex.surface,
           child: Column(children: [
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0) const Divider(indent: 68),
@@ -191,11 +195,12 @@ class _Group extends StatelessWidget {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
-                          color: WexColors.sunken, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                          color: context.wex.surface2, shape: BoxShape.circle),
                       child: Icon(items[i].$1,
                           size: 20,
-                          color: danger ? WexColors.danger : WexColors.ink900),
+                          color:
+                              danger ? context.wex.danger : context.wex.text),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -204,11 +209,11 @@ class _Group extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: WexText.body.copyWith(
                               color: danger
-                                  ? WexColors.danger
-                                  : WexColors.ink900)),
+                                  ? context.wex.danger
+                                  : context.wex.text)),
                     ),
                     if (chevron != null)
-                      Icon(chevron, size: 20, color: WexColors.disabled),
+                      Icon(chevron, size: 20, color: context.wex.disabled),
                     const SizedBox(width: 12),
                   ]),
                 ),
@@ -217,4 +222,30 @@ class _Group extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// System / light / dark, persisted locally.
+class _ThemeModePicker extends ConsumerWidget {
+  const _ThemeModePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    const options = [
+      (ThemeMode.system, Ar.themeSystem),
+      (ThemeMode.light, Ar.themeLight),
+      (ThemeMode.dark, Ar.themeDark),
+    ];
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final (m, label) in options)
+        ChoiceChip(
+          label: Text(label),
+          selected: mode == m,
+          labelStyle: WexText.body.copyWith(
+              color: mode == m ? context.wex.onInverse : context.wex.text,
+              fontWeight: FontWeight.w500),
+          onSelected: (_) => ref.read(themeModeProvider.notifier).set(m),
+        ),
+    ]);
+  }
 }

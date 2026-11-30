@@ -1,25 +1,33 @@
-import '../../data/models/cart_quote.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
-import '../../core/design/colors.g.dart';
+import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
+import '../../core/errors/failure.dart';
 import '../../core/format/money.dart';
 import '../../core/format/plural.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/network/app_config.dart';
 import '../../core/strings.dart';
 import '../../core/utils/arabic_duration.dart';
 import '../../core/utils/ascii_digits.dart';
 import '../../core/utils/product_name.dart';
 import '../../core/utils/sudan_phone.dart';
+import '../../data/models/cart_quote.dart';
 import '../../data/models/catalog_meta.dart';
 import '../../ui/app_scaffold.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
 import '../../ui/buttons.dart';
+import '../../ui/form_kit.dart';
 import '../../ui/icons.dart';
 import '../../ui/money_text.dart';
 import '../../ui/states.dart';
@@ -38,12 +46,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _notes = TextEditingController();
+  final _phoneFocus = FocusNode();
+  final _addressFocus = FocusNode();
+  final _notesFocus = FocusNode();
   bool _busy = false;
-  String? _error;
+  String? _phoneError, _addressError, _zoneError;
   bool _summaryOpen = false;
+
+  /// One idempotency nonce per checkout visit: retrying the SAME payload (e.g. after a timeout)
+  /// replays the first order instead of creating a duplicate.
+  final _idemNonce = newReference();
 
   @override
   void dispose() {
+    _phoneFocus.dispose();
+    _addressFocus.dispose();
+    _notesFocus.dispose();
     _phone.dispose();
     _address.dispose();
     _notes.dispose();
@@ -52,23 +70,28 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Future<void> _placeOrder() async {
     if (!ref.read(authControllerProvider).isAuthenticated) {
-      await context.push('/login');
-      if (!ref.read(authControllerProvider).isAuthenticated) return;
+      // Login is only asked for here; it pops back to this screen with the form intact.
+      await context.push<void>('/login');
+      if (!mounted || !ref.read(authControllerProvider).isAuthenticated) return;
     }
     final phone = normalizeSudanPhone(_phone.text);
-    if (!isValidSudanPhone(phone)) {
-      setState(() => _error = Ar.invalidPhone);
+    final delivery = _type == 'delivery';
+    final phoneBad = !isValidSudanPhone(phone);
+    final zoneBad = delivery && _zone == null;
+    final addressBad = delivery && _address.text.trim().length < 5;
+    if (phoneBad || zoneBad || addressBad) {
+      setState(() {
+        _phoneError = phoneBad ? Ar.invalidPhone : null;
+        _zoneError = zoneBad ? Ar.pickZone : null;
+        _addressError = addressBad ? Ar.addressNeeded : null;
+      });
+      // Focus the first invalid field: the keyboard-aware scroll brings it into view.
+      if (addressBad) {
+        _addressFocus.requestFocus();
+      } else if (phoneBad) {
+        _phoneFocus.requestFocus();
+      }
       return;
-    }
-    if (_type == 'delivery') {
-      if (_zone == null) {
-        setState(() => _error = Ar.pickZone);
-        return;
-      }
-      if (_address.text.trim().length < 5) {
-        setState(() => _error = Ar.addressNeeded);
-        return;
-      }
     }
     final items = ref
         .read(cartControllerProvider)
@@ -78,7 +101,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     setState(() {
       _busy = true;
-      _error = null;
+      _phoneError = _addressError = _zoneError = null;
     });
     try {
       final order = await ref.read(orderRepositoryProvider).create(
@@ -87,15 +110,38 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           contactPhone: phone,
           shippingZoneId: _zone?.id,
           deliveryAddress: _type == 'delivery' ? _address.text.trim() : null,
-          customerNotes: _notes.text.trim());
+          customerNotes: _notes.text.trim(),
+          idempotencyNonce: _idemNonce);
       ref.read(cartControllerProvider.notifier).clear();
       final number = (order['order_number'] ?? '').toString();
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       if (mounted) context.go('/orders/$number', extra: {'justCreated': true});
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (_) {
-      setState(() => _error = Ar.orderFailed);
+      if (!mounted) return;
+      final f = e.failure;
+      final phoneErr = f.fieldError('contact_phone');
+      final addrErr = f.fieldError('delivery_address');
+      final zoneErr = f.fieldError('shipping_zone_id');
+      if (phoneErr != null || addrErr != null || zoneErr != null) {
+        setState(() {
+          _phoneError = phoneErr;
+          _addressError = addrErr;
+          _zoneError = zoneErr;
+        });
+        if (addrErr != null) {
+          _addressFocus.requestFocus();
+        } else if (phoneErr != null) {
+          _phoneFocus.requestFocus();
+        }
+      } else {
+        AppToast.failure(context, f, onRetry: _placeOrder);
+      }
+    } catch (e, st) {
+      AppLog.e('create order failed', e, st);
+      if (mounted) {
+        AppToast.failure(context, UnknownFailure(newReference()),
+            onRetry: _placeOrder);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,7 +153,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final zones = ref.watch(zonesProvider);
     final cart = ref.watch(cartControllerProvider);
     final pct = shop?.appDiscountPercent ?? 0;
-    final lockHours = shop?.lockHours ?? 4;
+    final lockHours = shop?.lockHours ?? AppConfig.defaults.priceLockHours;
     final quote = ref
         .watch(cartQuoteProvider(QuoteArgs(
           [
@@ -144,7 +190,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       appBar: const AppTopBar(title: 'إتمام الطلب'),
       bottomBar: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          const Text('الإجمالي', style: WexText.bodyS),
+          Text('الإجمالي', style: context.wex.bodyS),
           const Spacer(),
           MoneyText.large(total),
         ]),
@@ -156,10 +202,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           onPressed: _busy ? null : _placeOrder,
         ),
       ]),
-      body: ListView(
+      // Not a lazy ListView: every field must exist so focus + scroll-into-view always work.
+      body: SingleChildScrollView(
         padding: AppScaffold.listPadding(context, top: 4),
-        children: [
-          _Title(1, 'طريقة الاستلام'),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const _Title(1, 'طريقة الاستلام'),
           const SizedBox(height: 12),
           _Choice(
               selected: _type == 'pickup',
@@ -184,12 +233,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     child: Column(children: [
                       zones.when(
                         loading: () => const LinearProgressIndicator(),
-                        error: (_, __) => const Text(
+                        error: (_, __) => Text(
                             'تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.',
-                            style: WexText.bodyS),
+                            style: context.wex.bodyS),
                         data: (list) => InputDecorator(
-                          decoration:
-                              const InputDecoration(labelText: 'منطقة التوصيل'),
+                          decoration: InputDecoration(
+                              labelText: 'منطقة التوصيل',
+                              errorText: _zoneError),
                           child: DropdownButton<ShippingZone>(
                             value: _zone,
                             isExpanded: true,
@@ -202,16 +252,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     child: Text(
                                         '${z.name}، ${z.feeSdg == 0 ? 'مجانًا' : formatMoney(z.feeSdg)}')),
                             ],
-                            onChanged: (z) => setState(() => _zone = z),
+                            onChanged: (z) => setState(() {
+                              _zone = z;
+                              _zoneError = null;
+                            }),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
-                          controller: _address,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                              labelText: 'عنوان التوصيل بالتفصيل')),
+                        controller: _address,
+                        focusNode: _addressFocus,
+                        maxLines: 2,
+                        keyboardType: TextInputType.streetAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.fullStreetAddress],
+                        scrollPadding: fieldScrollPadding(context),
+                        onChanged: (_) {
+                          if (_addressError != null) {
+                            setState(() => _addressError = null);
+                          }
+                        },
+                        onSubmitted: (_) => _phoneFocus.requestFocus(),
+                        decoration: InputDecoration(
+                            labelText: 'عنوان التوصيل بالتفصيل',
+                            errorText: _addressError),
+                      ),
                     ]),
                   )
                 : (shop != null && shop.address.isNotEmpty
@@ -220,8 +286,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(LucideIcons.mapPin,
-                                  size: 20, color: WexColors.muted),
+                              Icon(LucideIcons.mapPin,
+                                  size: 20, color: context.wex.muted),
                               const SizedBox(width: 8),
                               Expanded(
                                   child:
@@ -231,7 +297,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     : const SizedBox(width: double.infinity)),
           ),
           const SizedBox(height: 24),
-          _Title(2, 'وسيلة الدفع'),
+          const _Title(2, 'وسيلة الدفع'),
           const SizedBox(height: 12),
           // Bank transfer is the only payment method the shop supports.
           _Choice(
@@ -243,16 +309,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             onTap: () {},
           ),
           const SizedBox(height: 24),
-          _Title(3, 'التواصل'),
+          const _Title(3, 'التواصل'),
           const SizedBox(height: 16),
           TextField(
             controller: _phone,
+            focusNode: _phoneFocus,
             keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            scrollPadding: fieldScrollPadding(context),
+            onSubmitted: (_) => _notesFocus.requestFocus(),
             textDirection: TextDirection.ltr,
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹\s-]'))
             ],
             onChanged: (v) {
+              if (_phoneError != null) setState(() => _phoneError = null);
               final a = toAsciiDigits(v);
               if (a != v) {
                 _phone.value = TextEditingValue(
@@ -260,23 +332,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     selection: TextSelection.collapsed(offset: a.length));
               }
             },
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'رقم الهاتف (واتساب)',
               hintText: '09XXXXXXXX',
+              errorText: _phoneError,
               floatingLabelBehavior: FloatingLabelBehavior.always,
-              prefixIcon: Icon(LucideIcons.phone, size: 20),
+              prefixIcon: const Icon(LucideIcons.phone, size: 20),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
               controller: _notes,
+              focusNode: _notesFocus,
+              textInputAction: TextInputAction.done,
+              keyboardType: TextInputType.text,
+              scrollPadding: fieldScrollPadding(context),
+              onSubmitted: (_) => _placeOrder(),
               decoration:
                   const InputDecoration(labelText: 'ملاحظات (اختياري)')),
-          if (_error != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!,
-                    style: WexText.body.copyWith(color: WexColors.danger))),
           const SizedBox(height: 24),
           // Collapsible order summary
           InkWell(
@@ -304,9 +377,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 : Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                        color: WexColors.surface,
+                        color: context.wex.surface,
                         borderRadius: BorderRadius.circular(Radii.card),
-                        border: Border.all(color: WexColors.line)),
+                        border: Border.all(color: context.wex.line)),
                     child: Column(children: [
                       for (final i in cart)
                         Padding(
@@ -317,10 +390,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     '${normalizeProductName(i.name).full} × ${i.quantity}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: WexText.bodyS)),
+                                    style: context.wex.bodyS)),
                             MoneyText(i.lineTotal,
                                 style: WexText.bodyS.copyWith(
-                                    color: WexColors.ink900,
+                                    color: context.wex.text,
                                     fontWeight: FontWeight.w600)),
                           ]),
                         ),
@@ -329,34 +402,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           'المجموع الفرعي',
                           MoneyText(subtotal,
                               style: WexText.bodyS.copyWith(
-                                  color: WexColors.ink900,
+                                  color: context.wex.text,
                                   fontWeight: FontWeight.w600))),
                       if (discount > 0)
                         _line(
                             'خصم التطبيق ${isolate('$pct%')}',
                             MoneyText(-discount,
-                                style: WexText.bodyS
+                                style: context.wex.bodyS
                                     .copyWith(fontWeight: FontWeight.w600),
-                                color: WexColors.success)),
+                                color: context.wex.success)),
                       if (_type == 'delivery')
                         _line(
                             'رسوم التوصيل',
                             MoneyText(fee,
                                 style: WexText.bodyS.copyWith(
-                                    color: WexColors.ink900,
+                                    color: context.wex.text,
                                     fontWeight: FontWeight.w600))),
                     ]),
                   ),
           ),
-        ],
+        ]),
       ),
     );
   }
 
   Widget _line(String l, Widget v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child:
-            Row(children: [Expanded(child: Text(l, style: WexText.bodyS)), v]),
+        child: Row(
+            children: [Expanded(child: Text(l, style: context.wex.bodyS)), v]),
       );
 }
 
@@ -372,7 +445,7 @@ class _Title extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: WexColors.ink900)),
+              border: Border.all(color: context.wex.text)),
           child: Text('$n', style: WexText.numeric.copyWith(fontSize: 12)),
         ),
         const SizedBox(width: 12),
@@ -403,10 +476,10 @@ class _Choice extends StatelessWidget {
           duration: Motion.base,
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: selected ? WexColors.navy50 : WexColors.surface,
+            color: selected ? context.wex.primarySoft : context.wex.surface,
             borderRadius: BorderRadius.circular(Radii.card),
             border: Border.all(
-                color: selected ? WexColors.navy600 : WexColors.line,
+                color: selected ? context.wex.primary : context.wex.line,
                 width: selected ? 2 : 1),
           ),
           child: Material(
@@ -420,7 +493,7 @@ class _Choice extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(children: [
-                  Icon(icon, size: 24, color: WexColors.ink900),
+                  Icon(icon, size: 24, color: context.wex.text),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -429,7 +502,7 @@ class _Choice extends StatelessWidget {
                           Text(title,
                               style: WexText.body
                                   .copyWith(fontWeight: FontWeight.w600)),
-                          Text(note, style: WexText.bodyS),
+                          Text(note, style: context.wex.bodyS),
                           if (badge != null) ...[
                             const SizedBox(height: 8),
                             AppTag(badge!, kind: TagKind.success)
@@ -438,7 +511,9 @@ class _Choice extends StatelessWidget {
                   ),
                   Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
                       size: 22,
-                      color: selected ? WexColors.navy600 : WexColors.disabled),
+                      color: selected
+                          ? context.wex.primary
+                          : context.wex.disabled),
                 ]),
               ),
             ),
