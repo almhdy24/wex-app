@@ -69,6 +69,9 @@ def scan(roots, glossary_rules):
                 continue
             if p.name.endswith(".g.dart"):
                 continue
+            # digit conversion tables (Arabic-Indic -> Western) are data used to normalise what customers type, not copy
+            if p.name == "ascii_digits.dart":
+                continue
             # CLI developer output and historical (already-applied) migrations are not UI copy.
             if "Commands" in p.parts or re.search(r"Migrations/2026-11-(1\d|2[0-7])-", str(p)):
                 continue
@@ -77,7 +80,7 @@ def scan(roots, glossary_rules):
             except Exception:
                 continue
             for line, s in strings(p, text):
-                if s.lstrip().startswith(("http", "/", "package:")) or re.fullmatch(r"[\w\-./]+", s):
+                if s.lstrip().startswith(("http", "/", "package:")) or re.fullmatch(r"[A-Za-z0-9_\-./]+", s):
                     continue
                 if re.match(r"^\[?\^?\[", s) or "[0-9" in s or "\\d" in s:  # regex literals, not copy
                     continue
