@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../core/design/colors.g.dart';
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 
@@ -22,7 +24,7 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    final fg = sun ? WexColors.ink900 : WexColors.surface;
+    final fg = sun ? context.wex.onAccent : context.wex.onPrimary;
     final content = Stack(alignment: Alignment.center, children: [
       Opacity(
         opacity: loading ? 0 : 1,
@@ -31,7 +33,8 @@ class PrimaryButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: enabled ? fg : WexColors.disabled),
+                Icon(icon,
+                    size: 20, color: enabled ? fg : context.wex.disabled),
                 const SizedBox(width: 8)
               ],
               Flexible(
@@ -48,7 +51,7 @@ class PrimaryButton extends StatelessWidget {
     final style = sun
         ? FilledButton.styleFrom(
             backgroundColor: WexColors.sun500,
-            foregroundColor: WexColors.ink900)
+            foregroundColor: context.wex.text)
         : null;
     return SizedBox(
       width: expand ? double.infinity : null,
@@ -86,7 +89,7 @@ class SecondaryButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20, color: WexColors.ink900),
+                  Icon(icon, size: 20, color: context.wex.text),
                   const SizedBox(width: 8)
                 ],
                 Flexible(
@@ -122,15 +125,15 @@ class IconSquareButton extends StatelessWidget {
           width: size,
           height: size,
           child: Material(
-            color: WexColors.surface,
+            color: context.wex.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.control),
-              side: const BorderSide(color: WexColors.line),
+              side: BorderSide(color: context.wex.line),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(Radii.control),
               onTap: onPressed,
-              child: Icon(icon, size: 22, color: iconColor ?? WexColors.ink900),
+              child: Icon(icon, size: 22, color: iconColor ?? context.wex.text),
             ),
           ),
         ),

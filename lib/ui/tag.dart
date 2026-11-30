@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 
@@ -16,19 +17,31 @@ class AppTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (kind) {
-      TagKind.sun => (WexColors.sun50, WexColors.sun700, WexColors.sun100),
+      TagKind.sun => (
+          context.wex.accentSoft,
+          context.wex.accentInk,
+          context.wex.accentLine
+        ),
       TagKind.success => (
-          WexColors.successBg,
-          WexColors.successText,
-          WexColors.successBg
+          context.wex.successBg,
+          context.wex.successText,
+          context.wex.successBg
         ),
       TagKind.danger => (
-          WexColors.dangerBg,
-          WexColors.dangerText,
-          WexColors.dangerBg
+          context.wex.dangerBg,
+          context.wex.dangerText,
+          context.wex.dangerBg
         ),
-      TagKind.navy => (WexColors.navy50, WexColors.navy700, WexColors.navy100),
-      TagKind.neutral => (WexColors.surface, WexColors.ink900, WexColors.line),
+      TagKind.navy => (
+          context.wex.primarySoft,
+          context.wex.onPrimarySoft,
+          context.wex.primaryLine
+        ),
+      TagKind.neutral => (
+          context.wex.surface,
+          context.wex.text,
+          context.wex.line
+        ),
     };
     return Container(
       // No `alignment`: it would stretch the tag to the full available width.
@@ -62,12 +75,15 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (kind) {
-      StatusKind.pending => (WexColors.sun50, WexColors.sun700),
-      StatusKind.review => (WexColors.navy50, WexColors.navy700),
-      StatusKind.confirmed => (WexColors.navy50, WexColors.navy700),
-      StatusKind.done => (WexColors.successBg, WexColors.successText),
-      StatusKind.bad => (WexColors.dangerBg, WexColors.dangerText),
-      StatusKind.neutral => (WexColors.sunken, WexColors.muted),
+      StatusKind.pending => (context.wex.accentSoft, context.wex.accentInk),
+      StatusKind.review => (context.wex.primarySoft, context.wex.onPrimarySoft),
+      StatusKind.confirmed => (
+          context.wex.primarySoft,
+          context.wex.onPrimarySoft
+        ),
+      StatusKind.done => (context.wex.successBg, context.wex.successText),
+      StatusKind.bad => (context.wex.dangerBg, context.wex.dangerText),
+      StatusKind.neutral => (context.wex.surface2, context.wex.muted),
     };
     return Container(
       constraints: const BoxConstraints(minHeight: 28),

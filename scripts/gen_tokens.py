@@ -49,6 +49,12 @@ out.append("  /// The ONLY gradient in the product.")
 out.append(f"  static const heroFrom = {dart_color(g['heroFrom'])};")
 out.append(f"  static const heroTo = {dart_color(g['heroTo'])};")
 out.append("}")
+out.append("")
+out.append("/// Dark-mode role values (tokens.json -> dark). Resolved through WexPalette, not used directly in widgets.")
+out.append("abstract final class WexDark {")
+for k, v in tok["dark"].items():
+    out.append(f"  static const {k} = {dart_color(v)};")
+out.append("}")
 (root / "lib/core/design/colors.g.dart").write_text("\n".join(out) + "\n")
 
 # Optional CSS output for the web/admin.

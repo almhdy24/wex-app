@@ -8,4 +8,10 @@ abstract final class Elev {
     BoxShadow(
         color: WexColors.shadowSoft, blurRadius: 24, offset: Offset(0, -8)),
   ];
+
+  /// Top-anchored toast: soft shadow below the card.
+  static const toast = [
+    BoxShadow(
+        color: WexColors.shadowSoft, blurRadius: 16, offset: Offset(0, 4)),
+  ];
 }

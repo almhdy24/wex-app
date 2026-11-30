@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import 'icons.dart';
 
@@ -41,7 +42,7 @@ class ProductPhoto extends StatelessWidget {
       aspectRatio: aspectRatio,
       child: Container(
         decoration: BoxDecoration(
-            color: WexColors.sunken,
+            color: context.wex.surface2,
             borderRadius: radius ?? BorderRadius.circular(Radii.control)),
         clipBehavior: Clip.antiAlias,
         padding: EdgeInsets.all(padding),
@@ -54,6 +55,6 @@ class ProductPhoto extends StatelessWidget {
 class _Fallback extends StatelessWidget {
   const _Fallback();
   @override
-  Widget build(BuildContext context) => const Center(
-      child: Icon(LucideIcons.image, size: 32, color: WexColors.disabled));
+  Widget build(BuildContext context) => Center(
+      child: Icon(LucideIcons.image, size: 32, color: context.wex.disabled));
 }

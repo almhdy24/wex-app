@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 import 'icons.dart';
@@ -25,12 +26,12 @@ class QtyStepper extends StatelessWidget {
           child: Container(
             height: 36,
             decoration: BoxDecoration(
-              color: WexColors.surface,
+              color: context.wex.surface,
               borderRadius: BorderRadius.circular(Radii.control),
-              border: Border.all(color: WexColors.line),
+              border: Border.all(color: context.wex.line),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              _btn(LucideIcons.minus, 'إنقاص الكمية',
+              _btn(context, LucideIcons.minus, 'إنقاص الكمية',
                   quantity > 1 ? onDec : null),
               SizedBox(
                 width: 28,
@@ -42,14 +43,16 @@ class QtyStepper extends StatelessWidget {
                       style: WexText.numeric),
                 ),
               ),
-              _btn(LucideIcons.plus, 'زيادة الكمية',
+              _btn(context, LucideIcons.plus, 'زيادة الكمية',
                   quantity < max ? onInc : null),
             ]),
           ),
         ),
       );
 
-  Widget _btn(IconData icon, String label, VoidCallback? onTap) => Semantics(
+  Widget _btn(BuildContext context, IconData icon, String label,
+          VoidCallback? onTap) =>
+      Semantics(
         button: true,
         label: label,
         child: InkResponse(
@@ -60,7 +63,7 @@ class QtyStepper extends StatelessWidget {
             height: 36,
             child: Icon(icon,
                 size: 18,
-                color: onTap == null ? WexColors.disabled : WexColors.ink900),
+                color: onTap == null ? context.wex.disabled : context.wex.text),
           ),
         ),
       );

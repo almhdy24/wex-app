@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 
 /// One shared pulse (sunken <-> paper, 1200ms) for every skeleton block on screen.
@@ -17,7 +18,7 @@ class _SkeletonScopeState extends State<SkeletonScope>
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1200));
   late final Animation<Color?> _color =
-      ColorTween(begin: WexColors.sunken, end: WexColors.paper)
+      ColorTween(begin: context.wex.surface2, end: context.wex.bg)
           .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
   bool _started = false;
 
@@ -65,7 +66,7 @@ class SkeletonBox extends StatelessWidget {
           width: width,
           height: height,
           decoration: BoxDecoration(
-              color: WexColors.sunken,
+              color: context.wex.surface2,
               borderRadius: BorderRadius.circular(radius)));
     }
     return AnimatedBuilder(
@@ -74,7 +75,7 @@ class SkeletonBox extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-            color: anim.value ?? WexColors.sunken,
+            color: anim.value ?? context.wex.surface2,
             borderRadius: BorderRadius.circular(radius)),
       ),
     );

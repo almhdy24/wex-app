@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 import '../core/format/money.dart';
@@ -57,7 +58,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (p.isDeal)
-            MoneyText(p.compareAtSdg!, style: WexText.label, strike: true),
+            MoneyText(p.compareAtSdg!, style: context.wex.label, strike: true),
           MoneyText(p.priceSdg),
         ]);
 
@@ -66,7 +67,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       label: 'أضف إلى السلة',
       child: Material(
         key: _btnKey,
-        color: WexColors.navy600,
+        color: context.wex.primary,
         borderRadius: BorderRadius.circular(Radii.control),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.control),
@@ -79,7 +80,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
               child: Icon(_justAdded ? LucideIcons.check : LucideIcons.plus,
                   key: ValueKey(_justAdded),
                   size: 20,
-                  color: WexColors.surface),
+                  color: context.wex.onPrimary),
             ),
           ),
         ),
@@ -127,10 +128,10 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       button: true,
       label: '${t.full}، ${formatMoney(p.priceSdg)}',
       child: Material(
-        color: WexColors.surface,
+        color: context.wex.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card),
-          side: const BorderSide(color: WexColors.line),
+          side: BorderSide(color: context.wex.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -163,7 +164,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                           if (t.brand.isNotEmpty)
                             Text(t.brand,
                                 textDirection: TextDirection.ltr,
-                                style: WexText.label),
+                                style: context.wex.label),
                           Text(t.model,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

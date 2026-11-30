@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/typography.dart';
 import '../core/format/money.dart';
 
@@ -25,12 +26,12 @@ class MoneyText extends StatelessWidget {
     final amount = style.copyWith(
       color: color ?? style.color,
       decoration: strike ? TextDecoration.lineThrough : null,
-      decorationColor: WexColors.muted,
+      decorationColor: context.wex.muted,
     );
     final unit = amount.copyWith(
       fontSize: (style.fontSize ?? 16) * 0.75,
       fontWeight: FontWeight.w500,
-      color: color ?? WexColors.muted,
+      color: color ?? context.wex.muted,
       fontFeatures: const [],
     );
     return Text.rich(

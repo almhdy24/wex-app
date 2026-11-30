@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/typography.dart';
 import '../core/format/plural.dart';
 import '../core/widgets/fly_to_cart.dart';
@@ -56,7 +57,7 @@ class _CartActionState extends ConsumerState<CartAction>
           radius: 24,
           child: Stack(alignment: Alignment.center, children: [
             Icon(LucideIcons.shoppingBag,
-                key: _iconKey, size: 24, color: WexColors.ink900),
+                key: _iconKey, size: 24, color: context.wex.text),
             if (count > 0)
               PositionedDirectional(
                 top: 4,
@@ -76,12 +77,13 @@ class _CartActionState extends ConsumerState<CartAction>
                         const BoxConstraints(minWidth: 18, minHeight: 18),
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                        color: WexColors.navy600,
-                        borderRadius: BorderRadius.all(Radius.circular(9))),
+                    decoration: BoxDecoration(
+                        color: context.wex.primary,
+                        borderRadius:
+                            const BorderRadius.all(Radius.circular(9))),
                     child: Text('$count',
                         style: WexText.label.copyWith(
-                            color: WexColors.surface,
+                            color: context.wex.onPrimary,
                             fontSize: 11,
                             height: 1.2,
                             fontWeight: FontWeight.w700)),

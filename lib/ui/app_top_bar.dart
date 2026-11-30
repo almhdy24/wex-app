@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/typography.dart';
 import 'icons.dart';
 
@@ -19,7 +20,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Material(
-      color: WexColors.paper,
+      color: context.wex.bg,
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -34,7 +35,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                   icon: Icon(
                       rtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
                       size: 24,
-                      color: WexColors.ink900),
+                      color: context.wex.text),
                   onPressed: () =>
                       context.canPop() ? context.pop() : context.go('/'),
                 ),

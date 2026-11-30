@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+import '../core/design/palette.dart';
 import 'motion_widgets.dart';
 
 /// Brand reveal over the first frames: paper background (same as the native splash), the W drawn
@@ -24,7 +24,7 @@ class _SplashOverlayState extends State<SplashOverlay> {
               opacity: _done ? 0 : 1,
               duration: const Duration(milliseconds: 200),
               child: ColoredBox(
-                color: WexColors.paper,
+                color: context.wex.bg,
                 child: Center(
                   child: DrawnBrandSymbol(
                     size: 96,

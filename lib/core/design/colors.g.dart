@@ -73,3 +73,29 @@ abstract final class WexColors {
   static const heroFrom = Color(0xFF0A1A33);
   static const heroTo = Color(0xFF15335F);
 }
+
+/// Dark-mode role values (tokens.json -> dark). Resolved through WexPalette, not used directly in widgets.
+abstract final class WexDark {
+  static const bg = Color(0xFF070F1E);
+  static const surface = Color(0xFF0D1A30);
+  static const surface2 = Color(0xFF13243F);
+  static const line = Color(0xFF2A3F62);
+  static const text = Color(0xFFE8EEF8);
+  static const muted = Color(0xFF9AA8C0);
+  static const disabled = Color(0xFF6B7B96);
+  static const primary = Color(0xFF7EA0E6);
+  static const onPrimary = Color(0xFF070F1E);
+  static const primaryPressed = Color(0xFFA3BCF0);
+  static const primarySoft = Color(0xFF162C52);
+  static const onPrimarySoft = Color(0xFFC9D6EE);
+  static const accent = Color(0xFFF0A530);
+  static const onAccent = Color(0xFF070F1E);
+  static const accentSoft = Color(0xFF2B2008);
+  static const accentInk = Color(0xFFF0A530);
+  static const danger = Color(0xFFFF8B8B);
+  static const dangerBg = Color(0xFF3A1519);
+  static const dangerText = Color(0xFFFFA3A3);
+  static const success = Color(0xFF5CCB8A);
+  static const successBg = Color(0xFF10291D);
+  static const successText = Color(0xFF6FD79B);
+}

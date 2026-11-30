@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/typography.dart';
 
 /// Section title with an optional "عرض الكل" link.
@@ -18,7 +19,7 @@ class SectionHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
               child: Text('عرض الكل',
                   style: WexText.body.copyWith(
-                      color: WexColors.navy600, fontWeight: FontWeight.w500)),
+                      color: context.wex.primary, fontWeight: FontWeight.w500)),
             ),
           ),
       ]);
@@ -33,7 +34,7 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(label, style: WexText.bodyS)),
+          Expanded(child: Text(label, style: context.wex.bodyS)),
           const SizedBox(width: 12),
           Flexible(child: value),
         ]),

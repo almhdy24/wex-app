@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../app/providers.dart';
-import '../core/design/colors.g.dart';
+import '../core/design/palette.dart';
 import '../core/design/typography.dart';
 import 'elevation.dart';
 import 'icons.dart';
@@ -35,7 +37,7 @@ class AppBottomNav extends ConsumerWidget {
     final reduce = MediaQuery.of(context).disableAnimations;
     return DecoratedBox(
       decoration:
-          const BoxDecoration(color: WexColors.surface, boxShadow: Elev.float),
+          BoxDecoration(color: context.wex.surface, boxShadow: Elev.float),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -52,11 +54,11 @@ class AppBottomNav extends ConsumerWidget {
                 start: cell * index + (cell - 32) / 2,
                 width: 32,
                 height: 3,
-                child: const DecoratedBox(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: WexColors.navy600,
+                    color: context.wex.primary,
                     borderRadius:
-                        BorderRadius.vertical(bottom: Radius.circular(3)),
+                        const BorderRadius.vertical(bottom: Radius.circular(3)),
                   ),
                 ),
               ),
@@ -95,7 +97,7 @@ class _NavCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? WexColors.ink900 : WexColors.muted;
+    final color = active ? context.wex.text : context.wex.muted;
     final reduce = MediaQuery.of(context).disableAnimations;
     final icon = Stack(clipBehavior: Clip.none, children: [
       Icon(item.icon, size: 24, color: color),
@@ -106,8 +108,8 @@ class _NavCell extends StatelessWidget {
           child: Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
-                color: WexColors.navy600, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: context.wex.primary, shape: BoxShape.circle),
           ),
         ),
     ]);

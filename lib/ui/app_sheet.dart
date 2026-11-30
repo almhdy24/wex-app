@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/design/colors.g.dart';
+
+import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 import 'elevation.dart';
@@ -13,18 +14,18 @@ Future<T?> showAppSheet<T>(BuildContext context,
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: WexColors.surface,
-      barrierColor: WexColors.ink900.withValues(alpha: 0.4),
+      backgroundColor: context.wex.surface,
+      barrierColor: context.wex.text.withValues(alpha: 0.4),
       constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * maxHeightFactor),
       shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(Radii.sheetTop))),
       builder: (ctx) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: WexColors.surface,
+        decoration: BoxDecoration(
+          color: context.wex.surface,
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(Radii.sheetTop)),
+              const BorderRadius.vertical(top: Radius.circular(Radii.sheetTop)),
           boxShadow: Elev.float,
         ),
         child: SafeArea(
@@ -35,7 +36,7 @@ Future<T?> showAppSheet<T>(BuildContext context,
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: WexColors.line,
+                    color: context.wex.line,
                     borderRadius: BorderRadius.circular(2))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),

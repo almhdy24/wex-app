@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../app/providers.dart';
-import '../core/design/colors.g.dart';
+import '../core/design/palette.dart';
 import 'icons.dart';
 
 /// Bell with an 8px unread dot (44px target). The bell wiggles once (400ms) when the unread count grows.
@@ -48,8 +50,7 @@ class _NotifActionState extends ConsumerState<NotifAction>
                   angle:
                       0.35 * math.sin(_c.value * math.pi * 4) * (1 - _c.value),
                   child: child),
-              child: const Icon(LucideIcons.bell,
-                  size: 24, color: WexColors.ink900),
+              child: Icon(LucideIcons.bell, size: 24, color: context.wex.text),
             ),
             if (unread > 0)
               PositionedDirectional(
@@ -58,8 +59,8 @@ class _NotifActionState extends ConsumerState<NotifAction>
                 child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                      color: WexColors.navy600, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                      color: context.wex.primary, shape: BoxShape.circle),
                 ),
               ),
           ]),
