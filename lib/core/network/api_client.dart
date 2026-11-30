@@ -1,34 +1,47 @@
 import 'package:dio/dio.dart';
 import '../../app/env.dart';
-import '../strings.dart';
+import '../errors/failure.dart';
 import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
 
-/// Thin wrapper over Dio that unwraps the Wex API envelope and tracks server time.
-/// Auth (bearer + refresh) is attached via [attachAuth] interceptor from core/auth.
+/// Called when a request got 401 on an authenticated call: refresh the session.
+/// Returns true when a new access token is in place and the call may be repeated.
+typedef SessionRefresher = Future<bool> Function();
+
+/// Thin wrapper over Dio that unwraps the Wex API envelope, maps every failure to a typed
+/// [Failure] (thrown inside [ApiException]) and tracks server time.
+///
+/// Native client contract: never sends an Origin header (Dio does not add one) and always
+/// sends `X-Client: native`, so /auth/* returns the refresh token in the JSON body.
 class ApiClient {
   final Dio dio;
   final ServerTime serverTime;
 
+  /// Set by the auth layer.
+  SessionRefresher? refreshSession;
+
+  /// Set by the reachability layer: true after any HTTP response, false on transport failure.
+  void Function(bool online)? onReachability;
+
   ApiClient._(this.dio, this.serverTime);
 
-  factory ApiClient({ServerTime? serverTime}) {
+  factory ApiClient({ServerTime? serverTime, Dio? dio}) {
     final st = serverTime ?? ServerTime();
-    final dio = Dio(BaseOptions(
-      baseUrl: Env.apiBase,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: {
-        'Accept': 'application/json',
-        'Accept-Language': 'ar',
-        // Native client: makes /auth/* return refresh_token in the JSON body.
-        'X-Client': 'native',
-      },
-      // We handle non-2xx ourselves so the envelope error surfaces.
-      validateStatus: (_) => true,
-    ));
-    dio.interceptors.add(InterceptorsWrapper(
+    final d = dio ??
+        Dio(BaseOptions(
+          baseUrl: Env.apiBase,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 30),
+          headers: {
+            'Accept': 'application/json',
+            'Accept-Language': 'ar',
+            'X-Client': 'native',
+          },
+          // We handle non-2xx ourselves so the error contract surfaces.
+          validateStatus: (_) => true,
+        ));
+    d.interceptors.add(InterceptorsWrapper(
       onResponse: (resp, handler) {
         final dateHeader = resp.headers.value('date');
         if (dateHeader != null) {
@@ -38,39 +51,67 @@ class ApiClient {
         handler.next(resp);
       },
     ));
-    return ApiClient._(dio, st);
+    return ApiClient._(d, st);
   }
 
   Future<ApiEnvelope> request(
     String method,
     String path, {
-    Map<String, dynamic>? query,
+    Map<String, Object?>? query,
     Object? body,
     Options? options,
   }) async {
-    final resp = await dio.request(
-      path,
-      queryParameters: query,
-      data: body,
-      options: (options ?? Options()).copyWith(method: method),
-    );
-    final raw = resp.data;
-    if (raw is! Map) {
-      throw ApiException(Ar.serverUnexpected, statusCode: resp.statusCode);
+    final isAuthCall = path.startsWith('/auth/');
+    var retried = false;
+    while (true) {
+      final Response<Object?> resp;
+      try {
+        resp = await dio.request<Object?>(
+          path,
+          queryParameters: query,
+          data: body,
+          options: (options ?? Options()).copyWith(method: method),
+        );
+      } on DioException catch (e) {
+        final f = failureFromDio(e);
+        if (f is NetworkFailure || f is TimeoutFailure) {
+          onReachability?.call(false);
+        }
+        throw ApiException(f);
+      }
+      onReachability?.call(true);
+      final status = resp.statusCode ?? 0;
+      final raw = resp.data;
+      if (status == 401 &&
+          !isAuthCall &&
+          !retried &&
+          dio.options.headers.containsKey('Authorization')) {
+        retried = true;
+        final ok = await (refreshSession?.call() ?? Future.value(false));
+        if (ok) continue;
+      }
+      final isJson = raw is Map;
+      if (status < 200 || status >= 300 || !isJson) {
+        throw ApiException(failureFromResponse(
+          status,
+          raw,
+          headerRequestId: resp.headers.value('x-request-id'),
+          retryAfterHeader: resp.headers.value('retry-after'),
+        ));
+      }
+      final env = ApiEnvelope.fromJson(Map<String, dynamic>.from(raw));
+      if (!env.success) {
+        throw ApiException(failureFromResponse(
+          status,
+          raw,
+          headerRequestId: resp.headers.value('x-request-id'),
+        ));
+      }
+      return env;
     }
-    final env = ApiEnvelope.fromJson(Map<String, dynamic>.from(raw));
-    if (!env.success) {
-      throw ApiException(
-        env.message.isEmpty ? Ar.unexpectedError : env.message,
-        errors:
-            env.errors?.map((k, v) => MapEntry(k, v.toString())) ?? const {},
-        statusCode: resp.statusCode,
-      );
-    }
-    return env;
   }
 
-  Future<ApiEnvelope> get(String path, {Map<String, dynamic>? query}) =>
+  Future<ApiEnvelope> get(String path, {Map<String, Object?>? query}) =>
       request('GET', path, query: query);
   Future<ApiEnvelope> post(String path, {Object? body, Options? options}) =>
       request('POST', path, body: body, options: options);

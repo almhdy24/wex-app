@@ -1,3 +1,4 @@
+import '../../app/env.dart';
 import '../../core/network/api_client.dart';
 
 /// Push preferences (7 booleans; customer sees the first four).
@@ -22,7 +23,7 @@ class PushRepository {
 
   /// Register this device's FCM token (POST /push/subscriptions, provider fcm).
   Future<void> registerFcmToken(String token,
-      {String? deviceLabel, String appVersion = '1.2.0'}) async {
+      {String? deviceLabel, String appVersion = Env.appVersion}) async {
     await api.post('/push/subscriptions', body: {
       'provider': 'fcm',
       'platform': 'android',

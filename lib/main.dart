@@ -3,20 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/auth/auth_controller.dart';
+import 'core/errors/crash_reporter.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
+  // The zone, FlutterError.onError and PlatformDispatcher.onError all end in the same reporter.
+  const reporter = NoopCrashReporter();
+  guardedMain(reporter, () {
+    WidgetsFlutterBinding.ensureInitialized();
+    installGlobalErrorHandlers(reporter);
+    final container = ProviderContainer();
 
-  // Initialize push (Firebase, token, channels, foreground, deep-links).
-  container.read(pushServiceProvider).init();
+    // Initialize push (Firebase, token, channels, foreground, deep-links).
+    container.read(pushServiceProvider).init();
 
-  // Re-register the device token whenever the user becomes authenticated.
-  container.listen<AuthState>(authControllerProvider, (prev, next) {
-    if (next.isAuthenticated && (prev?.isAuthenticated != true)) {
-      container.read(pushServiceProvider).registerCurrent();
-    }
+    // Re-register the device token whenever the user becomes authenticated.
+    container.listen<AuthState>(authControllerProvider, (prev, next) {
+      if (next.isAuthenticated && (prev?.isAuthenticated != true)) {
+        container.read(pushServiceProvider).registerCurrent();
+      }
+    });
+
+    // Back online while a stored session could not be restored (launched offline): retry.
+    container.listen<bool>(reachabilityProvider, (prev, online) {
+      if (online && prev == false) {
+        container.read(authControllerProvider.notifier).restoreIfNeeded();
+      }
+    });
+
+    runApp(UncontrolledProviderScope(container: container, child: WexApp()));
   });
-
-  runApp(UncontrolledProviderScope(container: container, child: WexApp()));
 }

@@ -1,20 +1,29 @@
-import '../data/models/cart_quote.dart';
-import '../data/repositories/cart_repository.dart';
-import '../features/notifications/notifications_controller.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/auth/auth_controller.dart';
+import '../core/design/theme_mode_controller.dart';
+import '../core/errors/crash_reporter.dart';
+import '../core/network/app_config.dart';
+import '../core/network/reachability.dart';
+import '../data/models/cart_quote.dart';
 import '../data/models/product.dart';
-import '../data/models/shop.dart';
 import '../data/models/promotion.dart';
-import '../data/repositories/promotion_repository.dart';
+import '../data/models/shop.dart';
+import '../data/repositories/cart_repository.dart';
 import '../data/repositories/catalog_repository.dart';
 import '../data/repositories/content_repository.dart';
-import '../data/repositories/product_repository.dart';
-import '../data/repositories/order_repository.dart';
 import '../data/repositories/me_repository.dart';
 import '../data/repositories/notification_repository.dart';
+import '../data/repositories/order_repository.dart';
+import '../data/repositories/product_repository.dart';
+import '../data/repositories/promotion_repository.dart';
 import '../data/repositories/push_repository.dart';
+import '../features/app_gate/app_config_controller.dart';
+import '../features/notifications/notifications_controller.dart';
 import '../features/push/push_service.dart';
+import 'env.dart';
 import 'router.dart';
 
 final productRepositoryProvider =
@@ -28,9 +37,52 @@ final orderRepositoryProvider =
 final zonesProvider =
     FutureProvider((ref) => ref.read(catalogRepositoryProvider).zones());
 
-/// Shop profile (lock hours, discount %, orders_enabled, address...). Cached for the session.
+/// Crash reporting sink. No-op by default (no Crashlytics/Sentry is installed).
+final crashReporterProvider =
+    Provider<CrashReporter>((ref) => const NoopCrashReporter());
+
+/// Online/offline, fed by every API call plus a light probe while offline.
+final reachabilityProvider =
+    StateNotifierProvider<ReachabilityNotifier, bool>((ref) {
+  final probe = Dio(BaseOptions(
+    baseUrl: Env.apiBase,
+    connectTimeout: const Duration(seconds: 5),
+    receiveTimeout: const Duration(seconds: 5),
+    validateStatus: (_) => true,
+  ));
+  final n = ReachabilityNotifier(() async {
+    try {
+      await probe.get<Object?>('/ping');
+      return true;
+    } on DioException {
+      return false;
+    }
+  });
+  ref.read(serverTimeApiProvider).onReachability = n.report;
+  return n;
+});
+
+final appConfigRepositoryProvider = Provider((ref) => AppConfigRepository());
+
+/// /app-config: version gate, maintenance, flags, WhatsApp number, price-lock hours, hours.
+final appConfigProvider =
+    StateNotifierProvider<AppConfigController, AppConfigState>(
+        (ref) => AppConfigController(ref.read(appConfigRepositoryProvider)));
+
+final themeModeProvider = StateNotifierProvider<ThemeModeController, ThemeMode>(
+    (ref) => ThemeModeController());
+
+/// Shop profile (lock hours, discount %, orders_enabled, address...). The values owned by
+/// /app-config (WhatsApp number, price-lock hours, opening hours) override the shop's.
 final shopProvider = FutureProvider<Shop>((ref) async {
-  return ref.read(catalogRepositoryProvider).shop();
+  final cfg = ref.watch(appConfigProvider.select((s) => s.config));
+  final shop = await ref.read(catalogRepositoryProvider).shop();
+  if (!cfg.loaded) return shop;
+  return shop.withConfig(
+    whatsapp: cfg.whatsappNumber,
+    lockHours: cfg.priceLockHours,
+    storeHours: cfg.storeHours,
+  );
 });
 
 final brandsProvider =
@@ -38,8 +90,11 @@ final brandsProvider =
 final categoriesProvider =
     FutureProvider((ref) => ref.read(catalogRepositoryProvider).categories());
 
-final ordersListProvider = FutureProvider.autoDispose(
-    (ref) => ref.read(orderRepositoryProvider).list());
+final ordersListProvider = FutureProvider.autoDispose((ref) {
+  // Re-fetch when the signed-in user changes (e.g. after the re-login sheet).
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return ref.read(orderRepositoryProvider).list();
+});
 final orderDetailProvider = FutureProvider.autoDispose.family(
     (ref, String number) => ref.read(orderRepositoryProvider).detail(number));
 
@@ -54,8 +109,11 @@ final notificationsControllerProvider =
             () => ref.invalidate(unreadCountProvider)));
 final centerPrefsProvider = FutureProvider.autoDispose(
     (ref) => ref.read(notificationRepositoryProvider).centerPrefs());
-final unreadCountProvider = FutureProvider.autoDispose(
-    (ref) => ref.read(notificationRepositoryProvider).unreadCount());
+final unreadCountProvider = FutureProvider.autoDispose((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.id));
+  if (uid == null) return Future.value(0); // guests have no notifications
+  return ref.read(notificationRepositoryProvider).unreadCount();
+});
 final cartRepositoryProvider =
     Provider((ref) => CartRepository(ref.read(serverTimeApiProvider)));
 

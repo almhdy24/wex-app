@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../core/widgets/wex_scaffold_shell.dart';
-import '../features/home/home_screen.dart';
-import '../features/catalog/catalog_screen.dart';
-import '../features/product/product_detail_screen.dart';
-import '../features/cart/cart_screen.dart';
-import '../features/checkout/checkout_screen.dart';
-import '../features/orders/order_detail_screen.dart';
-import '../features/notifications/notifications_screen.dart';
-import '../features/content/faq_screen.dart';
-import '../features/content/content_page_screen.dart';
-import '../features/account/push_preferences_screen.dart';
-import '../features/orders/orders_screen.dart';
 import '../features/account/account_screen.dart';
+import '../features/account/push_preferences_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/verify_screen.dart';
+import '../features/cart/cart_screen.dart';
+import '../features/catalog/catalog_screen.dart';
+import '../features/checkout/checkout_screen.dart';
+import '../features/content/content_page_screen.dart';
+import '../features/content/faq_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/orders/order_detail_screen.dart';
+import '../features/orders/orders_screen.dart';
+import '../features/product/product_detail_screen.dart';
 
-final _rootKey = GlobalKey<NavigatorState>();
+/// Root navigator: toasts, sheets and dialogs shown from outside a screen use it.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shared-axis style push: short fade + slight slide from the inline end (RTL-aware).
 /// Respects the OS "remove animations" setting.
@@ -45,7 +47,7 @@ CustomTransitionPage<void> _push(GoRouterState state, Widget child) =>
 final appRouter = _build();
 
 GoRouter _build() => GoRouter(
-      navigatorKey: _rootKey,
+      navigatorKey: rootNavigatorKey,
       initialLocation: '/',
       routes: [
         StatefulShellRoute.indexedStack(
@@ -75,21 +77,21 @@ GoRouter _build() => GoRouter(
         ),
         GoRoute(
           path: '/products/:slug',
-          parentNavigatorKey: _rootKey,
+          parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) =>
               _push(s, ProductDetailScreen(slug: s.pathParameters['slug']!)),
         ),
         GoRoute(
             path: '/cart',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const CartScreen())),
         GoRoute(
             path: '/checkout',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const CheckoutScreen())),
         GoRoute(
           path: '/orders/:number',
-          parentNavigatorKey: _rootKey,
+          parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => _push(
               s,
               OrderDetailScreen(
@@ -100,29 +102,29 @@ GoRouter _build() => GoRouter(
         ),
         GoRoute(
             path: '/notifications',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const NotificationsScreen())),
         GoRoute(
             path: '/push-preferences',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const PushPreferencesScreen())),
         GoRoute(
             path: '/faq',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const FaqScreen())),
         GoRoute(
           path: '/pages/:slug',
-          parentNavigatorKey: _rootKey,
+          parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) =>
               _push(s, ContentPageScreen(slug: s.pathParameters['slug']!)),
         ),
         GoRoute(
             path: '/login',
-            parentNavigatorKey: _rootKey,
+            parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const LoginScreen())),
         GoRoute(
           path: '/verify',
-          parentNavigatorKey: _rootKey,
+          parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => _push(
               s, VerifyScreen(email: s.uri.queryParameters['email'] ?? '')),
         ),

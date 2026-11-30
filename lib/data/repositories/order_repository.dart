@@ -15,6 +15,7 @@ class OrderRepository {
     int? shippingZoneId,
     String? deliveryAddress,
     String? customerNotes,
+    String? idempotencyNonce,
   }) async {
     final body = {
       'order_type': orderType,
@@ -32,8 +33,9 @@ class OrderRepository {
     };
     final env = await api.post('/orders',
         body: body,
-        options:
-            Options(headers: {'Idempotency-Key': idempotencyKeyFor(body)}));
+        options: Options(headers: {
+          'Idempotency-Key': idempotencyKeyFor(body, nonce: idempotencyNonce)
+        }));
     return Map<String, dynamic>.from(env.data as Map);
   }
 

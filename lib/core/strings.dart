@@ -31,7 +31,6 @@ abstract final class Ar {
 
   // Trust row (facts only)
   static const trustImported = 'أجهزة مستوردة';
-  static const trustLock = 'تثبيت السعر 4 ساعات';
   static const trustPickup = 'استلام من المحل';
   static const trustDelivery = 'استلام أو توصيل';
 
@@ -83,7 +82,6 @@ abstract final class Ar {
   static const phoneHint = '09XXXXXXXX';
   static const notesOptional = 'ملاحظات (اختياري)';
   static const confirmOrder = 'تأكيد الطلب';
-  static const lockNotice = 'بعد التأكيد نثبّت لك السعر 4 ساعات لإتمام التحويل';
   static const ordersClosed = 'استقبال الطلبات متوقف مؤقتًا.';
 
   // Order / success
@@ -133,6 +131,8 @@ abstract final class Ar {
   // Common
   static const retry = 'إعادة المحاولة';
   static const loadError = 'تعذّر التحميل. حاول مرة أخرى.';
+  static const loadErrorFull =
+      'تعذّر التحميل. تحقّق من الاتصال وحاول مرة أخرى.';
   static const noResults = 'لا توجد نتائج مطابقة';
   static const cancel = 'إلغاء';
 
@@ -282,4 +282,61 @@ abstract final class Ar {
   static const confirmDeliveryBank = 'تأكيد الطلب والتوصيل · تحويل بنكي';
   static const close = 'إغلاق';
   static const workingHoursLabel = 'ساعات العمل';
+
+  // Failures (typed error copy; the server message wins when it sends one)
+  static const failNetwork =
+      'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.';
+  static const failTimeout =
+      'استغرق الطلب وقتًا أطول من المعتاد. حاول مرة أخرى.';
+  static const failUnauthorized = 'انتهت الجلسة. سجّل الدخول للمتابعة.';
+  static const failInactive = 'هذا الحساب غير مفعّل. تواصل مع المحل.';
+  static const failForbidden = 'لا تملك صلاحية لهذا الإجراء.';
+  static const failNotFound = 'لم نجد ما طلبته.';
+  static const failConflict = 'تغيّرت الحالة. حدّث الصفحة وحاول مرة أخرى.';
+  static const failIdempotency =
+      'تم إرسال هذا الطلب من قبل. راجع طلباتك قبل المحاولة مجددًا.';
+  static const failRate = 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+  static const failMail = 'تعذّر إرسال رمز التحقق الآن. حاول بعد قليل.';
+  static const failServer = 'تعذّر إكمال الطلب بسبب خلل مؤقت. حاول بعد قليل.';
+  static const failValidation = 'راجع الحقول المحددة وحاول مرة أخرى.';
+  static const referenceLabel = 'رقم المرجع';
+  static const copyReference = 'نسخ المرجع';
+  static String failRateIn(int seconds) =>
+      'محاولات كثيرة. حاول بعد ${_secondsAr(seconds)}.';
+
+  // Toast / offline
+  static const toastClose = 'إغلاق التنبيه';
+  static const offlineBanner = 'لا يوجد اتصال بالإنترنت';
+  static const offlineRetry = 'إعادة المحاولة';
+  static const referenceCopied = 'تم نسخ رقم المرجع';
+  static const notificationsSaveFailed = 'تعذّر حفظ الإعداد. حاول مجددًا.';
+
+  // Auth flow
+  static const otpInvalid =
+      'الرمز غير صحيح أو منتهي الصلاحية. تحقق منه أو اطلب رمزًا جديدًا.';
+  static const otpTooMany = 'تجاوزت عدد المحاولات المسموحة. اطلب رمزًا جديدًا.';
+  static const otpResent = 'أرسلنا رمزًا جديدًا';
+  static const nameNeeded = 'أدخل اسمك لإكمال إنشاء الحساب';
+  static const sessionExpiredTitle = 'انتهت جلستك';
+  static const sessionExpiredBody = 'سجّل الدخول مرة أخرى وتكمل من حيث توقفت.';
+  static const loginAgain = 'تسجيل الدخول';
+  static const notNow = 'لاحقًا';
+  static const loginNeededNotifications = 'سجّل الدخول لعرض إشعاراتك';
+  static const loginNeededCheckout = 'سجّل الدخول لإتمام الطلب';
+
+  // App gate
+  static const updateRequiredTitle = 'يلزم تحديث التطبيق';
+  static const updateRequiredBody =
+      'هذا الإصدار لم يعد مدعومًا. حدّث التطبيق للمتابعة.';
+  static const updateNow = 'تحديث الآن';
+  static const updateAvailable = 'يتوفر إصدار أحدث من التطبيق';
+  static const updateAction = 'تحديث';
+  static const maintenanceTitle = 'المتجر في صيانة';
+  static const maintenanceRetry = 'إعادة المحاولة';
+
+  // Theme setting
+  static const appearance = 'المظهر';
+  static const themeSystem = 'حسب النظام';
+  static const themeLight = 'فاتح';
+  static const themeDark = 'داكن';
 }

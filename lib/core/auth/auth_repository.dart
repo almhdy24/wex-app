@@ -1,6 +1,6 @@
-import '../network/api_client.dart';
 import '../../data/models/auth_tokens.dart';
 import '../../data/models/user.dart';
+import '../network/api_client.dart';
 
 /// Passwordless auth against /auth/*. Sends X-Client: native (set on ApiClient)
 /// so the refresh token comes back in the JSON body.
