@@ -195,8 +195,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       bottomBar: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Text(Ar.total, style: context.wex.bodyS),
-          const Spacer(),
-          MoneyText.large(t.total),
+          const SizedBox(width: 12),
+          MoneyText.large(t.total, flex: true),
         ]),
         const SizedBox(height: 12),
         PrimaryButton(
@@ -422,7 +422,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: context.wex.bodyS)),
+                            const SizedBox(width: 8),
                             MoneyText(i.lineTotal,
+                                flex: true,
                                 style: WexText.bodyS.copyWith(
                                     color: context.wex.text,
                                     fontWeight: FontWeight.w600)),
@@ -545,8 +547,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Widget _line(String l, Widget v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-            children: [Expanded(child: Text(l, style: context.wex.bodyS)), v]),
+        child: MoneyRow(label: l, labelStyle: context.wex.bodyS, value: v),
       );
 }
 

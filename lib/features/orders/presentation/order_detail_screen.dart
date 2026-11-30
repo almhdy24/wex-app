@@ -332,7 +332,7 @@ class _LockCardState extends ConsumerState<_LockCard> {
           const SizedBox(height: 4),
           Row(children: [
             Text('المبلغ المطلوب ', style: context.wex.bodyS),
-            MoneyText(widget.order.totalSdg),
+            MoneyText(widget.order.totalSdg, flex: true),
           ]),
         ]),
       );
@@ -435,8 +435,7 @@ class _Summary extends StatelessWidget {
   const _Summary({required this.order});
   Widget _row(String l, Widget v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child:
-            Row(children: [Expanded(child: Text(l, style: WexText.body)), v]),
+        child: MoneyRow(label: l, value: v),
       );
   @override
   Widget build(BuildContext context) => _Card(
@@ -464,8 +463,9 @@ class _Summary extends StatelessWidget {
                     style: WexText.body.copyWith(fontWeight: FontWeight.w600))),
           const Divider(height: 24),
           Row(children: [
-            const Expanded(child: Text('الإجمالي', style: WexText.titleM)),
-            MoneyText.large(order.totalSdg),
+            const Text('الإجمالي', style: WexText.titleM),
+            const SizedBox(width: 12),
+            MoneyText.large(order.totalSdg, flex: true),
           ]),
         ]),
       );

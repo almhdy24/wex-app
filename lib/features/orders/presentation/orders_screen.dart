@@ -283,8 +283,8 @@ class _OrderCard extends ConsumerWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                MoneyText(order.totalSdg),
-                const Spacer(),
+                MoneyText(order.totalSdg, flex: true),
+                const SizedBox(width: 12),
                 if (order.createdAt != null) DateText(order.createdAt!),
               ]),
               if (order.status == OrderStatus.pendingPayment) ...[

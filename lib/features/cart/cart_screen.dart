@@ -117,8 +117,11 @@ class CartScreen extends ConsumerWidget {
               const Divider(height: 24),
               Row(children: [
                 const Text('الإجمالي', style: WexText.titleM),
-                const Spacer(),
-                _CountUpMoney(total, large: true),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: _CountUpMoney(total, large: true))),
               ]),
             ]),
           ),
@@ -144,11 +147,7 @@ class _SumRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(children: [
-          Expanded(child: Text(label, style: WexText.body)),
-          const SizedBox(width: 12),
-          value,
-        ]),
+        child: MoneyRow(label: label, value: value),
       );
 }
 
@@ -209,6 +208,7 @@ class _Line extends StatelessWidget {
                     Row(children: [
                       Text('سعر الوحدة ', style: context.wex.bodyS),
                       MoneyText(item.priceSdg,
+                          flex: true,
                           style: WexText.bodyS.copyWith(fontFeatures: const [
                             FontFeature.tabularFigures()
                           ])),
@@ -233,8 +233,8 @@ class _Line extends StatelessWidget {
                 max: item.maxQty,
                 onInc: onInc,
                 onDec: onDec),
-            const Spacer(),
-            MoneyText(item.lineTotal),
+            const SizedBox(width: 12),
+            MoneyText(item.lineTotal, flex: true),
           ]),
         ]),
       ),
