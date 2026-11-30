@@ -190,6 +190,8 @@ class OrderDetail {
   final int discountSdg;
   final int deliveryFeeSdg;
   final int totalSdg;
+  final String? couponCode;
+  final int couponDiscountSdg;
   final DateTime? lockExpiresAt;
   final int secondsRemaining;
   final List<PaymentAccount> paymentAccounts;
@@ -206,6 +208,8 @@ class OrderDetail {
     required this.discountSdg,
     required this.deliveryFeeSdg,
     required this.totalSdg,
+    this.couponCode,
+    this.couponDiscountSdg = 0,
     this.lockExpiresAt,
     required this.secondsRemaining,
     this.paymentAccounts = const [],
@@ -231,6 +235,10 @@ class OrderDetail {
                 .round(),
         totalSdg:
             ((j['total_sdg'] ?? j['total_amount_sdg'] ?? 0) as num).round(),
+        couponCode: (j['coupon_code'] ?? '').toString().isEmpty
+            ? null
+            : j['coupon_code'].toString(),
+        couponDiscountSdg: ((j['coupon_discount_sdg'] ?? 0) as num).round(),
         lockExpiresAt: DateTime.tryParse(
             (j['lock_expires_at'] ?? j['expires_at'] ?? '').toString()),
         secondsRemaining: ((j['seconds_remaining'] ?? 0) as num).round(),

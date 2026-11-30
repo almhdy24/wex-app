@@ -18,7 +18,7 @@ import 'package:wex_app/features/catalog/domain/facets.dart';
 import 'package:wex_app/features/catalog/domain/product_listing_repository.dart';
 import 'package:wex_app/features/catalog/presentation/catalog_controller.dart';
 import 'package:wex_app/features/catalog/presentation/catalog_screen.dart';
-import 'package:wex_app/features/checkout/checkout_screen.dart';
+import 'package:wex_app/features/checkout/presentation/checkout_screen.dart';
 import 'package:wex_app/ui/buttons.dart';
 
 import 'support/harness.dart';
@@ -170,7 +170,7 @@ void main() {
       await pumpScreen(t, const CheckoutScreen(),
           overrides: _common(), prefs: _cartPrefs);
       await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.text('توصيل'));
+      await t.tap(find.text(Ar.delivery));
       await t.pump(const Duration(milliseconds: 300));
       expect(t.takeException(), isNull);
       // Submit empty: inline errors under the fields, no overflow.

@@ -7,26 +7,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../app/providers.dart';
-import '../../core/auth/auth_controller.dart';
-import '../../core/design/palette.dart';
-import '../../core/design/spacing.dart';
-import '../../core/design/typography.dart';
-import '../../core/format/dates.dart';
-import '../../core/network/api_exception.dart';
-import '../../data/models/order.dart';
-import '../../ui/app_scaffold.dart';
-import '../../ui/app_toast.dart';
-import '../../ui/app_top_bar.dart';
-import '../../ui/buttons.dart';
-import '../../ui/date_text.dart';
-import '../../ui/icons.dart';
-import '../../ui/money_text.dart';
-import '../../ui/motion_widgets.dart';
-import '../../ui/skeleton.dart';
-import '../../ui/states.dart';
-import '../../ui/tag.dart';
-import '../push/push_permission.dart';
+import '../../../app/providers.dart';
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/format/dates.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/strings.dart';
+import '../../../data/models/order.dart';
+import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_toast.dart';
+import '../../../ui/app_top_bar.dart';
+import '../../../ui/buttons.dart';
+import '../../../ui/date_text.dart';
+import '../../../ui/icons.dart';
+import '../../../ui/money_text.dart';
+import '../../../ui/motion_widgets.dart';
+import '../../../ui/skeleton.dart';
+import '../../../ui/states.dart';
+import '../../../ui/tag.dart';
+import '../../product/presentation/product_providers.dart'
+    show shareServiceProvider;
+import '../../push/push_permission.dart';
+import '../domain/order_summary.dart';
+import '../domain/order_timeline.dart';
+import 'order_actions.dart';
 import 'orders_screen.dart' show statusKind, statusText;
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -78,21 +85,47 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   Future<void> _reorder() async {
-    try {
-      final o =
-          await ref.read(orderRepositoryProvider).reorder(widget.orderNumber);
-      final n = (o['order_number'] ?? '').toString();
-      if (mounted && n.isNotEmpty) context.go('/orders/$n');
-    } on ApiException catch (e) {
-      if (mounted) AppToast.failure(context, e.failure, onRetry: _reorder);
+    final r =
+        await ref.read(reorderControllerProvider).reorder(widget.orderNumber);
+    if (!mounted) return;
+    if (r.orderNumber != null) {
+      ref.invalidate(ordersListProvider);
+      context.go('/orders/${r.orderNumber}');
+    } else if (r.failure is IdempotencyKeyReusedFailure) {
+      AppToast.warning(context, Ar.reorderUsed,
+          action: ToastAction(Ar.goToOrders, () => context.go('/orders')));
+    } else if (r.failure != null) {
+      AppToast.failure(context, r.failure!, onRetry: _reorder);
+    }
+  }
+
+  Future<void> _share(OrderDetail o) async {
+    final shared = await ref
+        .read(shareServiceProvider)
+        .shareText(orderSummaryText(o), subject: Ar.shareOrderHeading);
+    if (!shared && mounted) {
+      await Clipboard.setData(ClipboardData(text: orderSummaryText(o)));
+      if (mounted) AppToast.success(context, Ar.copied);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(orderDetailProvider(widget.orderNumber));
+    final loaded = async.valueOrNull;
     return AppScaffold(
-      appBar: const AppTopBar(title: 'تفاصيل الطلب'),
+      appBar: AppTopBar(title: Ar.orderDetails, actions: [
+        if (loaded != null)
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              tooltip: Ar.shareOrder,
+              icon: const Icon(LucideIcons.share2, size: 22),
+              onPressed: () => unawaited(_share(loaded)),
+            ),
+          ),
+      ]),
       body: async.when(
         loading: () => SkeletonScope(
           child: ListView(
@@ -396,6 +429,12 @@ class _Summary extends StatelessWidget {
               'المجموع الفرعي',
               MoneyText(order.subtotalSdg,
                   style: WexText.body.copyWith(fontWeight: FontWeight.w600))),
+          if (order.couponCode != null && order.couponDiscountSdg > 0)
+            _row(
+                Ar.couponLine(order.couponCode!),
+                MoneyText(-order.couponDiscountSdg,
+                    style: WexText.body.copyWith(fontWeight: FontWeight.w600),
+                    color: context.wex.success)),
           if (order.discountSdg > 0)
             _row(
                 'الخصم',
@@ -416,75 +455,46 @@ class _Summary extends StatelessWidget {
       );
 }
 
-enum _Node { done, current, bad }
-
-bool _isBadText(String s) =>
-    RegExp(r'رفض|مرفوض|ملغ|انتهت|منتهي|منتهية').hasMatch(s);
-
 class _Timeline extends StatelessWidget {
   final OrderDetail order;
   const _Timeline({required this.order});
 
-  /// Merge consecutive identical statuses; keep the latest one (with its date and note).
-  List<TimelineEvent> _merged() {
-    final out = <TimelineEvent>[];
-    for (final e in order.timeline) {
-      if (out.isNotEmpty && out.last.statusText.trim() == e.statusText.trim()) {
-        out[out.length - 1] = e;
-      } else {
-        out.add(e);
-      }
-    }
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final events = _merged();
-    if (events.isEmpty) return const SizedBox.shrink();
-    final dead = order.status == OrderStatus.cancelled ||
-        order.status == OrderStatus.expired;
+    final steps = buildOrderTimeline(
+      status: order.status,
+      deliveryType: order.deliveryType,
+      paymentState: order.payment.state,
+      events: order.timeline,
+    );
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('مسار الطلب', style: WexText.titleM),
+        const Text(Ar.timelineHeading, style: WexText.titleM),
         const SizedBox(height: 16),
-        for (var i = 0; i < events.length; i++)
-          _Step(
-            event: events[i],
-            node: _isBadText(events[i].statusText) ||
-                    (dead && i == events.length - 1)
-                ? _Node.bad
-                : (i == events.length - 1 ? _Node.current : _Node.done),
-            last: i == events.length - 1,
-            index: i,
-          ),
+        for (var i = 0; i < steps.length; i++)
+          _Step(step: steps[i], last: i == steps.length - 1, index: i),
       ]),
     );
   }
 }
 
 class _Step extends StatelessWidget {
-  final TimelineEvent event;
-  final _Node node;
+  final TimelineStep step;
   final bool last;
   final int index;
-  const _Step(
-      {required this.event,
-      required this.node,
-      required this.last,
-      this.index = 0});
+  const _Step({required this.step, required this.last, this.index = 0});
 
   @override
   Widget build(BuildContext context) {
-    final Widget dot = switch (node) {
-      _Node.done => Container(
+    final Widget dot = switch (step.state) {
+      TimelineState.done => Container(
           width: 24,
           height: 24,
           decoration:
               BoxDecoration(color: context.wex.primary, shape: BoxShape.circle),
           child:
               Icon(LucideIcons.check, size: 14, color: context.wex.onPrimary)),
-      _Node.current => Container(
+      TimelineState.current => Container(
           width: 24,
           height: 24,
           decoration: BoxDecoration(
@@ -496,44 +506,69 @@ class _Step extends StatelessWidget {
                   height: 8,
                   decoration: BoxDecoration(
                       color: context.wex.primary, shape: BoxShape.circle)))),
-      _Node.bad => Container(
+      TimelineState.upcoming => Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: context.wex.line, width: 2))),
+      TimelineState.failed => Container(
           width: 24,
           height: 24,
           decoration:
               BoxDecoration(color: context.wex.danger, shape: BoxShape.circle),
           child: Icon(LucideIcons.x, size: 14, color: context.wex.onPrimary)),
     };
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(
-          width: 24,
-          child: Column(children: [
-            NodeReveal(index: index, pulse: node == _Node.current, child: dot),
-            if (!last)
-              const Expanded(child: VerticalDivider(width: 2, thickness: 2))
-          ]),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: last ? 0 : 20),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(event.statusText,
-                  style: WexText.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: node == _Node.bad
-                          ? context.wex.danger
-                          : context.wex.text)),
-              if (event.createdAt != null) DateText(event.createdAt!),
-              if ((event.note ?? '').isNotEmpty)
-                Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(event.note!, style: context.wex.bodyS)),
+    final muted = step.state == TimelineState.upcoming;
+    return Semantics(
+      container: true,
+      label: Ar.timelineStepLabel(
+          step.label,
+          switch (step.state) {
+            TimelineState.done => Ar.timelineDone,
+            TimelineState.current => Ar.timelineCurrent,
+            TimelineState.upcoming => Ar.timelineUpcoming,
+            TimelineState.failed => Ar.timelineFailed,
+          }),
+      excludeSemantics: true,
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            width: 24,
+            child: Column(children: [
+              NodeReveal(
+                  index: index,
+                  pulse: step.state == TimelineState.current,
+                  child: dot),
+              if (!last)
+                const Expanded(child: VerticalDivider(width: 2, thickness: 2))
             ]),
           ),
-        ),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 20),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(step.label,
+                        style: WexText.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: step.state == TimelineState.failed
+                                ? context.wex.danger
+                                : (muted
+                                    ? context.wex.muted
+                                    : context.wex.text))),
+                    if (step.at != null) DateText(step.at!),
+                    if ((step.note ?? '').isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(step.note!, style: context.wex.bodyS)),
+                  ]),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

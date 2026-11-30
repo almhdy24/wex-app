@@ -1,41 +1,19 @@
 import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
-import '../../core/utils/idempotency.dart';
+import '../../features/checkout/domain/checkout_rules.dart';
 import '../models/order.dart';
 
 class OrderRepository {
   final ApiClient api;
   OrderRepository(this.api);
 
-  /// POST /orders — returns the created order's detail map (order_number etc.).
-  Future<Map<String, dynamic>> create({
-    required String orderType, // pickup | delivery
-    required List<({int productId, int quantity})> items,
-    required String contactPhone,
-    int? shippingZoneId,
-    String? deliveryAddress,
-    String? customerNotes,
-    String? idempotencyNonce,
-  }) async {
-    final body = {
-      'order_type': orderType,
-      'contact_phone': contactPhone,
-      'items': [
-        for (final i in items)
-          {'product_id': i.productId, 'quantity': i.quantity}
-      ],
-      if (orderType == 'delivery') ...{
-        'shipping_zone_id': shippingZoneId,
-        'delivery_address': deliveryAddress,
-      },
-      if (customerNotes != null && customerNotes.isNotEmpty)
-        'customer_notes': customerNotes,
-    };
+  /// POST /orders. [idempotencyKey] comes from the caller's attempt (see IdempotencyAttempt): the
+  /// same key replays the first request on the server.
+  Future<Map<String, dynamic>> create(OrderRequest r,
+      {required String idempotencyKey}) async {
     final env = await api.post('/orders',
-        body: body,
-        options: Options(headers: {
-          'Idempotency-Key': idempotencyKeyFor(body, nonce: idempotencyNonce)
-        }));
+        body: r.toBody(),
+        options: Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(env.data as Map);
   }
 
@@ -57,8 +35,14 @@ class OrderRepository {
     return OrderDetail.fromJson(Map<String, dynamic>.from(env.data as Map));
   }
 
-  Future<Map<String, dynamic>> reorder(String number) async {
-    final env = await api.post('/orders/$number/reorder', body: {'noop': true});
+  /// POST /orders/{no}/reorder with its own idempotency key (the API accepts the header here too).
+  Future<Map<String, dynamic>> reorder(String number,
+      {String? idempotencyKey}) async {
+    final env = await api.post('/orders/$number/reorder',
+        body: {'noop': true},
+        options: idempotencyKey == null
+            ? null
+            : Options(headers: {'Idempotency-Key': idempotencyKey}));
     return Map<String, dynamic>.from(env.data as Map);
   }
 

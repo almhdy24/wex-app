@@ -4,27 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
-import '../../core/auth/auth_controller.dart';
-import '../../core/design/palette.dart';
-import '../../core/design/spacing.dart';
-import '../../core/design/typography.dart';
-import '../../core/format/money.dart';
-import '../../core/format/plural.dart';
-import '../../core/network/api_exception.dart';
-import '../../data/models/order.dart';
-import '../../ui/app_scaffold.dart';
-import '../../ui/app_toast.dart';
-import '../../ui/app_top_bar.dart';
-import '../../ui/buttons.dart';
-import '../../ui/date_text.dart';
-import '../../ui/gradients.dart';
-import '../../ui/icons.dart';
-import '../../ui/money_text.dart';
-import '../../ui/product_image.dart';
-import '../../ui/skeleton.dart';
-import '../../ui/states.dart';
-import '../../ui/tag.dart';
+import '../../../app/providers.dart';
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/format/money.dart';
+import '../../../core/format/plural.dart';
+import '../../../core/strings.dart';
+import '../../../data/models/order.dart';
+import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_toast.dart';
+import '../../../ui/app_top_bar.dart';
+import '../../../ui/buttons.dart';
+import '../../../ui/date_text.dart';
+import '../../../ui/gradients.dart';
+import '../../../ui/icons.dart';
+import '../../../ui/money_text.dart';
+import '../../../ui/product_image.dart';
+import '../../../ui/skeleton.dart';
+import '../../../ui/states.dart';
+import '../../../ui/tag.dart';
+import 'order_actions.dart';
 
 /// Filter buckets (chips with live counts).
 enum OrderFilter { all, pending, processing, done, cancelled }
@@ -210,17 +212,18 @@ class _OrderCard extends ConsumerWidget {
 
   Future<void> _reorder(BuildContext context, WidgetRef ref) async {
     final router = GoRouter.of(context);
-    try {
-      final o =
-          await ref.read(orderRepositoryProvider).reorder(order.orderNumber);
-      final n = (o['order_number'] ?? '').toString();
+    final r =
+        await ref.read(reorderControllerProvider).reorder(order.orderNumber);
+    if (!context.mounted) return;
+    if (r.orderNumber != null) {
       ref.invalidate(ordersListProvider);
-      if (n.isNotEmpty) router.go('/orders/$n');
-    } on ApiException catch (e) {
-      if (context.mounted) {
-        AppToast.failure(context, e.failure,
-            onRetry: () => unawaited(_reorder(context, ref)));
-      }
+      router.go('/orders/${r.orderNumber}');
+    } else if (r.failure is IdempotencyKeyReusedFailure) {
+      AppToast.warning(context, Ar.reorderUsed,
+          action: ToastAction(Ar.goToOrders, () => router.go('/orders')));
+    } else if (r.failure != null) {
+      AppToast.failure(context, r.failure!,
+          onRetry: () => unawaited(_reorder(context, ref)));
     }
   }
 

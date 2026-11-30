@@ -429,4 +429,45 @@ abstract final class Ar {
   static const recentlyViewed = 'شاهدتها مؤخرًا';
   static String recentItemLabel(String name) => 'فتح $name';
   static const specGroupsAll = 'كل المواصفات';
+
+  // Coupon
+  static const couponLabel = 'كوبون الخصم';
+  static const couponHint = 'أدخل رمز الكوبون';
+  static const couponApply = 'تطبيق';
+  static const couponRemove = 'إزالة الكوبون';
+  static const couponEmpty = 'أدخل رمز الكوبون';
+  static const couponInvalid = 'هذا الكوبون غير صالح.';
+  static const couponUnavailable = 'تعذّر التحقق من الكوبون. حاول مرة أخرى.';
+  static String couponApplied(String code) => 'تم تطبيق الكوبون $code';
+  static String couponLine(String code) => 'خصم الكوبون ${isolate(code)}';
+  static const couponRejectedNow = 'لم يعد الكوبون صالحًا لهذا الطلب.';
+
+  // Checkout
+  static const orderNotesHint = 'أي تفاصيل تساعدنا في تجهيز الطلب';
+  static String notesCounter(int used) => '$used / 500';
+  static const openOrdersTitle = 'لديك طلبات غير مكتملة';
+  static const goToOrders = 'عرض طلباتي';
+  static const idempotencyTitle = 'تم إرسال هذا الطلب من قبل';
+  static const checkoutOrdersPausedBody = 'حاول مرة أخرى لاحقًا.';
+  static const zonesLoadErrorRetry =
+      'تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.';
+  static String zoneOption(String name, String fee) => '$name، $fee';
+  static String appDiscountLine(String pct) => 'خصم التطبيق $pct';
+  static String orderSummaryItems(String items) => 'ملخص الطلب · $items';
+  static const confirmDelivery = 'تأكيد الطلب والتوصيل';
+  static const pickupStoreAddress = 'عنوان المحل';
+  static const orderSubmitting = 'جارٍ إرسال الطلب';
+
+  // Orders (share, reorder, timeline)
+  static const shareOrderHeading = 'طلبي من ويكس تكنولوجي';
+  static const orderStatusLabel = 'الحالة';
+  static const shareOrder = 'مشاركة ملخص الطلب';
+  static const reorderUsed = 'تم إرسال طلب الإعادة من قبل. راجع طلباتك.';
+  static const timelineHeading = 'مسار الطلب';
+  static const timelineDone = 'تمت';
+  static const timelineCurrent = 'الحالية';
+  static const timelineUpcoming = 'قادمة';
+  static const timelineFailed = 'انتهت هنا';
+  static String timelineStepLabel(String label, String state) =>
+      'الخطوة: $label، $state';
 }

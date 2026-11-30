@@ -8,14 +8,14 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/verify_screen.dart';
 import '../features/cart/cart_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
-import '../features/checkout/checkout_screen.dart';
+import '../features/checkout/presentation/checkout_screen.dart';
 import '../features/compare/presentation/compare_screen.dart';
 import '../features/content/content_page_screen.dart';
 import '../features/content/faq_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/notifications/notifications_screen.dart';
-import '../features/orders/order_detail_screen.dart';
-import '../features/orders/orders_screen.dart';
+import '../features/orders/presentation/order_detail_screen.dart';
+import '../features/orders/presentation/orders_screen.dart';
 import '../features/product/presentation/product_detail_screen.dart';
 import '../features/wishlist/presentation/wishlist_screen.dart';
 

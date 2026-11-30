@@ -1,0 +1,96 @@
+import '../../../data/models/order.dart';
+
+enum TimelineState { done, current, upcoming, failed }
+
+class TimelineStep {
+  final String key;
+  final String label;
+  final TimelineState state;
+  final DateTime? at;
+  final String? note;
+  const TimelineStep(this.key, this.label, this.state, {this.at, this.note});
+}
+
+/// Status wording shared by the pill and the timeline (one list for app, web and API).
+String orderStatusLabel(OrderStatus s) => switch (s) {
+      OrderStatus.pendingPayment => 'في انتظار التحويل البنكي',
+      OrderStatus.paymentReview => 'قيد المراجعة',
+      OrderStatus.confirmed => 'تم التأكيد',
+      OrderStatus.readyForPickup => 'جاهز للاستلام',
+      OrderStatus.outForDelivery => 'خرج للتوصيل',
+      OrderStatus.completed => 'تم التسليم',
+      OrderStatus.cancelled => 'ملغي',
+      OrderStatus.expired => 'منتهي الصلاحية',
+      OrderStatus.unknown => '—',
+    };
+
+const _created = 'تم استلام الطلب';
+const _rejectedNote = 'تم رفض الإشعار. ارفع إشعارًا جديدًا قبل انتهاء المهلة.';
+
+/// The path of an order as the state machine allows it (LOGIC-AUDIT section 1), nothing more:
+///
+///   created -> payment (waiting / under review / approved) -> ready (pickup) or out for delivery
+///   -> completed;  cancelled and expired end the path where it stopped.
+///
+/// There is no "preparing" state in the API, so none is shown. Dates are only attached where the
+/// API gives one (creation = first event, final state = last event). Steps after the current one
+/// are "upcoming", never marked as done.
+List<TimelineStep> buildOrderTimeline({
+  required OrderStatus status,
+  required String deliveryType,
+  required PaymentState paymentState,
+  required List<TimelineEvent> events,
+}) {
+  final first = events.isEmpty ? null : events.first;
+  final last = events.isEmpty ? null : events.last;
+  final created =
+      TimelineStep('created', _created, TimelineState.done, at: first?.createdAt);
+
+  if (status == OrderStatus.cancelled || status == OrderStatus.expired) {
+    return [
+      created,
+      TimelineStep(status.name, orderStatusLabel(status), TimelineState.failed,
+          at: last?.createdAt,
+          note: (last?.note ?? '').isEmpty ? null : last!.note),
+    ];
+  }
+
+  final delivery = deliveryType == 'delivery';
+  final paid = status == OrderStatus.confirmed ||
+      status == OrderStatus.readyForPickup ||
+      status == OrderStatus.outForDelivery ||
+      status == OrderStatus.completed;
+
+  final TimelineStep payment;
+  if (paid) {
+    payment = TimelineStep(
+        'payment', orderStatusLabel(OrderStatus.confirmed), TimelineState.done);
+  } else if (status == OrderStatus.paymentReview) {
+    payment = TimelineStep('payment',
+        orderStatusLabel(OrderStatus.paymentReview), TimelineState.current);
+  } else {
+    payment = TimelineStep('payment',
+        orderStatusLabel(OrderStatus.pendingPayment), TimelineState.current,
+        note: paymentState == PaymentState.rejected ? _rejectedNote : null);
+  }
+
+  final fulfilStatus =
+      delivery ? OrderStatus.outForDelivery : OrderStatus.readyForPickup;
+  final fulfilState = switch (status) {
+    OrderStatus.completed => TimelineState.done,
+    OrderStatus.readyForPickup ||
+    OrderStatus.outForDelivery =>
+      TimelineState.current,
+    _ => TimelineState.upcoming,
+  };
+  final fulfil =
+      TimelineStep('fulfilment', orderStatusLabel(fulfilStatus), fulfilState);
+
+  final done = TimelineStep(
+      'completed',
+      orderStatusLabel(OrderStatus.completed),
+      status == OrderStatus.completed ? TimelineState.done : TimelineState.upcoming,
+      at: status == OrderStatus.completed ? last?.createdAt : null);
+
+  return [created, payment, fulfil, done];
+}
