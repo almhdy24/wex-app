@@ -9,6 +9,14 @@ import '../errors/failure.dart';
 import '../format/store_status.dart';
 import '../logging/app_log.dart';
 
+/// One trust-strip entry from `/app-config` `trust_points` (title + short line, optional icon key).
+class TrustPoint {
+  final String title;
+  final String body;
+  final String icon;
+  const TrustPoint(this.title, this.body, this.icon);
+}
+
 /// Typed, defensive view of GET /app-config. Every field has a safe default so a missing or
 /// malformed config never breaks the app.
 class AppConfig {
@@ -25,6 +33,9 @@ class AppConfig {
   /// `policy_urls`: privacy, terms, returns. Paths (`/terms`) or full https URLs.
   final Map<String, String> policyUrls;
 
+  /// `trust_points`: empty when the server does not send them (the home strip is then hidden).
+  final List<TrustPoint> trustPoints;
+
   /// True when parsed from a server response (live or cached), false for built-in defaults.
   final bool loaded;
 
@@ -39,6 +50,7 @@ class AppConfig {
     this.featureFlags = const {},
     this.storeUrl = '',
     this.policyUrls = const {},
+    this.trustPoints = const [],
     this.loaded = false,
   });
 
@@ -80,8 +92,28 @@ class AppConfig {
             if (e.value is String && (e.value as String).trim().isNotEmpty)
               e.key.toString(): (e.value as String).trim()
       },
+      trustPoints: _trust(j['trust_points']),
       loaded: true,
     );
+  }
+
+  static List<TrustPoint> _trust(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <TrustPoint>[];
+    for (final e in raw) {
+      if (e is String && e.trim().isNotEmpty) {
+        out.add(TrustPoint(e.trim(), '', ''));
+      } else if (e is Map) {
+        final title =
+            (e['title'] ?? e['title_ar'] ?? e['label'] ?? '').toString().trim();
+        if (title.isEmpty) continue;
+        out.add(TrustPoint(
+            title,
+            (e['body'] ?? e['body_ar'] ?? e['text'] ?? '').toString().trim(),
+            (e['icon'] ?? '').toString().trim()));
+      }
+    }
+    return out.take(3).toList();
   }
 
   static String _ver(Object? v, String fallback) =>

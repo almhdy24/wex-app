@@ -42,6 +42,12 @@ class ProductListItem {
   final int? compareAtSdg; // old price (deal) when greater than priceSdg
   final List<String> specChips; // server-derived from the spec schema
 
+  /// Units left when the API sends it (stock_qty / stock_quantity); null when unknown.
+  final int? stockQty;
+
+  /// new | A | B | C when the API sends it on list items; null otherwise.
+  final String? conditionGrade;
+
   const ProductListItem({
     required this.id,
     required this.slug,
@@ -59,6 +65,8 @@ class ProductListItem {
     this.specs = const {},
     this.compareAtSdg,
     this.specChips = const [],
+    this.stockQty,
+    this.conditionGrade,
   });
 
   ImageRef get imageRef => ImageRef(
@@ -96,6 +104,8 @@ class ProductListItem {
         },
         'is_featured': isFeatured,
         'spec_chips': specChips,
+        if (stockQty != null) 'stock_qty': stockQty,
+        if (conditionGrade != null) 'condition_grade': conditionGrade,
         'image': imageRef.toJson(),
       };
 
@@ -124,6 +134,8 @@ class ProductListItem {
       specChips: (j['spec_chips'] is List)
           ? [for (final c in j['spec_chips'] as List) c.toString()]
           : const [],
+      stockQty: _qty(j['stock_qty'] ?? j['stock_quantity']),
+      conditionGrade: _nonEmpty(j['condition_grade']),
     );
   }
 }
@@ -181,6 +193,7 @@ class ProductDetail {
   final List<ProductImage> images;
   final List<ProductListItem> accessories;
   final int? compareAtSdg;
+  final int? stockQty;
 
   const ProductDetail({
     required this.id,
@@ -204,6 +217,7 @@ class ProductDetail {
     this.images = const [],
     this.accessories = const [],
     this.compareAtSdg,
+    this.stockQty,
   });
 
   bool get isDeal => compareAtSdg != null && compareAtSdg! > priceSdg;
@@ -225,6 +239,8 @@ class ProductDetail {
         variants:
             images.isEmpty ? ImageVariants.none : images.first.ref.variants,
         compareAtSdg: compareAtSdg,
+        stockQty: stockQty,
+        conditionGrade: conditionGrade,
       );
 
   ProductTitle get title => normalizeProductName(name);
@@ -270,6 +286,7 @@ class ProductDetail {
       compareAtSdg: (j['compare_at_sdg'] is num)
           ? (j['compare_at_sdg'] as num).round()
           : null,
+      stockQty: _qty(j['stock_qty'] ?? j['stock_quantity']),
       images: (j['images'] as List? ?? [])
           .map((e) => ProductImage.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
@@ -279,6 +296,8 @@ class ProductDetail {
     );
   }
 }
+
+int? _qty(Object? v) => v is num && v >= 0 ? v.round() : null;
 
 String? _nonEmpty(Object? v) {
   final s = v?.toString().trim() ?? '';
@@ -293,3 +312,17 @@ String conditionLabel(String condition) => switch (condition) {
       'refurbished' => Ar.condRefurb,
       _ => '',
     };
+
+/// Chip text for a product: grade first (new / A / B / C), else the plain condition when it is
+/// "new". Used items without a grade get no chip (the fixed "used imported" tag is gone).
+String conditionChipLabel(String condition, String? grade) {
+  final g = switch (grade) {
+    'new' => Ar.condNew,
+    'A' => Ar.gradeA,
+    'B' => Ar.gradeB,
+    'C' => Ar.gradeC,
+    _ => '',
+  };
+  if (g.isNotEmpty) return g;
+  return condition == 'new' ? Ar.condNew : '';
+}

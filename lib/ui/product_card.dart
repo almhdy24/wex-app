@@ -6,6 +6,8 @@ import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
 import '../core/format/money.dart';
+import '../core/format/plural.dart';
+import '../core/format/spec_summary.dart';
 import '../core/utils/spec_normalizer.dart';
 import '../core/widgets/fly_to_cart.dart';
 import '../data/models/product.dart';
@@ -17,8 +19,10 @@ import 'product_image.dart';
 import 'qty_stepper.dart';
 import 'tag.dart';
 
-/// Product card: image tile (contain, 4:3), condition tag top-start, brand / model / spec line,
-/// price block and the add button (becomes an inline stepper once in the cart).
+/// Product card. Top: 4:3 cover image (server 640x480 card variant) with the heart at the
+/// top-start corner and, when the product can be added, a 40 px round add button at the
+/// bottom-end corner of the IMAGE. Below: condition chip (+ stock chip only when 1-2 left),
+/// brand, title (2 lines), one-line spec summary and the price on its own full-width row.
 class ProductCard extends ConsumerStatefulWidget {
   final ProductListItem product;
   final VoidCallback onTap;
@@ -46,32 +50,27 @@ class _ProductCardState extends ConsumerState<ProductCard> {
   Widget build(BuildContext context) {
     final p = widget.product;
     final t = p.title;
-    final cond = conditionLabel(p.condition);
+    final cond = conditionChipLabel(p.condition, p.conditionGrade);
+    final low = p.isOutOfStock ? null : lowStockLabel(p.stockQty);
     final chips = p.specChips.isNotEmpty ? p.specChips : specChips(p.specs);
+    final summary = specSummary(chips);
     final inCart = ref
         .watch(cartControllerProvider)
         .where((e) => e.productId == p.id)
         .firstOrNull;
     final cart = ref.read(cartControllerProvider.notifier);
 
-    final priceBlock = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (p.isDeal)
-            MoneyText(p.compareAtSdg!, style: context.wex.label, strike: true),
-          MoneyText(p.priceSdg),
-        ]);
-
     final addButton = Semantics(
+      container: true,
       button: true,
-      label: 'أضف إلى السلة',
+      label: 'أضف ${t.full} إلى السلة',
+      excludeSemantics: true,
       child: Material(
         key: _btnKey,
         color: context.wex.primary,
-        borderRadius: BorderRadius.circular(Radii.control),
+        shape: const CircleBorder(),
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.control),
+          customBorder: const CircleBorder(),
           onTap: _add,
           child: SizedBox(
             width: 40,
@@ -88,34 +87,14 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       ),
     );
 
-    Widget bottom() {
-      if (p.isOutOfStock) {
-        return const Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppTag('نفد من المخزون', kind: TagKind.danger));
-      }
-      if (inCart == null) {
-        return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: priceBlock),
-          const SizedBox(width: 8),
-          addButton,
-        ]);
-      }
-      final stepper = QtyStepper(
-        quantity: inCart.quantity,
-        max: inCart.maxQty,
-        onInc: () => cart.setQuantity(p.id, inCart.quantity + 1),
-        onDec: () => cart.setQuantity(p.id, inCart.quantity - 1),
-      );
-      // The stepper shares the line with the price when both fit, otherwise it wraps below.
-      // (Wrap, not LayoutBuilder: the card sits in an IntrinsicHeight row.)
-      return Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.end,
-        runSpacing: 8,
-        children: [priceBlock, stepper],
-      );
-    }
+    final showAdd = !p.isOutOfStock && inCart == null;
+    final chipRow = <Widget>[
+      if (cond.isNotEmpty) AppTag(cond, dense: true),
+      if (p.isOutOfStock)
+        const AppTag('نفد من المخزون', kind: TagKind.danger, dense: true)
+      else if (low != null)
+        AppTag(low, kind: TagKind.sun, dense: true),
+    ];
 
     return Semantics(
       button: true,
@@ -136,28 +115,36 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Stack(children: [
-                    // 4:3 cover crop (server card image) on the sunken tile, radius 8.
+                    // 4:3 cover crop of the server card image (640x480), never the tiny thumb.
                     ProductPhoto(
                       url: p.cardUrl,
                       heroTag: 'product-${p.id}',
-                      memWidth: 420,
+                      memWidth: 640,
                       fit: BoxFit.cover,
                       padding: 0,
                       radius: BorderRadius.circular(8),
                     ),
-                    if (cond.isNotEmpty)
-                      PositionedDirectional(
-                          top: 6, start: 6, child: AppTag(cond, dense: true)),
                     PositionedDirectional(
-                        top: 0, end: 0, child: WishlistHeart(product: p)),
+                        top: 0, start: 0, child: WishlistHeart(product: p)),
+                    if (showAdd)
+                      PositionedDirectional(
+                          bottom: 8, end: 8, child: addButton),
                   ]),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (chipRow.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Wrap(
+                                  spacing: 4, runSpacing: 4, children: chipRow),
+                            ),
                           if (t.brand.isNotEmpty)
                             Text(t.brand,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 textDirection: TextDirection.ltr,
                                 style: context.wex.label),
                           Text(t.model,
@@ -169,20 +156,41 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                               textAlign: TextAlign.start,
                               style: WexText.body
                                   .copyWith(fontWeight: FontWeight.w600)),
-                          if (chips.isNotEmpty) ...[
+                          if (summary.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            Text(chips.join(' · '),
+                            Text(summary,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                textDirection: TextDirection.ltr,
                                 textAlign: TextAlign.start,
-                                style: WexText.label.copyWith(
+                                style: context.wex.label.copyWith(
                                     fontFeatures: const [
                                       FontFeature.tabularFigures()
                                     ])),
                           ],
-                          const SizedBox(height: 12),
-                          bottom(),
+                          const SizedBox(height: 8),
+                          // Price: its own full-width row, nothing beside it.
+                          SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (p.isDeal)
+                                    MoneyText(p.compareAtSdg!,
+                                        style: context.wex.label, strike: true),
+                                  MoneyText(p.priceSdg),
+                                ]),
+                          ),
+                          if (inCart != null && !p.isOutOfStock) ...[
+                            const SizedBox(height: 8),
+                            QtyStepper(
+                              quantity: inCart.quantity,
+                              max: inCart.maxQty,
+                              onInc: () =>
+                                  cart.setQuantity(p.id, inCart.quantity + 1),
+                              onDec: () =>
+                                  cart.setQuantity(p.id, inCart.quantity - 1),
+                            ),
+                          ],
                         ]),
                   ),
                 ]),

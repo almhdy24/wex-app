@@ -75,7 +75,7 @@ class ImageRef {
 
   /// 4:3 card crop.
   String get card =>
-      _first([variants.cardWebp, cardPath, variants.w480, thumbPath, path]);
+      _first([variants.cardWebp, cardPath, variants.w480, path, thumbPath]);
 
   /// Small tile (thumbnails, cart lines).
   String get thumb => _first([variants.w480, thumbPath, path]);
