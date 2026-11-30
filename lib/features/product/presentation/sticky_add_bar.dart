@@ -4,6 +4,7 @@ import '../../../core/design/colors.g.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/typography.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/money_text.dart';
@@ -46,7 +47,7 @@ class StickyAddBar extends StatelessWidget {
           if (onWhatsApp != null) ...[
             IconSquareButton(
               icon: LucideIcons.messageCircle,
-              semanticLabel: 'استفسر عبر واتساب',
+              semanticLabel: tr('product.ask'),
               size: 48,
               iconColor: WexColors.whatsapp,
               onPressed: onWhatsApp,

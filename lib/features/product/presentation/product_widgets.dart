@@ -109,7 +109,7 @@ class IncludedItems extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text(Ar.includedItems, style: WexText.titleM),
+      Text(Ar.includedItems, style: WexText.titleM),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final i in items) AppTag(i),

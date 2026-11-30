@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design/palette.dart';
 import '../core/design/typography.dart';
+import '../l10n/tr.dart';
 
 /// Section title with an optional "عرض الكل" link.
 class SectionHeader extends StatelessWidget {
@@ -17,7 +18,7 @@ class SectionHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Text('عرض الكل',
+              child: Text(tr('common.viewAll'),
                   style: WexText.body.copyWith(
                       color: context.wex.primary, fontWeight: FontWeight.w500)),
             ),

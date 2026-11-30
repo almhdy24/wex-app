@@ -12,6 +12,7 @@ import '../../core/utils/product_name.dart';
 import '../../data/models/cart_item.dart';
 import '../../data/models/cart_quote.dart';
 import '../../data/models/product.dart' show conditionLabel;
+import '../../l10n/tr.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/app_top_bar.dart';
@@ -55,9 +56,9 @@ class CartScreen extends ConsumerWidget {
         appBar: const AppTopBar(title: 'السلة'),
         body: EmptyState(
           icon: LucideIcons.shoppingBag,
-          title: 'السلة فارغة',
-          body: 'اختر جهازًا من المتجر وأضفه هنا.',
-          actionLabel: 'تصفّح المتجر',
+          title: tr('cart.empty.title'),
+          body: tr('cart.empty.body'),
+          actionLabel: tr('cart.empty.cta'),
           onAction: () => context.go('/catalog'),
         ),
       );

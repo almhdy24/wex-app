@@ -15,6 +15,7 @@ import '../../core/utils/launchers.dart';
 import '../../data/models/product.dart';
 import '../../data/models/shop.dart';
 import '../../data/repositories/product_repository.dart';
+import '../../l10n/tr.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/brand_logo.dart';
 import '../../ui/buttons.dart';
@@ -98,8 +99,8 @@ class HomeScreen extends ConsumerWidget {
                           Icon(LucideIcons.search,
                               size: 20, color: context.wex.muted),
                           const SizedBox(width: 12),
-                          const Expanded(
-                              child: Text('ابحث عن لابتوب أو ماركة',
+                          Expanded(
+                              child: Text(tr('home.search.hint'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: WexText.body)),
@@ -234,8 +235,8 @@ class _Categories extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(Ar.homeCategories, style: WexText.titleM)),
         const SizedBox(height: 12),
         Padding(

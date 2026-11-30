@@ -6,10 +6,16 @@ import '../utils/formatters.dart';
 /// `{error:{code,message,fields,request_id}}` (legacy `{message,errors}` still understood).
 sealed class Failure {
   /// Arabic, user-presentable text (server copy when it sent one, glossary copy otherwise).
-  final String message;
+  /// Empty when the caller wants the glossary default ([defaultMessage], from the shared err.* copy).
+  final String _message;
+  String get message => _message.isEmpty ? defaultMessage : _message;
+
+  /// Glossary copy for this kind of failure (shared err.* strings).
+  String get defaultMessage => Ar.unexpectedError;
   final int? statusCode;
   final String? requestId;
-  const Failure(this.message, {this.statusCode, this.requestId});
+  const Failure(String message, {this.statusCode, this.requestId})
+      : _message = message;
 
   /// First message of a field error, or null.
   String? fieldError(String field) => null;
@@ -28,13 +34,17 @@ sealed class Failure {
 }
 
 final class NetworkFailure extends Failure {
-  const NetworkFailure([super.message = Ar.failNetwork]);
+  const NetworkFailure([super.message = '']);
+  @override
+  String get defaultMessage => Ar.failNetwork;
   @override
   bool get retryable => true;
 }
 
 final class TimeoutFailure extends Failure {
-  const TimeoutFailure([super.message = Ar.failTimeout]);
+  const TimeoutFailure([super.message = '']);
+  @override
+  String get defaultMessage => Ar.failTimeout;
   @override
   bool get retryable => true;
 }
@@ -109,8 +119,7 @@ final class ServerFailure extends Failure {
 /// reference id so support can find it.
 final class UnknownFailure extends Failure {
   final String ref;
-  const UnknownFailure(this.ref, {super.statusCode})
-      : super(Ar.unexpectedError);
+  const UnknownFailure(this.ref, {super.statusCode}) : super('');
   @override
   bool get retryable => true;
   @override

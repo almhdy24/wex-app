@@ -23,7 +23,7 @@ Future<void> showErrorDetails(BuildContext context, String reference,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(Ar.errSheetHint, style: WexText.body),
+              Text(Ar.errSheetHint, style: WexText.body),
               const SizedBox(height: 12),
               Container(
                 padding:

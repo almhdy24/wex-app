@@ -1,4 +1,5 @@
 import '../../../data/models/order.dart';
+import '../../../l10n/tr.dart';
 
 enum TimelineState { done, current, upcoming, failed }
 
@@ -13,14 +14,14 @@ class TimelineStep {
 
 /// Status wording shared by the pill and the timeline (one list for app, web and API).
 String orderStatusLabel(OrderStatus s) => switch (s) {
-      OrderStatus.pendingPayment => 'في انتظار التحويل البنكي',
-      OrderStatus.paymentReview => 'قيد المراجعة',
-      OrderStatus.confirmed => 'تم التأكيد',
-      OrderStatus.readyForPickup => 'جاهز للاستلام',
-      OrderStatus.outForDelivery => 'خرج للتوصيل',
-      OrderStatus.completed => 'تم التسليم',
-      OrderStatus.cancelled => 'ملغي',
-      OrderStatus.expired => 'منتهي الصلاحية',
+      OrderStatus.pendingPayment => tr('order.status.awaiting_payment'),
+      OrderStatus.paymentReview => tr('order.status.receipt_submitted'),
+      OrderStatus.confirmed => tr('order.status.paid'),
+      OrderStatus.readyForPickup => tr('order.status.ready_pickup'),
+      OrderStatus.outForDelivery => tr('order.status.out_for_delivery'),
+      OrderStatus.completed => tr('order.status.delivered'),
+      OrderStatus.cancelled => tr('order.status.cancelled'),
+      OrderStatus.expired => tr('order.status.expired'),
       OrderStatus.unknown => '—',
     };
 

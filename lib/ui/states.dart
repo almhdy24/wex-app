@@ -126,7 +126,7 @@ class InlineRetry extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: onRetry,
-            child: const Text(Ar.retry),
+            child: Text(Ar.retry),
           ),
         ]),
       );

@@ -95,14 +95,14 @@ void main() {
     test('masked 500 never says "unexpected error"; a reference is available',
         () {
       final f = failureFromResponse(500, err('SERVER_ERROR', ''));
-      expect(f.message, isNot('حدث خطأ غير متوقع'));
+      expect(f.message, isNot('تعذّر إكمال العملية. أعد المحاولة بعد قليل.'));
       expect(f.reference, isNotNull);
     });
 
     test('truly unknown shows the generic text WITH a reference id', () {
       final f = failureFromResponse(null, 'not json');
       expect(f, isA<UnknownFailure>());
-      expect(f.message, 'حدث خطأ غير متوقع');
+      expect(f.message, 'تعذّر إكمال العملية. أعد المحاولة بعد قليل.');
       expect(f.reference, isNotEmpty);
       final g = failureOf(StateError('boom'));
       expect(g, isA<UnknownFailure>());

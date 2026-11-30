@@ -14,6 +14,7 @@ import '../../../core/format/money.dart';
 import '../../../core/format/plural.dart';
 import '../../../core/strings.dart';
 import '../../../data/models/order.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/app_top_bar.dart';
@@ -26,6 +27,7 @@ import '../../../ui/product_image.dart';
 import '../../../ui/skeleton.dart';
 import '../../../ui/states.dart';
 import '../../../ui/tag.dart';
+import '../domain/order_timeline.dart';
 import 'order_actions.dart';
 
 /// Filter buckets (chips with live counts).
@@ -45,10 +47,10 @@ OrderFilter bucketOf(OrderStatus s) => switch (s) {
 
 String _filterLabel(OrderFilter f) => switch (f) {
       OrderFilter.all => 'الكل',
-      OrderFilter.pending => 'في انتظار التحويل البنكي',
-      OrderFilter.processing => 'قيد التجهيز',
-      OrderFilter.done => 'تم التسليم',
-      OrderFilter.cancelled => 'ملغي',
+      OrderFilter.pending => tr('order.status.awaiting_payment'),
+      OrderFilter.processing => tr('order.status.preparing'),
+      OrderFilter.done => tr('order.status.delivered'),
+      OrderFilter.cancelled => tr('order.status.cancelled'),
     };
 
 StatusKind statusKind(OrderStatus s) => switch (s) {
@@ -63,17 +65,7 @@ StatusKind statusKind(OrderStatus s) => switch (s) {
       _ => StatusKind.neutral,
     };
 
-String statusText(OrderStatus s) => switch (s) {
-      OrderStatus.pendingPayment => 'في انتظار التحويل البنكي',
-      OrderStatus.paymentReview => 'قيد المراجعة',
-      OrderStatus.confirmed => 'تم التأكيد',
-      OrderStatus.readyForPickup => 'جاهز للاستلام',
-      OrderStatus.outForDelivery => 'خرج للتوصيل',
-      OrderStatus.completed => 'تم التسليم',
-      OrderStatus.cancelled => 'ملغي',
-      OrderStatus.expired => 'منتهي الصلاحية',
-      _ => '—',
-    };
+String statusText(OrderStatus s) => orderStatusLabel(s);
 
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
@@ -123,7 +115,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               icon: LucideIcons.package,
               title: 'لا توجد طلبات بعد',
               body: 'اختر جهازك الأول وسنتابع معك بقية الخطوات.',
-              actionLabel: 'تصفّح المتجر',
+              actionLabel: tr('cart.empty.cta'),
               onAction: () => context.go('/catalog'),
             );
           }

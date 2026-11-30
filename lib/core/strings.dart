@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'utils/formatters.dart';
 
 /// All user-facing Arabic copy, centralized. Modern Standard Arabic, warm,
@@ -14,8 +15,8 @@ abstract final class Ar {
   static const navAccount = 'حسابي';
 
   // Home
-  static const searchHint = 'ابحث عن لابتوب أو ماركة';
-  static const seeAll = 'عرض الكل';
+  static String get searchHint => tr('home.search.hint');
+  static String get seeAll => tr('common.viewAll');
   static const sectionNewest = 'أحدث الأجهزة';
   static const catLaptops = 'الحواسيب';
   static const catPhones = 'الهواتف';
@@ -23,7 +24,7 @@ abstract final class Ar {
   static const notFoundTitle = 'لم تجد ما تبحث عنه؟';
   static const notFoundBody =
       'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.';
-  static const contactWhatsapp = 'تواصل عبر واتساب';
+  static String get contactWhatsapp => tr('home.request.cta');
   static const callStore = 'اتصل بالمحل';
   static const openMaps = 'الموقع على الخريطة';
 
@@ -35,16 +36,16 @@ abstract final class Ar {
   static const gradeC = 'حالة جيدة';
   static const lowStock = 'كمية محدودة';
   static const outOfStock = 'غير متوفر';
-  static const specs = 'المواصفات';
-  static const pickupDelivery = 'الاستلام والتوصيل';
+  static String get specs => tr('product.section.specs');
+  static String get pickupDelivery => tr('product.section.pickup');
   static const compatible = 'ملحقات متوافقة';
   static const similar = 'أجهزة مشابهة';
-  static const addToCart = 'أضف إلى السلة';
-  static const added = 'أُضيف إلى السلة';
-  static const viewCart = 'عرض السلة';
+  static String get addToCart => tr('product.addToCart');
+  static String get added => tr('cart.added');
+  static String get viewCart => tr('cart.view');
   static const orderNow = 'اطلب الآن';
-  static const whatsappInquiry = 'استفسر عبر واتساب';
-  static const share = 'مشاركة';
+  static String get whatsappInquiry => tr('product.ask');
+  static String get share => tr('product.share');
   static const compare = 'مقارنة';
   static const priceMayChange = 'السعر قابل للتغيير حتى تأكيد الطلب.';
 
@@ -125,11 +126,11 @@ abstract final class Ar {
   static const termsNote = 'بالمتابعة، تقبل الشروط والأحكام وسياسة الخصوصية';
 
   // Common
-  static const retry = 'إعادة المحاولة';
+  static String get retry => tr('err.retry');
   static const loadError = 'تعذّر التحميل. حاول مرة أخرى.';
   static const loadErrorFull =
       'تعذّر التحميل. تحقّق من الاتصال وحاول مرة أخرى.';
-  static const noResults = 'لا توجد نتائج مطابقة';
+  static String get noResults => tr('search.empty.title');
   static const cancel = 'إلغاء';
 
   // Store / filters
@@ -152,15 +153,15 @@ abstract final class Ar {
   }
 
   // Orders list / detail
-  static const ordersSignedOut = 'سجّل الدخول لعرض طلباتك';
+  static String get ordersSignedOut => tr('orders.guest.title');
   static const ordersLoadError = 'تعذّر تحميل الطلبات';
   static const ordersEmpty = 'لا توجد طلبات بعد';
-  static const stPending = 'في انتظار التحويل البنكي';
+  static String get stPending => tr('order.status.awaiting_payment');
   static const stReview = 'قيد المراجعة';
   static const stConfirmed = 'تم التأكيد';
-  static const stCompleted = 'تم التسليم';
-  static const stCancelled = 'ملغي';
-  static const stExpired = 'منتهي الصلاحية';
+  static String get stCompleted => tr('order.status.delivered');
+  static String get stCancelled => tr('order.status.cancelled');
+  static String get stExpired => tr('order.status.expired');
   static const orderDetails = 'تفاصيل الطلب';
   static const orderLoadError = 'تعذّر تحميل الطلب';
   static const uploadFailed = 'تعذّر رفع الإشعار';
@@ -228,7 +229,7 @@ abstract final class Ar {
   static const chOrders = 'تحديثات الطلبات';
   static const chOffers = 'العروض';
   static const serverUnexpected = 'استجابة غير متوقعة من الخادم';
-  static const unexpectedError = 'حدث خطأ غير متوقع';
+  static String get unexpectedError => tr('err.generic');
 
   // Order success
   static const orderNumberLabel = 'رقم الطلب';
@@ -252,15 +253,15 @@ abstract final class Ar {
 
   // Round 3 — orders list
   static const ordersAll = 'الكل';
-  static const ordersProcessing = 'قيد التجهيز';
+  static String get ordersProcessing => tr('order.status.preparing');
   static const ordersActiveHero = 'طلباتك النشطة';
   static String ordersActiveCount(int n) => n == 0
       ? 'لا توجد طلبات نشطة'
       : (n == 1 ? 'طلب واحد قيد المتابعة' : '$n طلبات قيد المتابعة');
   static const completeTransfer = 'أكمل التحويل';
-  static const orderContactWa = 'تواصل عبر واتساب';
+  static String get orderContactWa => tr('home.request.cta');
   static const orderAgain = 'اطلب مجددًا';
-  static const browseStore = 'تصفّح المتجر';
+  static String get browseStore => tr('cart.empty.cta');
   static String itemsChip(int n) => n == 1
       ? 'قطعة واحدة'
       : (n == 2 ? 'قطعتان' : (n <= 10 ? '$n قطع' : '$n قطعة'));
@@ -280,21 +281,19 @@ abstract final class Ar {
   static const workingHoursLabel = 'ساعات العمل';
 
   // Failures (typed error copy; the server message wins when it sends one)
-  static const failNetwork =
-      'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.';
-  static const failTimeout =
-      'استغرق الطلب وقتًا أطول من المعتاد. حاول مرة أخرى.';
-  static const failUnauthorized = 'انتهت الجلسة. سجّل الدخول للمتابعة.';
+  static String get failNetwork => tr('err.offline');
+  static String get failTimeout => tr('err.timeout');
+  static String get failUnauthorized => tr('err.unauth');
   static const failInactive = 'هذا الحساب غير مفعّل. تواصل مع المحل.';
   static const failForbidden = 'لا تملك صلاحية لهذا الإجراء.';
   static const failNotFound = 'لم نجد ما طلبته.';
   static const failConflict = 'تغيّرت الحالة. حدّث الصفحة وحاول مرة أخرى.';
   static const failIdempotency =
       'تم إرسال هذا الطلب من قبل. راجع طلباتك قبل المحاولة مجددًا.';
-  static const failRate = 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+  static String get failRate => tr('err.rate');
   static const failMail = 'تعذّر إرسال رمز التحقق الآن. حاول بعد قليل.';
-  static const failServer = 'تعذّر إكمال الطلب بسبب خلل مؤقت. حاول بعد قليل.';
-  static const failValidation = 'راجع الحقول المحددة وحاول مرة أخرى.';
+  static String get failServer => tr('err.server');
+  static String get failValidation => tr('err.validation');
   static const referenceLabel = 'رقم المرجع';
   static const copyReference = 'نسخ المرجع';
   static String failRateIn(int seconds) =>
@@ -303,13 +302,13 @@ abstract final class Ar {
   // Toast / offline
   static const toastClose = 'إغلاق التنبيه';
   static const offlineBanner = 'لا يوجد اتصال بالإنترنت';
-  static const offlineRetry = 'إعادة المحاولة';
+  static String get offlineRetry => tr('err.retry');
   static const referenceCopied = 'تم نسخ رقم المرجع';
   // Error details sheet (Round C 4.5): the toast never shows the reference id, this sheet does.
-  static const errDetails = 'التفاصيل';
-  static const errSheetTitle = 'تفاصيل المشكلة';
-  static const errSheetHint = 'أرسل هذا الرقم إلى الدعم عبر واتساب.';
-  static const copyNumber = 'نسخ الرقم';
+  static String get errDetails => tr('err.details');
+  static String get errSheetTitle => tr('err.sheet.title');
+  static String get errSheetHint => tr('err.sheet.hint');
+  static String get copyNumber => tr('err.copyRef');
   static const sendWhatsapp = 'أرسل عبر واتساب';
   static String waErrorRef(String ref) => 'مرجع المشكلة: $ref';
   static const notificationsSaveFailed = 'تعذّر حفظ الإعداد. حاول مجددًا.';
@@ -335,7 +334,7 @@ abstract final class Ar {
   static const updateAvailable = 'يتوفر إصدار أحدث من التطبيق';
   static const updateAction = 'تحديث';
   static const maintenanceTitle = 'المتجر في صيانة';
-  static const maintenanceRetry = 'إعادة المحاولة';
+  static String get maintenanceRetry => tr('err.retry');
 
   // Theme setting
   static const appearance = 'المظهر';
@@ -381,9 +380,8 @@ abstract final class Ar {
   static const searchBrandPrefix = 'الماركة';
   static const searchClose = 'إغلاق البحث';
   static const searchClearText = 'مسح النص';
-  static const searchNoResultsTitle = 'لم نجد نتائج مطابقة';
-  static const searchNoResultsBody =
-      'جرّب كلمة أخرى، أو تصفّح قسمًا، أو راسلنا على واتساب.';
+  static String get searchNoResultsTitle => tr('search.empty.title');
+  static String get searchNoResultsBody => tr('search.empty.body');
   static const browseCategories = 'تصفّح الأقسام';
   static String waLookingFor(String t) => 'مرحبًا، أبحث عن: $t';
   static const filterTitle = 'تصفية النتائج';
@@ -416,7 +414,7 @@ abstract final class Ar {
   static const gradeTitle = 'درجة حالة الجهاز';
   static const gradeTapHint = 'اضغط لمعرفة المقصود بالدرجة';
   static String supportLine(String period) => 'الدعم بعد البيع: $period';
-  static const includedItems = 'المرفقات';
+  static String get includedItems => tr('product.section.included');
   static String shareProduct(String name) => 'مشاركة $name';
   static const linkCopied = 'تم نسخ رابط الجهاز';
   static const alertLoginTitle = 'سجّل الدخول لتفعيل التنبيه';
@@ -427,29 +425,27 @@ abstract final class Ar {
   static const alertCancel = 'إلغاء التنبيه';
   static const alertBackInStock = 'أخبرني عند توفره';
   static const alertPriceDrop = 'أخبرني عند انخفاض السعر';
-  static const recentlyViewed = 'ما شاهدته مؤخرًا';
-  static const homeCategories = 'الأقسام';
-  static const homeLatest = 'وصل حديثًا';
-  static const homeRequestTitle = 'لم تجد الجهاز الذي تريده؟';
-  static const homeRequestBody =
-      'أخبرنا بمواصفاتك وميزانيتك عبر واتساب، ونعرض عليك ما يتوفر.';
-  static const alertChip = 'تنبيه السعر';
-  static const compareChip = 'قارِن';
-  static const shareChip = 'مشاركة';
-  static const sectionCondition = 'حالة الجهاز';
-  static const sectionSpecs = 'المواصفات';
-  static const sectionHowTo = 'طريقة الطلب';
-  static const sectionPickup = 'الاستلام والتوصيل';
+  static String get recentlyViewed => tr('home.sections.recent');
+  static String get homeCategories => tr('home.sections.categories');
+  static String get homeLatest => tr('home.sections.latest');
+  static String get homeRequestTitle => tr('home.request.title');
+  static String get homeRequestBody => tr('home.request.body');
+  static String get alertChip => tr('product.alert');
+  static String get compareChip => tr('product.compare');
+  static String get shareChip => tr('product.share');
+  static String get sectionCondition => tr('product.section.condition');
+  static String get sectionSpecs => tr('product.section.specs');
+  static String get sectionHowTo => tr('product.section.howto');
+  static String get sectionPickup => tr('product.section.pickup');
   static const sectionRelated = 'منتجات ذات صلة';
   static const priceNote =
       'السعر قابل للتغيير حتى إتمام الطلب، ثم يُثبَّت لمدة';
-  static const saleNote =
-      'تُباع الأجهزة بالحالة الموضحة في هذه الصفحة. لا يوجد ضمان إلا إذا ذُكر في بيانات الجهاز.';
-  static const howTo1 = 'أضف الجهاز إلى السلة وأكمل بياناتك.';
-  static const howTo2 = 'حوّل المبلغ كاملًا خلال مدة تثبيت السعر.';
-  static const howTo3 = 'ارفع إشعار التحويل، وسنؤكد طلبك بعد التحقق منه.';
-  static const howTo4 = 'استلم جهازك من المحل أو عبر التوصيل.';
-  static const askWhatsapp = 'استفسر عبر واتساب';
+  static String get saleNote => tr('product.saleNote');
+  static String get howTo1 => tr('product.howto.1');
+  static String get howTo2 => tr('product.howto.2');
+  static String get howTo3 => tr('product.howto.3');
+  static String get howTo4 => tr('product.howto.4');
+  static String get askWhatsapp => tr('product.ask');
   static String recentItemLabel(String name) => 'فتح $name';
   static const specGroupsAll = 'كل المواصفات';
 

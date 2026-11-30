@@ -1,4 +1,5 @@
 import '../../l10n/strings.g.dart';
+import '../../l10n/tr.dart';
 
 /// Arabic noun forms for counts, read from the shared noun table (docs/copy/plural_nouns.json,
 /// generated into lib/l10n/strings.g.dart). 11 and above (including 100) take the accusative
@@ -37,8 +38,8 @@ String countLabel(int n, ArNoun noun) {
 
 /// Remaining-stock chip text; null when more than two are left (no chip).
 String? lowStockLabel(int? qty) => switch (qty) {
-      1 => 'متبقٍّ جهاز واحد',
-      2 => 'متبقٍّ جهازان',
+      1 => tr('stock.left.1'),
+      2 => tr('stock.left.2'),
       _ => null,
     };
 

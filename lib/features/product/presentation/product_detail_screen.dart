@@ -310,7 +310,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           // 6. Device condition.
           if (p.conditionGrade != null || p.warrantyDays != null) ...[
             const SizedBox(height: 24),
-            const Text(Ar.sectionCondition, style: WexText.titleM),
+            Text(Ar.sectionCondition, style: WexText.titleM),
             const SizedBox(height: 8),
             if (gradeInfo != null)
               Align(
@@ -334,7 +334,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           // 8. Specs: key specs, then the grouped list.
           if (keySpecs.isNotEmpty || rows.length > 1) ...[
             const SizedBox(height: 24),
-            const Text(Ar.sectionSpecs, style: WexText.titleM),
+            Text(Ar.sectionSpecs, style: WexText.titleM),
           ],
           if (keySpecs.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -377,16 +377,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ],
           // 9. How to order.
           const SizedBox(height: 24),
-          const Text(Ar.sectionHowTo, style: WexText.titleM),
+          Text(Ar.sectionHowTo, style: WexText.titleM),
           const SizedBox(height: 12),
-          const _Step(1, Ar.howTo1),
-          const _Step(2, Ar.howTo2),
-          const _Step(3, Ar.howTo3),
-          const _Step(4, Ar.howTo4, last: true),
+          _Step(1, Ar.howTo1),
+          _Step(2, Ar.howTo2),
+          _Step(3, Ar.howTo3),
+          _Step(4, Ar.howTo4, last: true),
           // 10. Pickup and delivery.
           if (pickup.isNotEmpty) ...[
             const SizedBox(height: 24),
-            const Text(Ar.sectionPickup, style: WexText.titleM),
+            Text(Ar.sectionPickup, style: WexText.titleM),
             const SizedBox(height: 8),
             for (final line in pickup)
               Padding(

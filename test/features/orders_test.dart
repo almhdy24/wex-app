@@ -40,7 +40,7 @@ void main() {
         ('fulfilment', TimelineState.upcoming),
         ('completed', TimelineState.upcoming),
       ]);
-      expect(s[1].label, 'في انتظار التحويل البنكي');
+      expect(s[1].label, 'بانتظار إشعار التحويل');
       expect(s[0].at, DateTime.utc(2026, 11, 1, 10));
       expect(s.every((e) => e.label != 'قيد التجهيز'), isTrue);
     });
@@ -60,7 +60,7 @@ void main() {
           deliveryType: 'pickup',
           paymentState: PaymentState.underReview,
           events: events());
-      expect(s[1].label, 'قيد المراجعة');
+      expect(s[1].label, 'قيد التحقق من التحويل');
       expect(s[1].state, TimelineState.current);
     });
 
@@ -91,7 +91,7 @@ void main() {
           deliveryType: 'delivery',
           paymentState: PaymentState.approved,
           events: events());
-      expect(out[2].label, 'خرج للتوصيل');
+      expect(out[2].label, 'في الطريق إليك');
       expect(out[2].state, TimelineState.current);
       final done = buildOrderTimeline(
           status: OrderStatus.completed,
@@ -113,7 +113,7 @@ void main() {
         expect(s.last.state, TimelineState.failed);
         expect(s.last.label, orderStatusLabel(st));
       }
-      expect(orderStatusLabel(OrderStatus.expired), 'منتهي الصلاحية');
+      expect(orderStatusLabel(OrderStatus.expired), 'انتهت مدة التثبيت');
     });
 
     test('no events: still a valid path, no dates', () {
@@ -130,7 +130,7 @@ void main() {
     final o = OrderDetail.fromJson({
       'order_number': 'WEX-20261101-0001',
       'status': 'confirmed',
-      'status_label': 'تم التأكيد',
+      'status_label': 'تم تأكيد الدفع',
       'delivery_type': 'pickup',
       'subtotal_sdg': 1000,
       'discount_sdg': 0,
