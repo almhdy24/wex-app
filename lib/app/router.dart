@@ -16,6 +16,7 @@ import '../features/notifications/notifications_screen.dart';
 import '../features/orders/order_detail_screen.dart';
 import '../features/orders/orders_screen.dart';
 import '../features/product/product_detail_screen.dart';
+import '../features/wishlist/presentation/wishlist_screen.dart';
 
 /// Root navigator: toasts, sheets and dialogs shown from outside a screen use it.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -100,6 +101,10 @@ GoRouter _build() => GoRouter(
                     (s.extra is Map && (s.extra as Map)['justCreated'] == true),
               )),
         ),
+        GoRoute(
+            path: '/wishlist',
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (c, s) => _push(s, const WishlistScreen())),
         GoRoute(
             path: '/notifications',
             parentNavigatorKey: rootNavigatorKey,

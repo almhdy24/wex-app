@@ -10,6 +10,7 @@ import '../core/utils/spec_normalizer.dart';
 import '../core/widgets/fly_to_cart.dart';
 import '../data/models/product.dart';
 import '../features/cart/cart_controller.dart';
+import '../features/wishlist/presentation/wishlist_heart.dart';
 import 'icons.dart';
 import 'money_text.dart';
 import 'product_image.dart';
@@ -155,6 +156,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     if (cond.isNotEmpty)
                       PositionedDirectional(
                           top: 6, start: 6, child: AppTag(cond, dense: true)),
+                    PositionedDirectional(
+                        top: 0, end: 0, child: WishlistHeart(product: p)),
                   ]),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),

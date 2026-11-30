@@ -339,4 +339,19 @@ abstract final class Ar {
   static const themeSystem = 'حسب النظام';
   static const themeLight = 'فاتح';
   static const themeDark = 'داكن';
+
+  // Wishlist
+  static const wishlist = 'المفضلة';
+  static const wishlistEmptyTitle = 'لا توجد أجهزة في المفضلة';
+  static const wishlistEmptyBody = 'اضغط على القلب في أي جهاز لحفظه هنا.';
+  static const wishlistGuestNote = 'سجّل الدخول لحفظ المفضلة على حسابك.';
+  static const wishlistLoadError = 'تعذّر تحميل المفضلة';
+  static const wishlistFull = 'المفضلة ممتلئة. أزل جهازًا لإضافة غيره.';
+  static const wishlistAdded = 'تمت الإضافة إلى المفضلة';
+  static const wishlistRemoved = 'تمت الإزالة من المفضلة';
+  static String wishlistAdd(String name) => 'أضف $name إلى المفضلة';
+  static String wishlistRemove(String name) => 'أزل $name من المفضلة';
+  static String wishlistMerged(int n) => 'تمت إضافة $n إلى مفضلتك';
+  static String wishlistMergeProgress(int added, int left) =>
+      'تمت إضافة $added، تبقّى $left';
 }
