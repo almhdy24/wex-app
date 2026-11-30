@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Release: HTTPS only, system trust anchors only (no user-added CAs). The debug source set
-     (android/app/src/debug/res/xml) replaces this file to allow cleartext to a local API. -->
+<!-- HTTPS only, system trust anchors only (no user-added CAs). No cleartext exception exists:
+     debug builds are not produced in this project (see android/app/build.gradle.kts). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>

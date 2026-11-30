@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/providers.dart';
 import '../core/auth/auth_controller.dart';
@@ -202,30 +203,40 @@ class _SplashStageState extends State<SplashStage>
         ),
       ),
     );
-    return IgnorePointer(
-      // Taps are swallowed while the logo plays; they pass through during the hand-off.
-      ignoring: _phase != _Phase.intro,
-      child: AbsorbPointer(
-        child: Semantics(
-          container: true,
-          label: Ar.appName,
-          child: ExcludeSemantics(
-            child: AnimatedBuilder(
-              key: const Key('splash-overlay'),
-              animation: _out,
-              builder: (context, child) => Opacity(
-                opacity: 1 - _out.value,
-                child: Transform.scale(
-                  scale: _reduced ? 1 : 1 + 0.06 * _out.value,
-                  child: child,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+        // Light status and navigation icons on the navy backdrop while the splash is up.
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.light,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: IgnorePointer(
+          // Taps are swallowed while the logo plays; they pass through during the hand-off.
+          ignoring: _phase != _Phase.intro,
+          child: AbsorbPointer(
+            child: Semantics(
+              container: true,
+              label: Ar.appName,
+              child: ExcludeSemantics(
+                child: AnimatedBuilder(
+                  key: const Key('splash-overlay'),
+                  animation: _out,
+                  builder: (context, child) => Opacity(
+                    opacity: 1 - _out.value,
+                    child: Transform.scale(
+                      scale: _reduced ? 1 : 1 + 0.06 * _out.value,
+                      child: child,
+                    ),
+                  ),
+                  child: content,
                 ),
               ),
-              child: content,
             ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
 

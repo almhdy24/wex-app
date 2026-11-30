@@ -6,16 +6,16 @@ Nothing here was run on a device or in CI when it was written (Phase 5, no build
 | Job | When | What |
 |---|---|---|
 | `verify` | every push, PR, tag, manual | `tools/verify_ui.sh`, `tools/lint_copy.py`, `tools/check_contrast.py`, source manifest permissions, `flutter analyze`, `flutter test --exclude-tags golden` |
-| `release` | after `verify`, same triggers | release APK (sideload) + AAB (Play), obfuscated, signed with the upload key when the secrets exist (debug key otherwise), then the gates below, then artifacts |
+| `release` | after `verify`; pushes to `main`, `stabilize`, `feat/release-v1`, `v*` tags, and manual runs. NOT on pull requests (forks included): they get `verify` only, no build, no artifact | release APK (sideload) + AAB (Play), obfuscated, always signed with the upload key, then the gates below, then artifacts |
 
 Gates inside `release` (any failure fails the run):
 1. `verify_ui.sh` and `check_contrast.py` again.
 2. Dart obfuscation outputs exist: at least one `app.android-*.symbols` in `build/symbols/{apk,aab}` and a non-empty R8 `mapping.txt`.
 3. `tools/check_manifest.py --apk`: permissions of the built APK (aapt2) must be inside the allowed list: INTERNET, POST_NOTIFICATIONS, ACCESS_NETWORK_STATE, WAKE_LOCK, VIBRATE, `com.google.android.c2dm.permission.RECEIVE`, `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. The advertising id always fails. (The last five are added by firebase_messaging, flutter_local_notifications and androidx and are needed for push; `PLAY-CONSOLE-ANSWERS.md` in wex-web lists only the first two and must say the rest are push plumbing.)
 4. 16 KB pages: `zipalign -c -P 16 -v 4` on the APK (64-bit libs must read exactly `(OK)`), then `tools/check_16kb.py` on the APK and the AAB (ELF `PT_LOAD` alignment of every arm64-v8a / x86_64 library, plus stored and aligned in the APK). A failing line names the library, so the owning plugin is known: upgrade that plugin (or the NDK it was built with).
-5. Signed run: `jarsigner -verify` on the AAB; the upload certificate fingerprints go to the job summary.
+5. `tools/verify_signing.sh`: before the build the keystore from the secrets must open and its certificate must be the upload key; after the build the APK (`apksigner verify --print-certs`, v2/v3, exactly one signer) and the AAB (`jarsigner -verify`, `keytool -printcert -jarfile`) must carry that same SHA-256, and the APK must not be debuggable (`aapt2 dump badging` and manifest). Expected upload certificate SHA-256 (constant `UPLOAD_CERT_SHA256` in the workflow): `97:E2:34:69:7D:D9:41:CA:86:ED:A8:96:FD:03:D8:A4:2B:C1:B2:88:84:ED:E4:71:BC:66:0F:F1:00:B8:69:34`. If the upload key is ever replaced, change that constant in the same commit.
 
-Artifacts: `wex-app-release-signed` (or `wex-app-release-debug-signed-NOT-FOR-PLAY`): `app-release.aab`, `app-release.apk`; `wex-app-symbols-<run number>` (90 days): Dart symbols for AAB and APK + R8 `mapping-*.txt`. Keep the symbols of every build that reaches users.
+Artifacts: `wex-app-release`: `app-release.aab`, `app-release.apk`; `wex-app-symbols-<run number>` (90 days): Dart symbols for AAB and APK + R8 `mapping-*.txt`. Keep the symbols of every build that reaches users.
 
 ## Secrets and variables (GitHub, repo settings; exact names)
 Secrets:
@@ -28,7 +28,7 @@ Variables (Settings, Secrets and variables, Variables):
 - `API_BASE_URL`: production API base, for example `https://wex-technology.com/api/v1`. Empty means the app default (`WEX_ORIGIN` + `/api/v1`, origin `https://wex-technology.com`).
 - `STORE_URL`: the Play listing URL (`https://play.google.com/store/apps/details?id=com.wextechnology.wex_app`). Used by the update link and the rating prompt when `/app-config` has none.
 
-Passwords must not contain a backslash (they are written to `android/key.properties`, a Java properties file). The workflow writes `android/app/upload-keystore.jks` and `android/key.properties` at run time and deletes them at the end. Both are git-ignored. Never commit a keystore, a password or `key.properties`. Pull requests from forks have no secrets: they get the debug-signed fallback. A `v*` tag without the secrets fails.
+Passwords must not contain a backslash (they are written to `android/key.properties`, a Java properties file). The workflow writes `android/app/upload-keystore.jks` and `android/key.properties` at run time and deletes them at the end. Both are git-ignored. Never commit a keystore, a password or `key.properties`. The signing step fails fast, naming every secret that is missing or empty. There is no unsigned or debug build, anywhere.
 
 ## One-time setup
 1. Create the upload keystore on a trusted machine: `keytool -genkeypair -v -keystore wex-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`. Back it up offline (password manager and an encrypted copy). Losing it is recoverable only through Play support (upload key reset).
@@ -45,7 +45,7 @@ Passwords must not contain a backslash (they are written to `android/key.propert
 1. Make sure `verify` is green on the branch to release, and the wex-api production migrations are deployed (`php spark migrate --all`).
 2. Bump `version:` in `pubspec.yaml` (for example `1.3.0+1`), update `Env.appVersion` default and release notes, commit.
 3. Tag and push: `git tag v1.3.0 && git push origin v1.3.0` (or run the workflow manually on the branch).
-4. Wait for `verify` and `release` to be green. Download `wex-app-release-signed`.
+4. Wait for `verify` and `release` to be green. Download `wex-app-release`.
 5. Play Console, Testing, Internal testing, Create release, upload `app-release.aab`, paste the release notes, save and roll out. Add the tester emails or list; install from the opt-in link.
 6. Run the smoke path in wex-web `docs/RELEASE-CHECKLIST.md` section D on a real device (Android 13+ and one 16 KB-page device or the Android 15 16 KB emulator image if available).
 7. Closed or open testing (if the developer account requires it, see Play "Testing requirements"), then Production with a staged rollout (for example 10 %, 50 %, 100 %).
@@ -60,13 +60,18 @@ Decode a crash: `flutter symbolize -i stack.txt -d build/symbols/aab` (Dart fram
 - A known-good earlier AAB can be re-released only by rebuilding from its tag with a new run number (`workflow_dispatch` on the tag). Keep tags for every release.
 - API and web rollback steps: wex-web `docs/RELEASE-CHECKLIST.md` section F.
 
+## Debug and unsigned output is prevented here
+- Only `flutter build appbundle --release` and `flutter build apk --release` exist in the workflow.
+- `android/app/build.gradle.kts`: the release signing config is the only one used and has no fallback. A release task (`assemble|bundle|package|sign` + `Release`) without a complete `android/key.properties` (file present, `storeFile`, `storePassword`, `keyAlias`, `keyPassword` non-empty, keystore file exists) throws a `GradleException`. Any `assemble|bundle|package|install` + `Debug|Profile` task throws too, so a debug or profile artifact cannot be built by Gradle at all (this also means no `flutter run` on a device from this checkout). `isDebuggable = false` on release.
+- The workflow refuses to start building when any signing secret is empty, then checks the keystore certificate, then (after the build) the certificate of both artifacts and that the APK is not debuggable. Artifacts are uploaded only when every check passed.
+
 ## Android configuration summary (Phase 5.1)
 Versions are the ones in Flutter 3.47.9's own app template; none was changed.
 - `compileSdk = 36`, `targetSdk = 36` (pinned in `android/app/build.gradle.kts`; Flutter's defaults are also 36). `minSdk` = max(Flutter's 24, 23).
 - AGP 9.1.0, Kotlin 2.4.0, Gradle 9.3.1, JDK 17 source level (CI uses JDK 21 to run Gradle), NDK 28.2.13676358 (Flutter's `ndkVersion`; NDK r28 aligns native libraries to 16 KB by default). `google-services` plugin 4.4.2 (unchanged; the last green CI APK build used it with AGP 9.1.0).
 - Packaging: `jniLibs.useLegacyPackaging = false` (uncompressed, page-aligned libraries; no `extractNativeLibs`).
 - Release: R8 minify + resource shrink; `android/app/proguard-rules.pro` (Gson rules and models for flutter_local_notifications, flutter_secure_storage warnings, Play Core stubs); Dart `--obfuscate --split-debug-info`.
-- Manifest: `allowBackup=false`, `dataExtractionRules` and `fullBackupContent` exclude everything, `usesCleartextTraffic=false`, `networkSecurityConfig` HTTPS-only with system CAs; the debug build alone overlays `src/debug/res/xml/network_security_config.xml` to allow cleartext to `localhost`, `127.0.0.1`, `10.0.2.2`. `enableOnBackInvokedCallback=true` (predictive back). Advertising id removed with `tools:node="remove"`. Activity `exported` is explicit; the only exported component of ours is `MainActivity` (launcher and App Links).
+- Manifest: `allowBackup=false`, `dataExtractionRules` and `fullBackupContent` exclude everything, `usesCleartextTraffic=false`, `networkSecurityConfig` HTTPS-only with system CAs; there is no cleartext exception at all (no debug build exists). `enableOnBackInvokedCallback=true` (predictive back). Advertising id removed with `tools:node="remove"`. Activity `exported` is explicit; the only exported component of ours is `MainActivity` (launcher and App Links).
 - No logs in release: `AppLog` is a no-op under `kReleaseMode`; no debug banner.
 - Not done: native debug symbols (`ndk.debugSymbolLevel`) for the Play "no native debug symbols" notice (plugin libraries only); add `debugSymbolLevel = "SYMBOL_TABLE"` under `buildTypes.release.ndk` once a CI run shows the DSL accepts it under `android.newDsl=false`.
 

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
@@ -10,6 +12,8 @@ void main() {
   const reporter = NoopCrashReporter();
   guardedMain(reporter, () {
     WidgetsFlutterBinding.ensureInitialized();
+    // Same behaviour on every Android version as the enforced edge-to-edge of Android 15+.
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     installGlobalErrorHandlers(reporter);
     final container = ProviderContainer();
 

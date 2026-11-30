@@ -42,13 +42,20 @@ jobs:
       # PNGs under test/goldens/, and review the diff (docs/RELEASE.md).
       - run: flutter test --exclude-tags golden
 
-  # Release build: AAB for Google Play + APK for sideloading. Runs on pull requests too, because
-  # R8 / resource shrinking / manifest problems only show up in a release build. Signed with the
-  # upload key when the secrets exist, debug-signed otherwise (installable, NOT uploadable).
+  # Release build: AAB for Google Play + APK for sideloading. ALWAYS signed with the upload key.
+  # Owner rule: no debug, profile or unsigned build is ever produced. The job needs the signing
+  # secrets, so it runs on pushes (release branches, tags) and manual runs only: pull requests,
+  # forks included, get `verify` only, no build and no artifact. Gradle refuses debug/profile tasks
+  # and any release task without a complete key.properties (android/app/build.gradle.kts).
   release:
     needs: verify
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # SHA-256 of the upload certificate (a fingerprint is public). Every artifact must be signed
+      # by exactly this certificate or the job fails.
+      UPLOAD_CERT_SHA256: '97:E2:34:69:7D:D9:41:CA:86:ED:A8:96:FD:03:D8:A4:2B:C1:B2:88:84:ED:E4:71:BC:66:0F:F1:00:B8:69:34'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -67,31 +74,32 @@ jobs:
           bash tools/verify_ui.sh .
           python3 tools/check_contrast.py
 
-      - name: Upload keystore from secrets
-        id: signing
+      - name: Upload keystore from secrets (fails fast when anything is missing)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KS_B64" | base64 -d > android/app/upload-keystore.jks
-            {
-              printf 'storeFile=upload-keystore.jks\n'
-              printf 'storePassword=%s\n' "$KS_PASS"
-              printf 'keyAlias=%s\n' "$KEY_ALIAS"
-              printf 'keyPassword=%s\n' "$KEY_PASS"
-            } > android/key.properties
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-              echo "::error::Release tag without the signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)"
-              exit 1
-            fi
-            echo "::warning::Signing secrets not available: building with the debug key (not uploadable to Play)"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          missing=()
+          [ -n "$KS_B64" ]   || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$KS_PASS" ]  || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+          [ -n "$KEY_PASS" ] || missing+=(ANDROID_KEY_PASSWORD)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing or empty repository secrets: ${missing[*]}. Add them under Settings, Secrets and variables, Actions. There is no unsigned or debug fallback."
+            exit 1
           fi
+          echo "$KS_B64" | base64 -d > android/app/upload-keystore.jks
+          [ -s android/app/upload-keystore.jks ] || { echo "::error::ANDROID_KEYSTORE_BASE64 did not decode to a keystore"; exit 1; }
+          {
+            printf 'storeFile=upload-keystore.jks\n'
+            printf 'storePassword=%s\n' "$KS_PASS"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASS"
+          } > android/key.properties
+          KS_PASS="$KS_PASS" bash tools/verify_signing.sh keystore android/app/upload-keystore.jks "$KEY_ALIAS" "$UPLOAD_CERT_SHA256"
 
       - name: Build release APK and AAB
         env:
@@ -143,19 +151,8 @@ jobs:
           python3 tools/check_16kb.py "$APK"
           python3 tools/check_16kb.py build/app/outputs/bundle/release/app-release.aab
 
-      - name: Verify AAB signature and print the upload certificate
-        if: steps.signing.outputs.signed == 'true'
-        env:
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          jarsigner -verify build/app/outputs/bundle/release/app-release.aab
-          {
-            echo '### Upload certificate (give SHA-256 to the web team only for non-Play installs; Play signing key comes from the console)'
-            echo '```'
-            keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -E 'Owner|SHA1|SHA256'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Signed by the upload key, v2/v3, not debuggable
+        run: bash tools/verify_signing.sh artifacts build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab "$UPLOAD_CERT_SHA256"
 
       - name: Remove signing material
         if: always()
@@ -163,7 +160,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wex-app-release-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'debug-signed-NOT-FOR-PLAY' }}
+          name: wex-app-release
           path: |
             build/app/outputs/bundle/release/app-release.aab
             build/app/outputs/flutter-apk/app-release.apk

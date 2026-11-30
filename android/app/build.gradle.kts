@@ -7,15 +7,53 @@ plugins {
     id("com.google.gms.google-services")
 }
 
-// Release signing comes from android/key.properties, which CI writes from secrets (docs/RELEASE.md):
+// Release signing is REQUIRED and comes from android/key.properties, which CI writes from secrets
+// (docs/RELEASE.md):
 //   storeFile=upload-keystore.jks   (relative to android/app)   storePassword=  keyAlias=  keyPassword=
-// Without it (local builds, pull requests) the release build is signed with the debug key so it
-// still installs, and is NOT uploadable to Play.
+// There is no fallback signing: a release task with a missing or incomplete key setup fails the
+// build, and debug / profile artifacts are refused outright (owner rule: never ship or produce a
+// debug or unsigned build).
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseKey = keystorePropertiesFile.exists()
-if (hasReleaseKey) {
+if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun signingProblem(): String? {
+    if (!keystorePropertiesFile.exists()) {
+        return "android/key.properties is missing"
+    }
+    val empty = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    if (empty.isNotEmpty()) {
+        return "android/key.properties has empty or missing values: " + empty.joinToString(", ")
+    }
+    val store = file(keystoreProperties.getProperty("storeFile"))
+    if (!store.isFile) {
+        return "the keystore file " + store.path + " does not exist"
+    }
+    return null
+}
+
+val releaseSigningProblem: String? = signingProblem()
+
+gradle.taskGraph.whenReady {
+    val names = allTasks.map { it.name }
+    val debugLike = names.filter { Regex("^(assemble|bundle|package|install)(Debug|Profile)").containsMatchIn(it) }
+    if (debugLike.isNotEmpty()) {
+        throw GradleException(
+            "Debug and profile builds are not allowed in this project (" + debugLike.first() +
+                "). Only signed release builds: flutter build appbundle --release / flutter build apk --release (CI)."
+        )
+    }
+    val releaseBuild = names.any { Regex("^(assemble|bundle|package|sign)Release").containsMatchIn(it) }
+    if (releaseBuild && releaseSigningProblem != null) {
+        throw GradleException(
+            "Release signing is not configured: " + releaseSigningProblem +
+                ". Provide the upload keystore (CI writes it from the ANDROID_KEYSTORE_* secrets, see docs/RELEASE.md). " +
+                "There is no debug or unsigned fallback."
+        )
+    }
 }
 
 android {
@@ -48,7 +86,7 @@ android {
 
     signingConfigs {
         create("release") {
-            if (hasReleaseKey) {
+            if (releaseSigningProblem == null) {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
@@ -68,9 +106,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig =
-                if (hasReleaseKey) signingConfigs.getByName("release")
-                else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+            isDebuggable = false
             // R8 + resource shrinking. The Flutter Gradle plugin also enables both and adds
             // proguard-rules.pro automatically; stated here so it is explicit and reviewable.
             isMinifyEnabled = true
