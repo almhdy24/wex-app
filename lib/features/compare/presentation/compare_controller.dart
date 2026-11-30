@@ -4,9 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/storage/key_value_store.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../data/models/product.dart';
-import '../../wishlist/presentation/wishlist_controller.dart'
-    show keyValueStoreProvider;
 import '../data/api_compare_repository.dart';
 import '../domain/compare_repository.dart';
 import '../domain/compare_table.dart';
@@ -66,8 +65,11 @@ class CompareController extends StateNotifier<List<ProductListItem>> {
 }
 
 final compareControllerProvider =
-    StateNotifierProvider<CompareController, List<ProductListItem>>(
-        (ref) => CompareController(ref.read(keyValueStoreProvider)));
+    StateNotifierProvider<CompareController, List<ProductListItem>>((ref) {
+  // Rebuilt on sign-in/sign-out: signing out clears the stored list, the new state reads it.
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return CompareController(ref.read(keyValueStoreProvider));
+});
 
 final compareRepositoryProvider = Provider<CompareRepository>(
     (ref) => ApiCompareRepository(ref.read(serverTimeApiProvider)));

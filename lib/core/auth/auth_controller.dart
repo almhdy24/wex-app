@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../data/models/auth_tokens.dart';
 import '../../data/models/user.dart';
+import '../../data/repositories/me_repository.dart';
 import '../errors/failure.dart';
 import '../logging/app_log.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
+import '../storage/key_value_store.dart';
+import '../storage/storage_providers.dart';
 import 'auth_repository.dart';
 import 'token_store.dart';
 
@@ -196,15 +199,55 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
+  /// Fresh Google ID token for re-authentication (account deletion), without signing in again.
+  /// Null when the customer closed the Google dialog.
+  Future<String?> requestGoogleIdToken() async {
+    final google = GoogleSignIn(
+      serverClientId: googleServerClientId,
+      scopes: const ['email', 'profile'],
+    );
+    try {
+      await google
+          .signOut(); // force the account chooser: this is a fresh confirmation
+      final account = await google.signIn();
+      if (account == null) return null;
+      return (await account.authentication).idToken;
+    } catch (e, st) {
+      AppLog.w('google re-authentication failed', e, st);
+      return null;
+    }
+  }
+
+  /// Re-reads /me (pending deletion date, notification preference).
+  Future<void> refreshProfile() async {
+    if (!state.isAuthenticated) return;
+    try {
+      final me = await MeRepository(_api).me();
+      if (mounted) state = state.copyWith(user: me);
+    } on ApiException catch (e) {
+      AppLog.w('profile refresh failed: ${e.failure}');
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _repo.logout(_tokens?.refreshToken ?? await _store.readRefresh());
     } on ApiException catch (e) {
       AppLog.w('logout call failed (ignored): ${e.failure}');
     }
+    await _forget(deletion: false);
+  }
+
+  /// The server already revoked every session (account deletion requested): forget the session and
+  /// the account's data on this device without calling the API.
+  Future<void> signOutLocally({bool deletion = true}) =>
+      _forget(deletion: deletion);
+
+  Future<void> _forget({required bool deletion}) async {
     _tokens = null;
     _api.dio.options.headers.remove('Authorization');
     await _store.clear();
+    await clearLocalData(_ref.read(keyValueStoreProvider), deletion: deletion);
     if (mounted) state = state.copyWith(clearUser: true);
   }
 }

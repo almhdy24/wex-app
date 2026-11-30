@@ -31,7 +31,8 @@ class AppNotification {
       createdAt: createdAt);
 
   /// 'orders' | 'promos' (mirrors NotificationService::GROUPS).
-  bool get isPromo => type == 'announcement' || type == 'price_alert';
+  bool get isPromo =>
+      type == 'announcement' || type == 'price_alert' || type == 'back_in_stock';
 
   /// Where a tap should go: order first, then a server deep link, otherwise nowhere.
   String? get route {
@@ -40,6 +41,11 @@ class AppNotification {
     }
     final d = deepLink ?? url;
     if (d != null && d.startsWith('/')) return d;
+    // Account notices have no link of their own: the account screen shows the state.
+    if (type == 'account_deletion_requested' ||
+        type == 'account_deletion_cancelled') {
+      return '/account';
+    }
     return null;
   }
 

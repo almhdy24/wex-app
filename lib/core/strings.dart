@@ -470,4 +470,40 @@ abstract final class Ar {
   static const timelineFailed = 'انتهت هنا';
   static String timelineStepLabel(String label, String state) =>
       'الخطوة: $label، $state';
+
+  // Account: deletion, export, policies
+  static const deleteAccount = 'حذف الحساب';
+  static const deleteAccountTitle = 'حذف حسابك';
+  static const deleteIntroLead = 'قبل أن تتابع، هذا ما سيحدث:';
+  static const deletePoint1 = 'نحذف بيانات حسابك الشخصية بعد فترة سماح.';
+  static const deletePoint2 = 'تبقى الطلبات السابقة كسجلات بلا بيانات شخصية.';
+  static const deletePoint3 =
+      'خلال فترة السماح يمكنك التراجع بتسجيل الدخول مرة أخرى.';
+  static const deleteSendCode = 'أرسل رمز التحقق إلى بريدك';
+  static const deleteWithGoogle = 'التأكيد عبر Google';
+  static String deleteCodeSent(String email) => 'أرسلنا رمز التحقق إلى\n$email';
+  static const deleteConfirm = 'تأكيد حذف الحساب';
+  static const deleteResend = 'إعادة إرسال الرمز';
+  static const deleteRequested = 'تم تسجيل طلب الحذف';
+  static String deleteScheduledOn(String date) => 'سيُحذف حسابك في $date.';
+  static const deleteScheduledSoon = 'سيُحذف حسابك بعد فترة السماح.';
+  static const deleteUndoHint =
+      'للتراجع، سجّل الدخول مرة أخرى قبل هذا التاريخ.';
+  static const deleteBackToStore = 'العودة إلى المتجر';
+  static const deleteGoogleFailed =
+      'تعذّر التأكيد عبر Google. جرّب رمز البريد الإلكتروني.';
+  static String deletionPendingBanner(String date) =>
+      'حسابك مجدول للحذف في $date';
+  static const deletionCancel = 'إلغاء الحذف';
+  static const deletionCancelled = 'تم إلغاء طلب الحذف';
+  static const exportData = 'تصدير بياناتي';
+  static const exportReadyTitle = 'بياناتك جاهزة';
+  static const exportReadyBody =
+      'الملف نص بصيغة JSON يضم بياناتك الشخصية. احتفظ به في مكان آمن.';
+  static const exportShare = 'مشاركة الملف';
+  static const exportCopy = 'نسخ النص';
+  static const exportCopied = 'تم نسخ بياناتك';
+  static const exportLoading = 'جارٍ تجهيز بياناتك';
+  static const policiesHeading = 'السياسات';
+  static const accountDataHeading = 'بياناتك';
 }

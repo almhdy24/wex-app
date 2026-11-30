@@ -15,7 +15,7 @@ import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/data/models/promotion.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
-import 'package:wex_app/features/account/account_screen.dart';
+import 'package:wex_app/features/account/presentation/account_screen.dart';
 import 'package:wex_app/features/cart/cart_screen.dart';
 import 'package:wex_app/features/orders/presentation/orders_screen.dart';
 import 'package:wex_app/ui/product_card.dart';

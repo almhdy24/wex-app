@@ -273,10 +273,16 @@ class _SwipeBg extends StatelessWidget {
       );
 }
 
-IconData _iconFor(String type) {
+IconData _iconFor(String type) => notificationIcon(type);
+
+/// Icon per notification type (orders by default).
+IconData notificationIcon(String type) {
   if (type.startsWith('payment')) return LucideIcons.creditCard;
   if (type == 'price_lock_expiring') return LucideIcons.clock;
+  if (type == 'back_in_stock') return LucideIcons.packageCheck;
   if (type == 'announcement' || type == 'price_alert') return LucideIcons.tag;
+  if (type == 'account_deletion_requested') return LucideIcons.userX;
+  if (type == 'account_deletion_cancelled') return LucideIcons.userCheck;
   return LucideIcons.package;
 }
 

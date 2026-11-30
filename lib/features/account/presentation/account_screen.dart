@@ -1,19 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/env.dart';
-import '../../app/providers.dart';
-import '../../core/auth/auth_controller.dart';
-import '../../core/design/palette.dart';
-import '../../core/design/spacing.dart';
-import '../../core/design/typography.dart';
-import '../../core/strings.dart';
-import '../../core/utils/launchers.dart';
-import '../../ui/app_scaffold.dart';
-import '../../ui/app_top_bar.dart';
-import '../../ui/buttons.dart';
-import '../../ui/icons.dart';
+import '../../../app/env.dart';
+import '../../../app/providers.dart';
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
+import '../../../core/strings.dart';
+import '../../../core/utils/launchers.dart';
+import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_top_bar.dart';
+import '../../../ui/buttons.dart';
+import '../../../ui/icons.dart';
+import 'account_widgets.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -22,6 +25,7 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final shop = ref.watch(shopProvider).valueOrNull;
+    final config = ref.watch(appConfigProvider.select((s) => s.config));
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final chevron = rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight;
 
@@ -30,6 +34,10 @@ class AccountScreen extends ConsumerWidget {
       body: ListView(
         padding: AppScaffold.listPadding(context, top: 8),
         children: [
+          if (auth.user?.deletionScheduledAt != null) ...[
+            const PendingDeletionBanner(),
+            const SizedBox(height: 16),
+          ],
           if (auth.isAuthenticated)
             Row(children: [
               Container(
@@ -123,23 +131,24 @@ class AccountScreen extends ConsumerWidget {
               'الأسئلة الشائعة',
               () => context.push('/faq')
             ),
-            (
-              LucideIcons.fileText,
-              'الشروط والأحكام',
-              () => context.push('/pages/terms')
-            ),
-            (
-              LucideIcons.shieldCheck,
-              'سياسة الخصوصية',
-              () => context.push('/pages/privacy')
-            ),
-            (
-              LucideIcons.undo2,
-              'سياسة الاستلام والإرجاع',
-              () => context.push('/pages/returns')
-            ),
+            for (final p in policies)
+              (p.$1, p.$2, () => openPolicy(config.policyUrl(p.$3))),
           ]),
           if (auth.isAuthenticated) ...[
+            const SizedBox(height: 24),
+            const _GroupTitle(Ar.accountDataHeading),
+            _Group(chevron: chevron, items: [
+              (
+                LucideIcons.download,
+                Ar.exportData,
+                () => unawaited(exportMyData(context, ref))
+              ),
+              (
+                LucideIcons.userX,
+                Ar.deleteAccount,
+                () => context.push('/account/delete')
+              ),
+            ]),
             const SizedBox(height: 24),
             _Group(chevron: null, danger: true, items: [
               (

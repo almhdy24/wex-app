@@ -43,8 +43,8 @@ List<TimelineStep> buildOrderTimeline({
 }) {
   final first = events.isEmpty ? null : events.first;
   final last = events.isEmpty ? null : events.last;
-  final created =
-      TimelineStep('created', _created, TimelineState.done, at: first?.createdAt);
+  final created = TimelineStep('created', _created, TimelineState.done,
+      at: first?.createdAt);
 
   if (status == OrderStatus.cancelled || status == OrderStatus.expired) {
     return [
@@ -89,7 +89,9 @@ List<TimelineStep> buildOrderTimeline({
   final done = TimelineStep(
       'completed',
       orderStatusLabel(OrderStatus.completed),
-      status == OrderStatus.completed ? TimelineState.done : TimelineState.upcoming,
+      status == OrderStatus.completed
+          ? TimelineState.done
+          : TimelineState.upcoming,
       at: status == OrderStatus.completed ? last?.createdAt : null);
 
   return [created, payment, fulfil, done];

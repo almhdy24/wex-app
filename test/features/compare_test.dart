@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
+import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/features/compare/domain/compare_repository.dart';
 import 'package:wex_app/features/compare/domain/compare_table.dart';
 import 'package:wex_app/features/compare/presentation/compare_controller.dart';
 import 'package:wex_app/features/compare/presentation/compare_screen.dart';
-import 'package:wex_app/features/wishlist/presentation/wishlist_controller.dart';
 
 import '../support/harness.dart';
 

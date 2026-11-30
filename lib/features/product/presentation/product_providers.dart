@@ -2,9 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/platform/share_service.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../data/models/product.dart';
-import '../../wishlist/presentation/wishlist_controller.dart'
-    show keyValueStoreProvider;
 import '../data/product_data.dart';
 import '../domain/product_alert.dart';
 import '../domain/product_meta.dart';
@@ -58,5 +57,8 @@ class RecentlyViewedController extends StateNotifier<List<ProductListItem>> {
 
 final recentlyViewedProvider =
     StateNotifierProvider<RecentlyViewedController, List<ProductListItem>>(
-        (ref) => RecentlyViewedController(
-            RecentlyViewedStore(ref.read(keyValueStoreProvider))));
+        (ref) {
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return RecentlyViewedController(
+      RecentlyViewedStore(ref.read(keyValueStoreProvider)));
+});

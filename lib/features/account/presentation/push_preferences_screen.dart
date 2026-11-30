@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/providers.dart';
-import '../../core/design/palette.dart';
-import '../../core/design/typography.dart';
-import '../../core/network/api_exception.dart';
-import '../../core/strings.dart';
-import '../../ui/app_scaffold.dart';
-import '../../ui/app_toast.dart';
-import '../../ui/app_top_bar.dart';
-import '../../ui/buttons.dart';
-import '../../ui/icons.dart';
-import '../../ui/states.dart';
-import '../push/push_permission.dart';
+import '../../../app/providers.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/typography.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/strings.dart';
+import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_toast.dart';
+import '../../../ui/app_top_bar.dart';
+import '../../../ui/buttons.dart';
+import '../../../ui/icons.dart';
+import '../../../ui/states.dart';
+import '../../push/push_permission.dart';
 
 class PushPreferencesScreen extends ConsumerWidget {
   const PushPreferencesScreen({super.key});

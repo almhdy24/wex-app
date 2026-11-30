@@ -4,6 +4,7 @@ import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/errors/failure.dart';
 import 'package:wex_app/core/network/api_exception.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
+import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/features/wishlist/data/local_wishlist_store.dart';
 import 'package:wex_app/features/wishlist/domain/wishlist_merge.dart';

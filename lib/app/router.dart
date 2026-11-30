@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/widgets/wex_scaffold_shell.dart';
-import '../features/account/account_screen.dart';
-import '../features/account/push_preferences_screen.dart';
+import '../features/account/presentation/account_screen.dart';
+import '../features/account/presentation/delete_account_screen.dart';
+import '../features/account/presentation/push_preferences_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/verify_screen.dart';
 import '../features/cart/cart_screen.dart';
@@ -119,6 +120,10 @@ GoRouter _build() => GoRouter(
             path: '/notifications',
             parentNavigatorKey: rootNavigatorKey,
             pageBuilder: (c, s) => _push(s, const NotificationsScreen())),
+        GoRoute(
+            path: '/account/delete',
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (c, s) => _push(s, const DeleteAccountScreen())),
         GoRoute(
             path: '/push-preferences',
             parentNavigatorKey: rootNavigatorKey,

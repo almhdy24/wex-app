@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
+import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/data/models/image_variants.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/features/product/data/product_data.dart';
@@ -13,7 +14,6 @@ import 'package:wex_app/features/product/domain/product_share.dart';
 import 'package:wex_app/features/product/domain/recently_viewed.dart';
 import 'package:wex_app/features/product/presentation/product_providers.dart';
 import 'package:wex_app/features/product/presentation/product_widgets.dart';
-import 'package:wex_app/features/wishlist/presentation/wishlist_controller.dart';
 import 'package:wex_app/ui/product_card.dart';
 
 import '../support/harness.dart';

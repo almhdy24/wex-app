@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/storage/key_value_store.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../core/strings.dart';
 import '../../../data/models/product.dart';
 import '../../../ui/app_toast.dart';
@@ -150,9 +150,6 @@ class WishlistController extends StateNotifier<WishlistState> {
 
 final wishlistRepositoryProvider = Provider<WishlistRepository>(
     (ref) => ApiWishlistRepository(ref.read(serverTimeApiProvider)));
-
-final keyValueStoreProvider =
-    Provider<KeyValueStore>((ref) => const PrefsKeyValueStore());
 
 final localWishlistStoreProvider = Provider<LocalWishlistStore>(
     (ref) => KeyValueWishlistStore(ref.read(keyValueStoreProvider)));

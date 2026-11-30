@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../wishlist/presentation/wishlist_controller.dart'
-    show keyValueStoreProvider;
+import '../../../core/storage/storage_providers.dart';
 import '../data/search_data.dart';
 import '../domain/search_models.dart';
 

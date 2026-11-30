@@ -8,6 +8,9 @@ class User {
   final bool googleLinked;
   final bool emailNotifications;
 
+  /// Set while an account deletion is pending (the day the account will be removed).
+  final DateTime? deletionScheduledAt;
+
   const User({
     required this.id,
     required this.name,
@@ -17,6 +20,7 @@ class User {
     this.avatarUrl,
     this.googleLinked = false,
     this.emailNotifications = true,
+    this.deletionScheduledAt,
   });
 
   factory User.fromJson(Map<String, dynamic> j) => User(
@@ -28,5 +32,7 @@ class User {
         avatarUrl: j['avatar_url']?.toString(),
         googleLinked: j['google_linked'] == true,
         emailNotifications: j['email_notifications'] != false,
+        deletionScheduledAt:
+            DateTime.tryParse((j['deletion_scheduled_at'] ?? '').toString()),
       );
 }

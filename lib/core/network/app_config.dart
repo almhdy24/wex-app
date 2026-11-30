@@ -22,6 +22,9 @@ class AppConfig {
   final Map<String, bool> featureFlags;
   final String storeUrl;
 
+  /// `policy_urls`: privacy, terms, returns. Paths (`/terms`) or full https URLs.
+  final Map<String, String> policyUrls;
+
   /// True when parsed from a server response (live or cached), false for built-in defaults.
   final bool loaded;
 
@@ -35,11 +38,16 @@ class AppConfig {
     this.priceLockHours = 4,
     this.featureFlags = const {},
     this.storeUrl = '',
+    this.policyUrls = const {},
     this.loaded = false,
   });
 
   static const defaultMaintenance = 'المتجر في صيانة قصيرة. نعود قريبًا.';
   static const defaults = AppConfig();
+
+  /// Policy link for [kind] (privacy | terms | returns), the server's value or its default path.
+  String policyUrl(String kind) =>
+      policyUrls[kind] ?? _defaultPolicyPaths[kind] ?? '';
 
   /// Flags default to ON when the server did not send them (never hide a feature by accident).
   bool flag(String name) => featureFlags[name] ?? true;
@@ -66,6 +74,12 @@ class AppConfig {
       priceLockHours: lock is num && lock >= 1 ? lock.round() : 4,
       featureFlags: flags,
       storeUrl: (j['store_url'] ?? '').toString(),
+      policyUrls: {
+        if (j['policy_urls'] is Map)
+          for (final e in (j['policy_urls'] as Map).entries)
+            if (e.value is String && (e.value as String).trim().isNotEmpty)
+              e.key.toString(): (e.value as String).trim()
+      },
       loaded: true,
     );
   }
@@ -77,6 +91,12 @@ class AppConfig {
 
   static Map<int, DayHours?>? _hours(Object? raw) => parseStoreHours(raw);
 }
+
+const _defaultPolicyPaths = {
+  'privacy': '/privacy-policy',
+  'terms': '/terms',
+  'returns': '/returns',
+};
 
 /// Compares dotted versions numerically: negative when [a] < [b].
 int compareVersions(String a, String b) {
