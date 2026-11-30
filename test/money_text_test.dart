@@ -25,14 +25,14 @@ void main() {
         (t) async {
       await _pump(
           t,
-          Padding(
-            padding: const EdgeInsets.all(16),
+          const Padding(
+            padding: EdgeInsets.all(16),
             child: Row(children: [
-              const Text('الإجمالي'),
-              const SizedBox(width: 8),
+              Text('الإجمالي'),
+              SizedBox(width: 8),
               MoneyText.large(big, flex: true),
-              const SizedBox(width: 8),
-              const SizedBox(width: 48, height: 48),
+              SizedBox(width: 8),
+              SizedBox(width: 48, height: 48),
             ]),
           ),
           scale);
@@ -81,11 +81,11 @@ void main() {
   testWidgets('dark mode renders the same text, no overflow', (t) async {
     await _pump(
         t,
-        Padding(
-          padding: const EdgeInsets.all(16),
+        const Padding(
+          padding: EdgeInsets.all(16),
           child: Row(children: [
             MoneyText(big, flex: true),
-            const SizedBox(width: 48, height: 48),
+            SizedBox(width: 48, height: 48),
           ]),
         ),
         2.0,
