@@ -1,8 +1,8 @@
-name: CI (analyze, test, build APK)
+name: CI (analyze, test, release build)
 
 on:
   push:
-    branches: [ main, stabilize ]
+    branches: [ main, stabilize, feat/release-v1 ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
@@ -11,6 +11,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.9   # pinned to the local dev version (parity with the phone)
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.9   # pinned to the local dev version (parity with the phone)
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter --version
       - run: flutter pub get
@@ -28,33 +34,148 @@ jobs:
         run: python3 tools/lint_copy.py
       - name: Contrast table
         run: python3 tools/check_contrast.py
+      - name: Source manifest permissions
+        run: python3 tools/check_manifest.py --manifest android/app/src/main/AndroidManifest.xml
       - run: flutter analyze
+      # Golden tests (tag `golden`) are compared on one machine only. After an intentional visual
+      # change refresh them locally with `flutter test --update-goldens --tags golden`, commit the
+      # PNGs under test/goldens/, and review the diff (docs/RELEASE.md).
       - run: flutter test --exclude-tags golden
 
-  build-apk:
-    # Only build the APK on demand (tag or manual) — not every push. Final app build.
+  # Release build: AAB for Google Play + APK for sideloading. Runs on pull requests too, because
+  # R8 / resource shrinking / manifest problems only show up in a release build. Signed with the
+  # upload key when the secrets exist, debug-signed otherwise (installable, NOT uploadable).
+  release:
     needs: verify
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '21' }
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.9   # pinned to the local dev version (parity with the phone)
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      # HelioHost-hosted API is same-origin by default; override per flavor if needed.
-      - name: Build debug APK (release on tag)
+
+      - name: UI rules and contrast (release gate)
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            flutter build apk --release --dart-define=WEX_ORIGIN=https://wex-technology.com
+          bash tools/verify_ui.sh .
+          python3 tools/check_contrast.py
+
+      - name: Upload keystore from secrets
+        id: signing
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KS_B64" | base64 -d > android/app/upload-keystore.jks
+            {
+              printf 'storeFile=upload-keystore.jks\n'
+              printf 'storePassword=%s\n' "$KS_PASS"
+              printf 'keyAlias=%s\n' "$KEY_ALIAS"
+              printf 'keyPassword=%s\n' "$KEY_PASS"
+            } > android/key.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            flutter build apk --debug --dart-define=WEX_ORIGIN=https://wex-technology.com
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              echo "::error::Release tag without the signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)"
+              exit 1
+            fi
+            echo "::warning::Signing secrets not available: building with the debug key (not uploadable to Play)"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Build release APK and AAB
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          STORE_URL: ${{ vars.STORE_URL }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -n 's/^version: *\([0-9][0-9.]*\)+.*/\1/p' pubspec.yaml)"
+          [ -n "$VERSION_NAME" ] || { echo "::error::cannot read version from pubspec.yaml"; exit 1; }
+          COMMON=(--release --obfuscate --build-number="$BUILD_NUMBER"
+                  --dart-define=ENV=production
+                  --dart-define=APP_VERSION="$VERSION_NAME"
+                  --dart-define=API_BASE_URL="$API_BASE_URL"
+                  --dart-define=STORE_URL="$STORE_URL")
+          mkdir -p build/symbols/apk build/symbols/aab build/mapping
+          flutter build apk "${COMMON[@]}" --split-debug-info=build/symbols/apk
+          cp build/app/outputs/mapping/release/mapping.txt build/mapping/mapping-apk.txt
+          flutter build appbundle "${COMMON[@]}" --split-debug-info=build/symbols/aab
+          cp build/app/outputs/mapping/release/mapping.txt build/mapping/mapping-aab.txt
+
+      - name: Require obfuscation outputs (fails the build when missing)
+        run: |
+          set -euo pipefail
+          for d in apk aab; do
+            n="$(find "build/symbols/$d" -name 'app.android-*.symbols' -size +0 | wc -l)"
+            [ "$n" -ge 1 ] || { echo "::error::no Dart debug symbols in build/symbols/$d (was --obfuscate --split-debug-info applied?)"; exit 1; }
+            [ -s "build/mapping/mapping-$d.txt" ] || { echo "::error::R8 mapping.txt missing or empty ($d): minify did not run"; exit 1; }
+          done
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/bundle/release/app-release.aab
+          ls -l build/symbols/aab build/mapping
+
+      - name: Permissions of the built APK (allowed list only)
+        run: python3 tools/check_manifest.py --apk build/app/outputs/flutter-apk/app-release.apk
+
+      - name: 16 KB page alignment (zipalign + ELF segments)
+        run: |
+          set -euo pipefail
+          ZIPALIGN="$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)"
+          echo "zipalign: $ZIPALIGN"
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK" | tee build/zipalign.txt || true
+          # 64-bit libraries must be stored uncompressed and 16 KB aligned: exactly "(OK)".
+          if grep -E 'lib/(arm64-v8a|x86_64)/.*\.so' build/zipalign.txt | grep -vE '\(OK\)$'; then
+            echo "::error::the libraries listed above are not 16 KB aligned (the plugin that ships them needs an update)"
+            exit 1
+          fi
+          python3 tools/check_16kb.py "$APK"
+          python3 tools/check_16kb.py build/app/outputs/bundle/release/app-release.aab
+
+      - name: Verify AAB signature and print the upload certificate
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+          {
+            echo '### Upload certificate (give SHA-256 to the web team only for non-Play installs; Play signing key comes from the console)'
+            echo '```'
+            keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -E 'Owner|SHA1|SHA256'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/key.properties android/app/upload-keystore.jks
+
       - uses: actions/upload-artifact@v4
         with:
-          name: wex-app-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          name: wex-app-release-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'debug-signed-NOT-FOR-PLAY' }}
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
           retention-days: 30
+      # Keep these for every build that reaches users: they decode crashes (flutter symbolize)
+      # and R8 stack traces (retrace).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wex-app-symbols-${{ github.run_number }}
+          path: |
+            build/symbols/
+            build/mapping/
+          if-no-files-found: error
+          retention-days: 90
