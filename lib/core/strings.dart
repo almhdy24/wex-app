@@ -371,4 +371,43 @@ abstract final class Ar {
   static const compareCheapest = 'الأقل سعرًا';
   static String compareTrayLabel(int n) => 'المقارنة، $n من 3 أجهزة';
   static String compareRemoveItem(String name) => 'أزل $name من المقارنة';
+
+  // Search and filters
+  static const searchRecent = 'عمليات البحث الأخيرة';
+  static const searchClearRecent = 'مسح السجل';
+  static String searchRemoveRecent(String t) => 'احذف $t من السجل';
+  static String searchFor(String t) => 'ابحث عن $t';
+  static const searchBrandPrefix = 'الماركة';
+  static const searchClose = 'إغلاق البحث';
+  static const searchClearText = 'مسح النص';
+  static const searchNoResultsTitle = 'لم نجد نتائج مطابقة';
+  static const searchNoResultsBody =
+      'جرّب كلمة أخرى، أو تصفّح قسمًا، أو راسلنا على واتساب.';
+  static const browseCategories = 'تصفّح الأقسام';
+  static String waLookingFor(String t) => 'مرحبًا، أبحث عن: $t';
+  static const filterTitle = 'تصفية النتائج';
+  static const filterShow = 'عرض النتائج';
+  static const filterClearAll = 'إزالة الكل';
+  static const filterButton = 'تصفية';
+  static String filterButtonCount(int n) => 'تصفية ($n)';
+  static const filterCondition = 'الحالة';
+  static const filterBrand = 'الماركة';
+  static const filterPrice = 'السعر (ج.س)';
+  static const filterFrom = 'من';
+  static const filterTo = 'إلى';
+  static const filterInStock = 'المتوفر فقط';
+  static const filterFacetsLoading = 'جارٍ تحميل خيارات التصفية';
+  static const filterFacetsError = 'تعذّر تحميل خيارات التصفية الإضافية.';
+  static String facetOption(String label, int count) => '$label ($count)';
+  static String activeFilterRemove(String label) => 'أزل تصفية $label';
+  static const activeFilterClearAll = 'مسح التصفية';
+  static String priceRangeLabel(String? min, String? max) {
+    if (min != null && max != null) return '$min - $max';
+    if (min != null) return 'من $min';
+    return 'حتى ${max ?? ''}';
+  }
+
+  static const sortFeatured = 'المميزة أولًا';
+  static const loadMoreError = 'تعذّر تحميل المزيد.';
+  static const catalogTitle = 'المتجر';
 }

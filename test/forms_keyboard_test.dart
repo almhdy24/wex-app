@@ -13,7 +13,11 @@ import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/data/repositories/product_repository.dart';
 import 'package:wex_app/features/auth/login_screen.dart';
 import 'package:wex_app/features/auth/verify_screen.dart';
-import 'package:wex_app/features/catalog/catalog_screen.dart';
+import 'package:wex_app/features/catalog/domain/catalog_query.dart';
+import 'package:wex_app/features/catalog/domain/facets.dart';
+import 'package:wex_app/features/catalog/domain/product_listing_repository.dart';
+import 'package:wex_app/features/catalog/presentation/catalog_controller.dart';
+import 'package:wex_app/features/catalog/presentation/catalog_screen.dart';
 import 'package:wex_app/features/checkout/checkout_screen.dart';
 import 'package:wex_app/ui/buttons.dart';
 
@@ -37,6 +41,15 @@ class _EmptyProducts extends ProductRepository {
   @override
   Future<ProductPage> list(ProductQuery q) async =>
       ProductPage(const [], PageMeta.fromJson(null));
+}
+
+class _EmptyListing implements ProductListingRepository {
+  @override
+  Future<CursorPage> list(CatalogQuery query,
+          {String? cursor, int limit = 20}) async =>
+      const CursorPage([], null, false, 0);
+  @override
+  Future<Facets> facets(CatalogQuery query) async => Facets.empty;
 }
 
 final _cartPrefs = <String, Object>{
@@ -68,6 +81,7 @@ List<Override> _common({bool signedIn = true}) => [
       cartQuoteProvider.overrideWith((ref, args) async => null),
       promotionsProvider.overrideWith((ref, placement) async => const []),
       productRepositoryProvider.overrideWithValue(_EmptyProducts()),
+      productListingRepositoryProvider.overrideWithValue(_EmptyListing()),
     ];
 
 /// The primary action must be tappable without scrolling when it is a sticky bar, and

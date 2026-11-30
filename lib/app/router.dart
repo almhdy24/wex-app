@@ -7,7 +7,7 @@ import '../features/account/push_preferences_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/verify_screen.dart';
 import '../features/cart/cart_screen.dart';
-import '../features/catalog/catalog_screen.dart';
+import '../features/catalog/presentation/catalog_screen.dart';
 import '../features/checkout/checkout_screen.dart';
 import '../features/compare/presentation/compare_screen.dart';
 import '../features/content/content_page_screen.dart';

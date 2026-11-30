@@ -6,6 +6,7 @@ import '../../core/design/palette.dart';
 import '../../core/design/typography.dart';
 import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
+import '../../core/utils/ttl_cache.dart';
 import '../../ui/buttons.dart';
 import '../../ui/icons.dart';
 
@@ -22,6 +23,9 @@ class AppGate extends ConsumerStatefulWidget {
 class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
   bool _updateDismissed = false;
 
+  /// Hosting budget: coming back to the app refreshes /app-config at most once a minute.
+  final _resumeGate = ResumeThrottle();
+
   @override
   void initState() {
     super.initState();
@@ -36,7 +40,7 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && _resumeGate.allow()) {
       unawaited(ref.read(appConfigProvider.notifier).refresh());
     }
   }
