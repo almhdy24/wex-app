@@ -38,6 +38,9 @@ abstract final class Ar {
   // Product
   static const condNew = 'جديد';
   static const condUsed = 'مستعمل مستورد';
+  static const gradeA = 'حالة ممتازة';
+  static const gradeB = 'حالة جيدة جدًا';
+  static const gradeC = 'حالة جيدة';
   static const lowStock = 'كمية محدودة';
   static const outOfStock = 'غير متوفر';
   static const specs = 'المواصفات';
