@@ -7,9 +7,19 @@ import '../core/design/typography.dart';
 import '../core/errors/failure.dart';
 import '../core/strings.dart';
 import 'elevation.dart';
+import 'error_details_sheet.dart';
 import 'icons.dart';
 
 enum ToastType { success, info, warning, error }
+
+/// U+2060 WORD JOINER between the last word and the final full stop: the period never wraps alone onto its own line.
+String joinFinalPeriod(String s) {
+  const wj = '\u2060';
+  final t = s.trimRight();
+  if (t.length < 2 || !t.endsWith('.')) return s;
+  final body = t.substring(0, t.length - 1);
+  return body.endsWith(wj) ? s : '$body$wj.';
+}
 
 /// Why a toast went away (undo flows commit on anything except [action]).
 enum ToastClose { timeout, dismissed, action, replaced }
@@ -51,24 +61,25 @@ abstract final class AppToast {
           {ToastAction? action}) =>
       show(context, message, type: ToastType.error, action: action);
 
-  /// Toast for a typed [Failure]: retry when it makes sense, copyable reference id when the
-  /// failure is not self-explanatory.
+  /// Support WhatsApp number for the error details sheet (set once by the app; null = no WhatsApp button).
+  static String Function()? supportNumber;
+
+  /// Toast for a typed [Failure]: ONE short sentence, never the request id. Retry when it makes sense,
+  /// otherwise "التفاصيل" (a sheet with the copyable id) when the server gave a reference.
   static void failure(BuildContext? context, Failure failure,
       {VoidCallback? onRetry}) {
     final ref = failure.reference;
-    final text = ref == null
-        ? failure.message
-        : '${failure.message}\n${referenceLine(ref)}';
     ToastAction? action;
-    if (ref != null && (failure is UnknownFailure || onRetry == null)) {
-      action = ToastAction(Ar.copyReference, () {
-        Clipboard.setData(ClipboardData(text: ref));
-        info(context, Ar.referenceCopied);
-      });
-    } else if (onRetry != null && failure.retryable) {
+    if (onRetry != null && failure.retryable) {
       action = ToastAction(Ar.retry, onRetry);
+    } else if (ref != null) {
+      action = ToastAction(Ar.errDetails, () {
+        final ctx = navigatorKey?.currentContext ?? context;
+        if (ctx == null || !ctx.mounted) return;
+        showErrorDetails(ctx, ref, whatsapp: supportNumber?.call() ?? '');
+      });
     }
-    show(context, text,
+    show(context, failure.message,
         type: failure is MailUnavailableFailure
             ? ToastType.warning
             : ToastType.error,
@@ -95,6 +106,7 @@ abstract final class AppToast {
     Duration? duration,
     void Function(ToastClose reason)? onClosed,
   }) {
+    message = joinFinalPeriod(message);
     final overlay = _overlayFor(context);
     if (overlay == null) {
       onClosed?.call(ToastClose.replaced);

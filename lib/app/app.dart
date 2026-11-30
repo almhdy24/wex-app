@@ -19,6 +19,8 @@ class WexApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     AppToast.navigatorKey = rootNavigatorKey;
+    AppToast.supportNumber =
+        () => ref.read(appConfigProvider).config.whatsappNumber;
     final mode = ref.watch(themeModeProvider);
     // Instantiate reachability so API outcomes feed the offline banner from the first call.
     ref.watch(reachabilityProvider);

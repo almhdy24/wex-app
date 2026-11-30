@@ -310,6 +310,13 @@ abstract final class Ar {
   static const offlineBanner = 'لا يوجد اتصال بالإنترنت';
   static const offlineRetry = 'إعادة المحاولة';
   static const referenceCopied = 'تم نسخ رقم المرجع';
+  // Error details sheet (Round C 4.5): the toast never shows the reference id, this sheet does.
+  static const errDetails = 'التفاصيل';
+  static const errSheetTitle = 'تفاصيل المشكلة';
+  static const errSheetHint = 'أرسل هذا الرقم إلى الدعم عبر واتساب.';
+  static const copyNumber = 'نسخ الرقم';
+  static const sendWhatsapp = 'أرسل عبر واتساب';
+  static String waErrorRef(String ref) => 'مرجع المشكلة: $ref';
   static const notificationsSaveFailed = 'تعذّر حفظ الإعداد. حاول مجددًا.';
 
   // Auth flow

@@ -257,7 +257,54 @@ void main() {
 
     AppToast.failure(_ctx, const UnknownFailure('AB12CD'));
     await _settle(t);
-    expect(find.textContaining('AB12CD'), findsOneWidget);
-    expect(find.text('نسخ المرجع'), findsOneWidget);
+    // Round C 4.5 (S1): the toast is one short sentence; the request id is never in it.
+    expect(find.textContaining('AB12CD'), findsNothing);
+    expect(find.text('التفاصيل'), findsOneWidget);
+  });
+
+  testWidgets(
+      'details sheet shows the id, copies it, no WhatsApp without a number',
+      (t) async {
+    await _pump(t);
+    AppToast.supportNumber = null;
+    AppToast.failure(_ctx, const UnknownFailure('AB12CD34EF'));
+    await _settle(t);
+    await t.tap(find.text('التفاصيل'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('error-reference')), findsOneWidget);
+    expect(find.text('AB12CD34EF'), findsOneWidget);
+    expect(find.text('نسخ الرقم'), findsOneWidget);
+    expect(find.text('أرسل عبر واتساب'), findsNothing);
+  });
+
+  testWidgets('details sheet offers WhatsApp when the support number is known',
+      (t) async {
+    await _pump(t);
+    AppToast.supportNumber = () => '249912345678';
+    addTearDown(() => AppToast.supportNumber = null);
+    AppToast.failure(_ctx, const UnknownFailure('ZZ99'));
+    await _settle(t);
+    await t.tap(find.text('التفاصيل'));
+    await t.pumpAndSettle();
+    expect(find.text('أرسل عبر واتساب'), findsOneWidget);
+  });
+
+  test('joinFinalPeriod keeps the last word and the full stop together', () {
+    const wj = '\u2060';
+    expect(joinFinalPeriod('تعذّر إكمال العملية. أعد المحاولة بعد قليل.'),
+        'تعذّر إكمال العملية. أعد المحاولة بعد قليل$wj.');
+    expect(joinFinalPeriod('تم الحفظ'), 'تم الحفظ');
+    expect(joinFinalPeriod('.'), '.');
+    final once = joinFinalPeriod('جملة.');
+    expect(joinFinalPeriod(once), once, reason: 'idempotent');
+  });
+
+  testWidgets('the toast text carries the word joiner before the final period',
+      (t) async {
+    await _pump(t);
+    AppToast.error(_ctx, 'حدثت مشكلة في الخادم. أعد المحاولة بعد قليل.');
+    await _settle(t);
+    expect(find.text('حدثت مشكلة في الخادم. أعد المحاولة بعد قليل\u2060.'),
+        findsOneWidget);
   });
 }
