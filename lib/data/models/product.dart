@@ -1,6 +1,7 @@
 import '../../app/env.dart';
 import '../../core/strings.dart';
 import '../../core/utils/product_name.dart';
+import 'image_variants.dart';
 
 enum StockStatus { inStock, lowStock, outOfStock, unknown }
 
@@ -36,6 +37,7 @@ class ProductListItem {
   final String? thumbPath;
   final String? imagePath;
   final String? cardPath; // 640x480 4:3 cover crop from the server
+  final ImageVariants variants;
   final Map<String, String> specs;
   final int? compareAtSdg; // old price (deal) when greater than priceSdg
   final List<String> specChips; // server-derived from the spec schema
@@ -53,21 +55,49 @@ class ProductListItem {
     this.thumbPath,
     this.imagePath,
     this.cardPath,
+    this.variants = ImageVariants.none,
     this.specs = const {},
     this.compareAtSdg,
     this.specChips = const [],
   });
+
+  ImageRef get imageRef => ImageRef(
+      path: imagePath ?? '',
+      thumbPath: thumbPath,
+      cardPath: cardPath,
+      variants: variants);
 
   bool get isDeal => compareAtSdg != null && compareAtSdg! > priceSdg;
 
   /// Normalized brand/model for display (typo-fixed, title-cased).
   ProductTitle get title => normalizeProductName(name);
 
-  String get thumbUrl => Env.assetUrl(thumbPath ?? imagePath ?? '');
+  String get thumbUrl => imageRef.thumb;
 
   /// Card image: the server's 4:3 crop, falling back to the thumbnail/original.
-  String get cardUrl => Env.assetUrl(cardPath ?? thumbPath ?? imagePath ?? '');
+  String get cardUrl => imageRef.card;
   bool get isOutOfStock => stockStatus == StockStatus.outOfStock;
+
+  /// Same shape the API sends, so a saved item reads back through [fromJson].
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'slug': slug,
+        'type': type,
+        'name': name,
+        if (shortDescription != null) 'short_description': shortDescription,
+        'condition': condition,
+        'price_sdg': priceSdg,
+        if (compareAtSdg != null) 'compare_at_sdg': compareAtSdg,
+        'stock_status': switch (stockStatus) {
+          StockStatus.inStock => 'in_stock',
+          StockStatus.lowStock => 'low_stock',
+          StockStatus.outOfStock => 'out_of_stock',
+          StockStatus.unknown => '',
+        },
+        'is_featured': isFeatured,
+        'spec_chips': specChips,
+        'image': imageRef.toJson(),
+      };
 
   factory ProductListItem.fromJson(Map<String, dynamic> j) {
     final img =
@@ -85,6 +115,7 @@ class ProductListItem {
       thumbPath: (j['thumb_url'] ?? img['thumb_path'])?.toString(),
       imagePath: (j['primary_image'] ?? img['path'])?.toString(),
       cardPath: img['card_path']?.toString(),
+      variants: ImageVariants.fromJson(img['variants']),
       specs: _specMap(j['specs']),
       compareAtSdg: (j['compare_at_sdg'] is num)
           ? (j['compare_at_sdg'] as num).round()
@@ -101,20 +132,28 @@ class ProductImage {
   final String path;
   final String? thumbPath;
   final bool isPrimary;
+  final ImageRef ref;
   const ProductImage(
       {required this.id,
       required this.path,
       this.thumbPath,
-      this.isPrimary = false});
+      this.isPrimary = false,
+      this.ref = const ImageRef()});
 
   String get url => Env.assetUrl(path);
-  String get thumbUrl => Env.assetUrl(thumbPath ?? path);
+  String get thumbUrl =>
+      ref.thumb.isNotEmpty ? ref.thumb : Env.assetUrl(thumbPath ?? path);
+
+  /// Gallery page (w960 WebP, JPEG fallback) and full-screen (w1600) URLs.
+  String get displayUrl => ref.display.isNotEmpty ? ref.display : url;
+  String get fullUrl => ref.full.isNotEmpty ? ref.full : url;
 
   factory ProductImage.fromJson(Map<String, dynamic> j) => ProductImage(
         id: (j['id'] ?? 0) as int,
         path: (j['path'] ?? '').toString(),
         thumbPath: j['thumb_path']?.toString(),
         isPrimary: j['is_primary'] == true,
+        ref: ImageRef.fromJson(Map<String, Object?>.from(j)),
       );
 }
 
@@ -130,6 +169,9 @@ class ProductDetail {
   final int priceSdg;
   final StockStatus stockStatus;
   final String? warrantyText;
+  final String? conditionGrade; // new | A | B | C
+  final int? warrantyDays;
+  final List<String> includedItems;
   final Map<String, String> specs;
   final bool isFeatured;
   final String? categoryName;
@@ -150,6 +192,9 @@ class ProductDetail {
     required this.priceSdg,
     required this.stockStatus,
     this.warrantyText,
+    this.conditionGrade,
+    this.warrantyDays,
+    this.includedItems = const [],
     this.specs = const {},
     this.isFeatured = false,
     this.categoryName,
@@ -161,6 +206,25 @@ class ProductDetail {
   });
 
   bool get isDeal => compareAtSdg != null && compareAtSdg! > priceSdg;
+
+  /// Compact form for wishlists, compare and recently viewed.
+  ProductListItem toListItem() => ProductListItem(
+        id: id,
+        slug: slug,
+        type: type,
+        name: name,
+        shortDescription: shortDescription,
+        condition: condition,
+        priceSdg: priceSdg,
+        stockStatus: stockStatus,
+        isFeatured: isFeatured,
+        imagePath: images.isEmpty ? null : images.first.path,
+        thumbPath: images.isEmpty ? null : images.first.thumbPath,
+        cardPath: images.isEmpty ? null : images.first.ref.cardPath,
+        variants:
+            images.isEmpty ? ImageVariants.none : images.first.ref.variants,
+        compareAtSdg: compareAtSdg,
+      );
 
   ProductTitle get title => normalizeProductName(name);
 
@@ -188,6 +252,15 @@ class ProductDetail {
       priceSdg: ((j['price_sdg'] ?? 0) as num).round(),
       stockStatus: _stock(j['stock_status']?.toString()),
       warrantyText: j['warranty_text']?.toString(),
+      conditionGrade: _nonEmpty(j['condition_grade']),
+      warrantyDays: j['warranty_days'] is num && (j['warranty_days'] as num) > 0
+          ? (j['warranty_days'] as num).round()
+          : null,
+      includedItems: [
+        if (j['included_items'] is List)
+          for (final i in j['included_items'] as List)
+            if (i.toString().trim().isNotEmpty) i.toString().trim()
+      ],
       specs: specs,
       isFeatured: j['is_featured'] == true,
       categoryName: cat?['name_ar']?.toString(),
@@ -204,6 +277,11 @@ class ProductDetail {
           .toList(),
     );
   }
+}
+
+String? _nonEmpty(Object? v) {
+  final s = v?.toString().trim() ?? '';
+  return s.isEmpty ? null : s;
 }
 
 /// Condition label (web getConditionLabel parity; unknown → empty).
