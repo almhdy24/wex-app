@@ -16,7 +16,7 @@ import '../features/home/home_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/orders/order_detail_screen.dart';
 import '../features/orders/orders_screen.dart';
-import '../features/product/product_detail_screen.dart';
+import '../features/product/presentation/product_detail_screen.dart';
 import '../features/wishlist/presentation/wishlist_screen.dart';
 
 /// Root navigator: toasts, sheets and dialogs shown from outside a screen use it.
@@ -82,6 +82,11 @@ GoRouter _build() => GoRouter(
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) =>
               _push(s, ProductDetailScreen(slug: s.pathParameters['slug']!)),
+        ),
+        // Web-style product link (https://<site>/p/<slug>) opens the same screen.
+        GoRoute(
+          path: '/p/:slug',
+          redirect: (c, s) => '/products/${s.pathParameters['slug']}',
         ),
         GoRoute(
             path: '/cart',

@@ -1,32 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/env.dart';
-import '../../app/providers.dart';
-import '../../core/design/colors.g.dart';
-import '../../core/design/palette.dart';
-import '../../core/design/spacing.dart';
-import '../../core/design/typography.dart';
-import '../../core/format/money.dart';
-import '../../core/network/app_config.dart';
-import '../../core/utils/arabic_duration.dart';
-import '../../core/utils/launchers.dart';
-import '../../core/utils/spec_normalizer.dart';
-import '../../core/widgets/fly_to_cart.dart';
-import '../../data/models/product.dart';
-import '../../ui/app_scaffold.dart';
-import '../../ui/app_top_bar.dart';
-import '../../ui/buttons.dart';
-import '../../ui/cart_action.dart';
-import '../../ui/icons.dart';
-import '../../ui/image_viewer.dart';
-import '../../ui/money_text.dart';
-import '../../ui/product_image.dart';
-import '../../ui/skeleton.dart';
-import '../../ui/states.dart';
-import '../../ui/tag.dart';
-import '../cart/cart_controller.dart';
+import '../../../app/env.dart';
+import '../../../app/providers.dart';
+import '../../../core/design/colors.g.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
+import '../../../core/format/money.dart';
+import '../../../core/network/app_config.dart';
+import '../../../core/strings.dart';
+import '../../../core/utils/arabic_duration.dart';
+import '../../../core/utils/launchers.dart';
+import '../../../core/utils/spec_normalizer.dart';
+import '../../../core/widgets/fly_to_cart.dart';
+import '../../../data/models/product.dart';
+import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_top_bar.dart';
+import '../../../ui/buttons.dart';
+import '../../../ui/cart_action.dart';
+import '../../../ui/icons.dart';
+import '../../../ui/image_viewer.dart';
+import '../../../ui/money_text.dart';
+import '../../../ui/product_image.dart';
+import '../../../ui/skeleton.dart';
+import '../../../ui/states.dart';
+import '../../../ui/tag.dart';
+import '../../cart/cart_controller.dart';
+import '../../compare/presentation/compare_widgets.dart';
+import '../../wishlist/presentation/wishlist_heart.dart';
+import '../domain/product_meta.dart';
+import 'product_providers.dart';
+import 'product_widgets.dart';
 
 final productDetailProvider =
     FutureProvider.autoDispose.family<ProductDetail, String>(
@@ -57,6 +65,19 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   final _addKey = GlobalKey();
 
   @override
+  void initState() {
+    super.initState();
+    // Recently viewed: remember the product once it is loaded (device only).
+    ref.listenManual(productDetailProvider(widget.slug), (_, next) {
+      final p = next.valueOrNull;
+      if (p != null) {
+        unawaited(
+            ref.read(recentlyViewedProvider.notifier).add(p.toListItem()));
+      }
+    }, fireImmediately: true);
+  }
+
+  @override
   void dispose() {
     _page.dispose();
     super.dispose();
@@ -83,8 +104,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   Widget _content(ProductDetail p) {
     final shop = ref.watch(shopProvider).valueOrNull;
     final t = p.title;
-    final urls = [for (final i in p.images) i.url];
+    final urls = [for (final i in p.images) i.displayUrl];
+    final fullUrls = [for (final i in p.images) i.fullUrl];
     final thumbs = [for (final i in p.images) i.thumbUrl];
+    final meta =
+        ref.watch(productMetaProvider(p.type)).valueOrNull ?? ProductMeta.empty;
+    final groups = groupSpecs(p.specs, meta.fields);
     final rows = buildSpecRows(p.specs);
     final byLabel = {for (final r in rows) r.label: r.value};
     final keySpecs = [
@@ -98,7 +123,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         formatHoursAr(shop?.lockHours ?? AppConfig.defaults.priceLockHours);
 
     return AppScaffold(
-      appBar: const AppTopBar(actions: [CartAction()]),
+      appBar: AppTopBar(actions: [
+        WishlistHeart(product: p.toListItem(), onImage: false),
+        ShareProductButton(product: p),
+        const CartAction(),
+      ]),
       bottomBar: Row(children: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 12),
@@ -163,7 +192,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   itemCount: urls.length,
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => openImageViewer(context, urls, i),
+                    onTap: () => openImageViewer(context, fullUrls, i),
                     child: ProductPhoto(
                         url: urls[i],
                         heroTag: i == 0 ? 'product-${p.id}' : null,
@@ -240,7 +269,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             if (p.stockStatus == StockStatus.lowStock)
               const AppTag('كمية محدودة', kind: TagKind.sun),
             if (p.isOutOfStock) const AppTag('غير متوفر', kind: TagKind.danger),
+            ConditionGradeChip(grade: p.conditionGrade, meta: meta),
           ]),
+          if (p.warrantyDays != null) ...[
+            const SizedBox(height: 12),
+            SupportLine(days: p.warrantyDays),
+          ],
+          const SizedBox(height: 16),
+          AlertButton(product: p),
+          const SizedBox(height: 8),
+          CompareButton(product: p.toListItem()),
+          if (p.includedItems.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            IncludedItems(items: p.includedItems),
+          ],
           // Key specs
           if (keySpecs.isNotEmpty) ...[
             const SizedBox(height: 24),
@@ -264,7 +306,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 height: 48,
                 child: Row(children: [
                   const Expanded(
-                      child: Text('كل المواصفات', style: WexText.titleM)),
+                      child: Text(Ar.specGroupsAll, style: WexText.titleM)),
                   AnimatedRotation(
                     turns: _allSpecs ? 0.5 : 0,
                     duration: Motion.base,
@@ -279,33 +321,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               alignment: Alignment.topCenter,
               child: !_allSpecs
                   ? const SizedBox(width: double.infinity)
-                  : Container(
-                      decoration: BoxDecoration(
-                        color: context.wex.surface,
-                        borderRadius: BorderRadius.circular(Radii.card),
-                        border: Border.all(color: context.wex.line),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(children: [
-                        for (var i = 0; i < rows.length; i++) ...[
-                          if (i > 0) const Divider(),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                      child: Text(rows[i].label,
-                                          style: context.wex.bodyS)),
-                                  const SizedBox(width: 12),
-                                  Flexible(
-                                      child: _value(rows[i].value,
-                                          align: TextAlign.end)),
-                                ]),
-                          ),
-                        ],
-                      ]),
-                    ),
+                  : SpecGroupsView(
+                      groups: groups,
+                      titled: meta.fields.isNotEmpty && groups.length > 1),
             ),
           ],
           // How ordering works
@@ -317,6 +335,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           const _Step(
               3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.',
               last: true),
+          const SizedBox(height: 24),
+          RecentlyViewedRail(excludeId: p.id),
         ],
       ),
     );

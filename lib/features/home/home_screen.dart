@@ -26,6 +26,7 @@ import '../../ui/section_header.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
+import '../product/presentation/product_widgets.dart';
 import '../promotions/promo_actions.dart';
 import '../promotions/promo_carousel.dart';
 
@@ -176,6 +177,9 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 _Rail(items: deals),
               ],
+              const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  child: RecentlyViewedRail()),
               const SizedBox(height: 24),
               if (shop != null && shop.whatsapp.isNotEmpty)
                 _HelpRow(whatsapp: shop.whatsapp),

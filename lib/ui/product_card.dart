@@ -107,22 +107,14 @@ class _ProductCardState extends ConsumerState<ProductCard> {
         onInc: () => cart.setQuantity(p.id, inCart.quantity + 1),
         onDec: () => cart.setQuantity(p.id, inCart.quantity - 1),
       );
-      // The compact stepper shares the row with the price; when the card is too narrow the price
-      // takes its own line above.
-      return LayoutBuilder(builder: (context, box) {
-        if (box.maxWidth >= 200) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: priceBlock),
-            const SizedBox(width: 8),
-            stepper
-          ]);
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          priceBlock,
-          const SizedBox(height: 8),
-          Align(alignment: AlignmentDirectional.centerEnd, child: stepper),
-        ]);
-      });
+      // The stepper shares the line with the price when both fit, otherwise it wraps below.
+      // (Wrap, not LayoutBuilder: the card sits in an IntrinsicHeight row.)
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        runSpacing: 8,
+        children: [priceBlock, stepper],
+      );
     }
 
     return Semantics(

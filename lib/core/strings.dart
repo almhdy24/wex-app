@@ -410,4 +410,23 @@ abstract final class Ar {
   static const sortFeatured = 'المميزة أولًا';
   static const loadMoreError = 'تعذّر تحميل المزيد.';
   static const catalogTitle = 'المتجر';
+
+  // Product screen
+  static const gradeTitle = 'درجة حالة الجهاز';
+  static const gradeTapHint = 'اضغط لمعرفة المقصود بالدرجة';
+  static String supportLine(String period) => 'الدعم بعد البيع: $period';
+  static const includedItems = 'المرفقات';
+  static String shareProduct(String name) => 'مشاركة $name';
+  static const linkCopied = 'تم نسخ رابط الجهاز';
+  static const alertLoginTitle = 'سجّل الدخول لتفعيل التنبيه';
+  static const alertLoginBody =
+      'نحتاج حسابك لنرسل لك إشعارًا عند توفر الجهاز أو انخفاض سعره.';
+  static const alertCreated = 'سنخبرك عند التغيير';
+  static const alertRemoved = 'تم إلغاء التنبيه';
+  static const alertCancel = 'إلغاء التنبيه';
+  static const alertBackInStock = 'أخبرني عند توفره';
+  static const alertPriceDrop = 'أخبرني عند انخفاض السعر';
+  static const recentlyViewed = 'شاهدتها مؤخرًا';
+  static String recentItemLabel(String name) => 'فتح $name';
+  static const specGroupsAll = 'كل المواصفات';
 }
