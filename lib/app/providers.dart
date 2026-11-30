@@ -8,6 +8,7 @@ import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
 import '../core/network/reachability.dart';
 import '../data/models/cart_quote.dart';
+import '../data/models/order.dart' show OrderListItem;
 import '../data/models/product.dart';
 import '../data/models/promotion.dart';
 import '../data/models/shop.dart';
@@ -92,7 +93,9 @@ final categoriesProvider =
 
 final ordersListProvider = FutureProvider.autoDispose((ref) {
   // Re-fetch when the signed-in user changes (e.g. after the re-login sheet).
-  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.id));
+  // Guests have no orders and never call the authenticated endpoint.
+  if (uid == null) return Future.value(const <OrderListItem>[]);
   return ref.read(orderRepositoryProvider).list();
 });
 final orderDetailProvider = FutureProvider.autoDispose.family(
@@ -137,6 +140,8 @@ final pushRepositoryProvider =
 
 final pushServiceProvider = Provider((ref) => PushService(
       ref.read(pushRepositoryProvider),
+      // Guests never call authenticated endpoints: the token is registered on sign-in.
+      isSignedIn: () => ref.read(authControllerProvider).isAuthenticated,
       onOpen: (data) {
         final url = data['url']?.toString();
         final order =

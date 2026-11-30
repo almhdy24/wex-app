@@ -21,6 +21,25 @@ String joinFinalPeriod(String s) {
   return body.endsWith(wj) ? s : '$body$wj.';
 }
 
+/// A toast is one short sentence: at most this many characters.
+const int kToastMaxChars = 70;
+
+/// Shortens [s] to [kToastMaxChars]: keeps whole leading sentences that fit, otherwise cuts at
+/// the last word boundary. Always ends with a full stop. Short messages are returned unchanged.
+String shortenToast(String s) {
+  final t = s.trim();
+  if (t.length <= kToastMaxChars) return s;
+  final window = t.substring(0, kToastMaxChars);
+  final stops = [for (final m in RegExp(r'[.؟?!]').allMatches(window)) m.end];
+  if (stops.isNotEmpty && stops.last >= 12) {
+    return window.substring(0, stops.last);
+  }
+  final cut = window.lastIndexOf(' ');
+  final body = (cut > 12 ? window.substring(0, cut) : window)
+      .replaceAll(RegExp(r'[\s،,:؛-]+$'), '');
+  return '$body.';
+}
+
 /// Why a toast went away (undo flows commit on anything except [action]).
 enum ToastClose { timeout, dismissed, action, replaced }
 
@@ -106,7 +125,7 @@ abstract final class AppToast {
     Duration? duration,
     void Function(ToastClose reason)? onClosed,
   }) {
-    message = joinFinalPeriod(message);
+    message = joinFinalPeriod(shortenToast(message));
     final overlay = _overlayFor(context);
     if (overlay == null) {
       onClosed?.call(ToastClose.replaced);

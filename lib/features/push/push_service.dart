@@ -19,7 +19,9 @@ Future<void> firebaseBgHandler(RemoteMessage message) async {
 class PushService {
   final PushRepository repo;
   final void Function(Map<String, dynamic> data)? onOpen;
-  PushService(this.repo, {this.onOpen});
+  final bool Function() isSignedIn;
+  PushService(this.repo, {this.onOpen, this.isSignedIn = _never});
+  static bool _never() => false;
 
   final _local = FlutterLocalNotificationsPlugin();
   String? _token;
@@ -71,13 +73,14 @@ class PushService {
 
     // Register the device token.
     _token = await FirebaseMessaging.instance.getToken();
-    if (_token != null) {
+    if (_token != null && isSignedIn()) {
       try {
         await repo.registerFcmToken(_token!, deviceLabel: 'Android');
       } catch (_) {}
     }
     FirebaseMessaging.instance.onTokenRefresh.listen((t) async {
       _token = t;
+      if (!isSignedIn()) return;
       try {
         await repo.registerFcmToken(t, deviceLabel: 'Android');
       } catch (_) {}
