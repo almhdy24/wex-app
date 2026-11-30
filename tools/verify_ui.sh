@@ -70,6 +70,7 @@ if [ -n "$WEB" ]; then
 fi
 
 # b2) feedback + code-quality bans
+report currency-icon "icon with a currency glyph (receipt/dollar/banknote): use a neutral icon such as LucideIcons.package" < <(rg -n --no-heading -g '*.dart' -e 'LucideIcons\.(receipt|dollarSign|circleDollarSign|badgeDollarSign|banknote|coins|wallet)\b|Icons\.(attach_money|monetization_on|receipt|request_quote)' "$ROOT/lib")
 report snackbar "SnackBar / ScaffoldMessenger (use AppToast from lib/ui/app_toast.dart)" < <(rg -n --no-heading -g '*.dart' -e 'ScaffoldMessenger|SnackBar' "$ROOT/lib" | rg -v 'app_toast.dart')
 report print "print()/debugPrint (use AppLog from lib/core/logging/app_log.dart)" < <(rg -n -P --no-heading -g '*.dart' '(?<![\w.])(print|debugPrint)\(' "$ROOT/lib")
 report dynamic "dynamic type (use Object? / typed models)" < <(rg -n -P --no-heading -g '*.dart' '\bdynamic\b' "$ROOT/lib/core/errors" "$ROOT/lib/core/logging" "$ROOT/lib/ui/app_toast.dart" "$ROOT/lib/ui/form_kit.dart" "$ROOT/lib/features/app_gate" "$ROOT/lib/features/auth" "$ROOT/lib/core/network/app_config.dart" "$ROOT/lib/core/network/reachability.dart" "$ROOT/lib/core/design/palette.dart" 2>/dev/null)

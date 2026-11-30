@@ -98,7 +98,7 @@ class AccountScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           const _GroupTitle('طلباتي'),
           _Group(chevron: chevron, items: [
-            (LucideIcons.receipt, 'طلباتي', () => context.go('/orders')),
+            (LucideIcons.package, 'طلباتي', () => context.go('/orders')),
             if (ref.watch(
                 appConfigProvider.select((s) => s.config.flag('wishlist'))))
               (LucideIcons.heart, Ar.wishlist, () => context.push('/wishlist')),

@@ -19,7 +19,7 @@ class NavItem {
 const navItems = [
   NavItem(LucideIcons.house, 'الرئيسية'),
   NavItem(LucideIcons.store, 'المتجر'),
-  NavItem(LucideIcons.receipt, 'طلباتي'),
+  NavItem(LucideIcons.package, 'طلباتي'),
   NavItem(LucideIcons.user, 'حسابي'),
 ];
 

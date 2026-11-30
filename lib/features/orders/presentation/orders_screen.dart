@@ -92,7 +92,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       return AppScaffold(
         appBar: bar,
         body: EmptyState(
-          icon: LucideIcons.receipt,
+          icon: LucideIcons.package,
           title: 'سجّل الدخول لعرض طلباتك',
           actionLabel: 'تسجيل الدخول',
           onAction: () => context.push('/login'),
@@ -120,7 +120,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(
-              icon: LucideIcons.receipt,
+              icon: LucideIcons.package,
               title: 'لا توجد طلبات بعد',
               body: 'اختر جهازك الأول وسنتابع معك بقية الخطوات.',
               actionLabel: 'تصفّح المتجر',
