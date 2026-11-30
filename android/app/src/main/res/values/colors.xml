@@ -2,5 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#17356F</color>
     <color name="wex_notification">#17356F</color>
-    <color name="wex_splash_bg">#F5F6F9</color>
+    <color name="wex_splash_bg">#0A1A33</color>
 </resources>

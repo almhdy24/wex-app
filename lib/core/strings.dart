@@ -5,6 +5,7 @@ import 'utils/formatters.dart';
 abstract final class Ar {
   // Brand
   static const appName = 'ويكس تكنولوجي';
+  static const splashTagline = 'أجهزة بأسعار واضحة';
 
   // Nav
   static const navHome = 'الرئيسية';

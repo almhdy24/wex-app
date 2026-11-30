@@ -6,7 +6,7 @@ import '../../core/network/app_config.dart';
 class AppConfigState {
   final AppConfig config;
 
-  /// False until the first load finished (or the 2 s launch budget ran out).
+  /// False until the first load finished (or the 1.8 s launch budget ran out).
   final bool ready;
   const AppConfigState({this.config = AppConfig.defaults, this.ready = false});
 
@@ -27,7 +27,7 @@ class AppConfigState {
 /// Loads /app-config at launch without ever holding the app for more than [launchBudget].
 class AppConfigController extends StateNotifier<AppConfigState> {
   final AppConfigRepository _repo;
-  static const launchBudget = Duration(seconds: 2);
+  static const launchBudget = Duration(milliseconds: 1800);
 
   AppConfigController(this._repo) : super(const AppConfigState()) {
     unawaited(_launch());
