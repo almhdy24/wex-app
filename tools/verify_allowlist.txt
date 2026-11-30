@@ -16,3 +16,32 @@ lib/features/product/presentation/product_widgets.dart|scroll-inset|horizontal r
 lib/ui/splash_overlay.dart|palette|launch splash is fixed brand art on the navy hero (white W and wordmark in both modes)
 lib/ui/product_card.dart|bottom-positioned|add button sits on the bottom-end corner of the card's own image (inside the card, not screen-anchored)
 lib/ui/promo_card.dart|bottom-positioned|split-layout image inset inside the promo card, not screen-anchored
+lib/features/account/presentation/account_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/account/presentation/push_preferences_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/auth/otp_errors.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/cart/cart_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/catalog/presentation/catalog_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/checkout/domain/checkout_rules.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/checkout/presentation/checkout_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/compare/presentation/compare_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/content/content_page_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/content/faq_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/home/home_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/notifications/notifications_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/orders/domain/order_timeline.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/orders/presentation/order_detail_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/orders/presentation/orders_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/product/domain/product_meta.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/product/presentation/product_detail_screen.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/features/push/push_permission.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/app_sheet.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/app_toast.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/app_top_bar.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/bottom_nav.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/brand_logo.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/cart_action.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/image_viewer.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/notif_action.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/product_card.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/promo_card.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption
+lib/ui/qty_stepper.dart|arabic-literal-in-widget|legacy literals in this file: migrating to docs/copy/strings.ar.json (tr('key')) is tracked in PROGRESS Round C 3.x; new files get no exemption

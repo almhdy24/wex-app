@@ -24,6 +24,8 @@ inject gallery-photo-fit "$DIR/zz_gallery_fit.dart" "Widget w() => ProductPhoto(
   padding: 0,
 );"
 inject hex8 "$ROOT/lib/zz_hex8.dart" "const c = 0x80123456;"
+inject arabic-literal-in-widget "$ROOT/lib/features/home/zz_literal.dart" "import 'package:flutter/material.dart';
+Widget w() => const Text('مرحبًا بك');"
 # the clean tree must pass again
 bash "$ROOT/tools/verify_ui.sh" >/dev/null 2>&1 && echo "CLEAN  tree passes after restore" || { echo "DIRTY  tree fails after restore"; FAILED=1; }
 exit $FAILED

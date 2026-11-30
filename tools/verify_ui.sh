@@ -90,6 +90,11 @@ report gallery-photo-fit "ProductPhoto without fit: in product screen/card (the 
 # Any 8-digit hex colour (with alpha) outside the generated tokens, e.g. 0x80FFFFFF.
 report hex8 "8-digit hex colour literal outside colors.g.dart" < <(rg -n -P --no-heading -g '*.dart' -g "!$GEN" '0x[0-9A-Fa-f]{8}\b' "$ROOT/lib")
 
+# b4) Copy lives in lib/core/strings.dart (Ar) and the generated lib/l10n table (tr('key')).
+# New Arabic string literals in widgets are rejected; files still being migrated are listed with a
+# reason in tools/verify_allowlist.txt (rule arabic-literal-in-widget). Comment lines are ignored.
+report arabic-literal-in-widget "Arabic string literal in a widget file (use Ar.* or tr('key'); see docs/copy/strings.ar.json)" < <(rg -n -P --no-heading -g '*.dart' "['\"][^'\"\n]*[\x{0600}-\x{06FF}][^'\"\n]*['\"]" "$ROOT/lib/features" "$ROOT/lib/ui" | rg -v '^[^:]+:[0-9]+:\s*//')
+
 # c) web / admin CSS
 if [ -n "$WEB" ]; then
   report css-gradient "gradient outside --hero-gradient" < <(rg -n -P --no-heading -g '*.css' -g '!tokens*.css' 'linear-gradient|radial-gradient|conic-gradient' "$WEB" | grep -v 'var(--hero-gradient)')
