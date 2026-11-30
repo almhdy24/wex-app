@@ -12,7 +12,7 @@ StockStatus _stock(String? s) => switch (s) {
       _ => StockStatus.unknown,
     };
 
-Map<String, String> _specMap(dynamic raw) {
+Map<String, String> _specMap(Object? raw) {
   final out = <String, String>{};
   if (raw is Map) {
     raw.forEach((k, v) {

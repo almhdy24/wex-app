@@ -2,7 +2,7 @@
 class ApiEnvelope {
   final bool success;
   final String message;
-  final dynamic data;
+  final Object? data;
   final Map<String, dynamic>? errors;
   final Map<String, dynamic>? meta;
 

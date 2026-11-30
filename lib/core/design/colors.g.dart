@@ -38,8 +38,6 @@ abstract final class WexColors {
   static const primary = navy600;
   static const primaryDeep = navy700;
   static const violet = navy600;
-  static const royal = navy600;
-  static const vivid = navy600;
   static const cyan = navy600;
   static const navy = ink900;
   static const textPrimary = ink900;

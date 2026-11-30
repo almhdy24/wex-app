@@ -15,8 +15,7 @@ def dart_color(h):
 
 # Legacy names (pre-v2 code) -> new token, so old call sites keep compiling while screens migrate.
 LEGACY = {
-    "primary": "navy600", "primaryDeep": "navy700", "violet": "navy600", "royal": "navy600",
-    "vivid": "navy600", "cyan": "navy600", "navy": "ink900", "textPrimary": "ink900",
+    "primary": "navy600", "primaryDeep": "navy700", "violet": "navy600", "cyan": "navy600", "navy": "ink900", "textPrimary": "ink900",
     "textSecondary": "muted", "border": "line", "ice": "paper", "iceLight": "sunken",
     "white": "surface", "onDark": "surface", "warning": "sun700", "warningBg": "sun50",
     "neutral": "muted", "neutralBg": "sunken", "primaryTint": "navy50",
