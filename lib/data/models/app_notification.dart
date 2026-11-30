@@ -32,7 +32,9 @@ class AppNotification {
 
   /// 'orders' | 'promos' (mirrors NotificationService::GROUPS).
   bool get isPromo =>
-      type == 'announcement' || type == 'price_alert' || type == 'back_in_stock';
+      type == 'announcement' ||
+      type == 'price_alert' ||
+      type == 'back_in_stock';
 
   /// Where a tap should go: order first, then a server deep link, otherwise nowhere.
   String? get route {

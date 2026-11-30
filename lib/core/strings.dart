@@ -506,4 +506,10 @@ abstract final class Ar {
   static const exportLoading = 'جارٍ تجهيز بياناتك';
   static const policiesHeading = 'السياسات';
   static const accountDataHeading = 'بياناتك';
+
+  // In-app review
+  static const reviewTitle = 'ما رأيك في التطبيق؟';
+  static const reviewBody =
+      'استلمت طلبك. إن أعجبتك التجربة، قيّم التطبيق في المتجر.';
+  static const reviewRate = 'قيّم التطبيق';
 }

@@ -31,6 +31,7 @@ import '../../../ui/tag.dart';
 import '../../product/presentation/product_providers.dart'
     show shareServiceProvider;
 import '../../push/push_permission.dart';
+import '../../review/presentation/review_prompt.dart';
 import '../domain/order_summary.dart';
 import '../domain/order_timeline.dart';
 import 'order_actions.dart';
@@ -145,52 +146,67 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             message: 'تعذّر تحميل الطلب.',
             onRetry: () =>
                 ref.invalidate(orderDetailProvider(widget.orderNumber))),
-        data: (o) => RefreshIndicator(
-          color: context.wex.primary,
-          onRefresh: () async =>
-              ref.invalidate(orderDetailProvider(widget.orderNumber)),
-          child: ListView(
-            padding: AppScaffold.listPadding(context, top: 4),
-            children: [
-              _Header(order: o, justCreated: widget.justCreated),
-              const SizedBox(height: 12),
-              if (o.isPending && o.secondsRemaining > 0) ...[
-                _LockCard(order: o),
+        data: (o) {
+          if (o.status == OrderStatus.completed) _askForReviewOnce();
+          return RefreshIndicator(
+            color: context.wex.primary,
+            onRefresh: () async =>
+                ref.invalidate(orderDetailProvider(widget.orderNumber)),
+            child: ListView(
+              padding: AppScaffold.listPadding(context, top: 4),
+              children: [
+                _Header(order: o, justCreated: widget.justCreated),
                 const SizedBox(height: 12),
-              ],
-              if (o.isExpired) ...[
-                _ExpiredBanner(
-                    onReorder:
-                        ref.watch(appConfigProvider).config.flag('reorder')
-                            ? _reorder
-                            : null),
+                if (o.isPending && o.secondsRemaining > 0) ...[
+                  _LockCard(order: o),
+                  const SizedBox(height: 12),
+                ],
+                if (o.isExpired) ...[
+                  _ExpiredBanner(
+                      onReorder:
+                          ref.watch(appConfigProvider).config.flag('reorder')
+                              ? _reorder
+                              : null),
+                  const SizedBox(height: 12),
+                ],
+                if (o.payment.canUpload) ...[
+                  _Accounts(order: o),
+                  PrimaryButton(
+                    o.payment.state == PaymentState.rejected
+                        ? 'إعادة رفع الإشعار'
+                        : 'ارفع إشعار التحويل',
+                    icon: LucideIcons.upload,
+                    loading: _uploading,
+                    onPressed: _upload,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (o.payment.state == PaymentState.underReview)
+                  const _Note('إشعارك قيد المراجعة، نؤكد الطلب بعد التحقق.'),
+                if (o.payment.state == PaymentState.approved ||
+                    o.status == OrderStatus.completed)
+                  const _Note('تم تأكيد طلبك.', good: true),
+                _Summary(order: o),
                 const SizedBox(height: 12),
+                _Timeline(order: o),
               ],
-              if (o.payment.canUpload) ...[
-                _Accounts(order: o),
-                PrimaryButton(
-                  o.payment.state == PaymentState.rejected
-                      ? 'إعادة رفع الإشعار'
-                      : 'ارفع إشعار التحويل',
-                  icon: LucideIcons.upload,
-                  loading: _uploading,
-                  onPressed: _upload,
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (o.payment.state == PaymentState.underReview)
-                const _Note('إشعارك قيد المراجعة، نؤكد الطلب بعد التحقق.'),
-              if (o.payment.state == PaymentState.approved ||
-                  o.status == OrderStatus.completed)
-                const _Note('تم تأكيد طلبك.', good: true),
-              _Summary(order: o),
-              const SizedBox(height: 12),
-              _Timeline(order: o),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
+  }
+
+  bool _askedForReview = false;
+
+  /// A delivered order is on screen: the review sheet (at most once per 90 days, see
+  /// [maybeAskForReview]) comes after the first frame.
+  void _askForReviewOnce() {
+    if (_askedForReview) return;
+    _askedForReview = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(maybeAskForReview(context, ref));
+    });
   }
 }
 
