@@ -61,6 +61,35 @@ report raw-order-no "raw order number Text (use OrderNo from lib/ui/date_text.da
 report raw-price "interpolated price string (use MoneyText / formatMoney)" < <(rg -n -P --no-heading -g '*.dart' -g '!money.dart' -g '!formatters.dart' -g '!money_text.dart' '\$\{?[\w.()]+\}?\s*ج\.س|ج\.س\s*\$\{?[\w.()]+\}?' "$ROOT/lib")
 report emoji "emoji character" < <(rg -n -P --no-heading -g '*.{dart,tsx,jsx,css,js}' '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{1F000}-\x{1F2FF}]' "$ROOT/lib" ${WEB:+"$WEB"} 2>/dev/null)
 
+# b3) Round C rules (brief 7.2)
+# Money is never ellipsised: a Text( ... ) that mentions money and uses TextOverflow.ellipsis.
+# (MoneyText scales down instead.) awk walks each file: from the last "Text(" line to the ellipsis line.
+report money-ellipsis "TextOverflow.ellipsis on money (use MoneyText: scale down, never cut)" < <(
+  for f in $(rg -l -g '*.dart' -g '!money_text.dart' 'TextOverflow\.ellipsis' "$ROOT/lib"); do
+    awk -v F="$f" '
+      /(^|[^A-Za-z])Text(\.rich)?\(/ { start = NR; buf = "" }
+      { buf = buf "\n" $0 }
+      /TextOverflow\.ellipsis/ { if (start > 0 && NR - start <= 12 && buf ~ /(formatMoney|formatAmount|priceSdg|totalSdg|lineTotal|MoneyText|ج\.س)/) print F ":" NR ":" $0 }
+    ' "$f"
+  done)
+# A price must not sit in an Expanded next to a button: it gets squeezed. Use MoneyText(flex: true).
+report price-expanded "price inside Expanded (use MoneyText(flex: true) so it scales down beside a button)" < <(rg -n -U -P --no-heading -g '*.dart' 'Expanded\(\s*child:\s*(?:priceBlock|MoneyText|Text\((?:(?!\bText\().){0,80}?(?:priceSdg|formatMoney|totalSdg|lineTotal)|Align\([^;]{0,120}?MoneyText)' "$ROOT/lib")
+# Bottom-anchored widgets belong to the AppShell (nav + banner slot): no Positioned(bottom: n) / FAB elsewhere.
+report bottom-positioned "bottom-anchored Positioned / FloatingActionButton outside the AppShell (use AppScaffold.bottomBar/bottomBanner or the shell slot)" < <(rg -n -U -P --no-heading -g '*.dart' -g '!wex_scaffold_shell.dart' '\bPositioned(?:Directional)?\((?:(?!\bchild:)[^;])*?\bbottom:\s*(?!0\b)[\d.]+|FloatingActionButton|floatingActionButton\s*:' "$ROOT/lib")
+# Product gallery / card images are cover crops, never contain; ProductPhoto there must set fit: explicitly.
+report gallery-contain "BoxFit.contain in the product gallery/card (use BoxFit.cover, 4:3)" < <(rg -n --no-heading -g '*.dart' 'BoxFit\.contain' "$ROOT/lib/features/product" "$ROOT/lib/ui/product_card.dart")
+report gallery-photo-fit "ProductPhoto without fit: in product screen/card (the default is contain)" < <(
+  for f in $(rg -l -g '*.dart' 'ProductPhoto\(' "$ROOT/lib/features/product" "$ROOT/lib/ui/product_card.dart"); do
+    awk -v F="$f" '
+      { line[NR] = $0 }
+      END { for (i = 1; i <= NR; i++) if (line[i] ~ /ProductPhoto\(/ && line[i] !~ /class|const ProductPhoto\(\{/) {
+              ok = 0; for (j = i; j <= i + 9 && j <= NR; j++) if (line[j] ~ /fit:/) ok = 1
+              if (!ok) print F ":" i ":" line[i] } }
+    ' "$f"
+  done)
+# Any 8-digit hex colour (with alpha) outside the generated tokens, e.g. 0x80FFFFFF.
+report hex8 "8-digit hex colour literal outside colors.g.dart" < <(rg -n -P --no-heading -g '*.dart' -g "!$GEN" '0x[0-9A-Fa-f]{8}\b' "$ROOT/lib")
+
 # c) web / admin CSS
 if [ -n "$WEB" ]; then
   report css-gradient "gradient outside --hero-gradient" < <(rg -n -P --no-heading -g '*.css' -g '!tokens*.css' 'linear-gradient|radial-gradient|conic-gradient' "$WEB" | grep -v 'var(--hero-gradient)')
