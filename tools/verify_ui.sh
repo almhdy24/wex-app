@@ -69,6 +69,15 @@ if [ -n "$WEB" ]; then
   report css-physical "physical left/right property (use logical)" < <(rg -n -P --no-heading -g '*.css' '(^|[;{\s])(margin-left|margin-right|padding-left|padding-right|border-left|border-right)\s*:|(^|[;{\s])(left|right)\s*:\s*[-\d.]' "$WEB")
 fi
 
+# b2) feedback + code-quality bans
+report snackbar "SnackBar / ScaffoldMessenger (use AppToast from lib/ui/app_toast.dart)" < <(rg -n --no-heading -g '*.dart' -e 'ScaffoldMessenger|SnackBar' "$ROOT/lib" | rg -v 'app_toast.dart')
+report print "print()/debugPrint (use AppLog from lib/core/logging/app_log.dart)" < <(rg -n -P --no-heading -g '*.dart' '(?<![\w.])(print|debugPrint)\(' "$ROOT/lib")
+report dynamic "dynamic type (use Object? / typed models)" < <(rg -n -P --no-heading -g '*.dart' '\bdynamic\b' "$ROOT/lib/core/errors" "$ROOT/lib/core/logging" "$ROOT/lib/ui/app_toast.dart" "$ROOT/lib/ui/form_kit.dart" "$ROOT/lib/features/app_gate" "$ROOT/lib/features/auth" "$ROOT/lib/core/network/app_config.dart" "$ROOT/lib/core/network/reachability.dart" "$ROOT/lib/core/design/palette.dart" 2>/dev/null)
+# Theme-sensitive colours must come from the palette (context.wex.*) so dark mode works.
+report palette "theme-sensitive WexColors.* outside lib/core/design (use context.wex.*; allowlist brand-fixed art)" < <(rg -n -P --no-heading -g '*.dart' '\bWexColors\.(surface|ink900|ink|paper|background|muted|line|sunken|navy600|navy50|danger|dangerBg|dangerText|success|successBg|successText|disabled|textPrimary|textSecondary|border|primary|card|white)\b' "$ROOT/lib" | rg -v '/core/design/')
+report text-muted "WexText.bodyS / label without the palette (use context.wex.bodyS / label)" < <(rg -n -P --no-heading -g '*.dart' '\bWexText\.(bodyS|label)\b(?!\.copyWith)' "$ROOT/lib" | rg -v '/core/design/')
+report keyboard "TextField without scrollPadding (use fieldScrollPadding(context))" < <(for f in $(rg -l -P '\bTextField\(' "$ROOT/lib/features" "$ROOT/lib/ui"); do rg -c -P 'TextField\(' "$f" >/dev/null; n=$(rg -c -P '\bTextField\(' "$f"); m=$(rg -c 'scrollPadding:' "$f"); [ "$n" != "$m" ] && echo "$f:1:$n TextField(s) but $m scrollPadding"; done)
+
 # d) fixed heights directly wrapping Text (review each hit; allowlist when intentional)
 report fixed-height-text "fixed height wrapping Text (use minHeight/padding)" < <(rg -n -U -P --no-heading -g '*.dart' 'SizedBox\(\s*(width:\s*[^,]+,\s*)?height:\s*\d+(\.\d+)?,\s*child:\s*Text\(' "$ROOT/lib")
 

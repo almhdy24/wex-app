@@ -4,3 +4,11 @@ src/pages/store/CatalogPage.module.css|css-gradient|functional scroll-edge mask 
 src/components/compare/CompareTray.module.css|css-physical|centered with left:50% + translateX(-50%): direction independent
 src/components/common/Popover.module.css|css-physical|centered with left:50% + translateX(-50%): direction independent
 src/components/common/Toast.module.css|css-physical|centered with left:50% + translateX(-50%): direction independent
+lib/ui/promo_card.dart|palette|promo themes are self-contained brand art: fixed fg/bg pairs identical in light and dark (contrast checked as "fixed" pairs)
+lib/ui/promo_card.dart|text-muted|promo text sits on the card's own fixed background
+lib/ui/motion_widgets.dart|palette|brand symbol / success check drawn in fixed brand colours
+lib/ui/brand_logo.dart|palette|brand symbol in fixed brand colours
+lib/ui/gradients.dart|palette|dstIn edge mask: only the alpha channel is used, the colour is irrelevant
+lib/ui/image_viewer.dart|palette|full-screen viewer is always ink with white controls
+lib/core/widgets/fly_to_cart.dart|palette|flying badge is a fixed navy dot with a white plus
+lib/features/app_gate/app_gate.dart|scroll-inset|full-screen blocking screens sit above the navigator and own their SafeArea

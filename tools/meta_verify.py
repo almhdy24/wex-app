@@ -9,7 +9,7 @@ def run(cmd, cwd):
     return r.returncode, (r.stdout + r.stderr)
 VERIFY = f'bash tools/verify_ui.sh . ../web/src ../api'
 LINT = 'python3 tools/lint_copy.py'
-CONTRAST = 'python3 scripts/check_contrast.py'
+CONTRAST = 'python3 tools/check_contrast.py'
 ORDER = f'php {API}/tests/order_logic_check.php'
 def append(path, text):
     old = path.read_text()
