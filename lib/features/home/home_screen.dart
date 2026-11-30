@@ -10,7 +10,7 @@ import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
 import '../../core/format/store_status.dart';
 import '../../core/network/app_config.dart';
-import '../../core/utils/arabic_duration.dart';
+import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../data/models/product.dart';
 import '../../data/models/shop.dart';
@@ -110,57 +110,25 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               const _Strip(),
+              // Promo hero: only when active promotions exist (renders nothing otherwise).
               const PromoCarousel(),
-              // Categories
-              const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('تسوّق حسب الفئة', style: WexText.titleM)),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(children: [
-                  _CategoryCell(
-                      LucideIcons.laptop,
-                      'حواسيب',
-                      counts['laptop'] == null
-                          ? null
-                          : devicesLabel(counts['laptop']!),
-                      () => context.go('/catalog?type=laptop')),
-                  const SizedBox(width: 12),
-                  _CategoryCell(
-                      LucideIcons.smartphone,
-                      'هواتف',
-                      counts['phone'] == null
-                          ? null
-                          : devicesLabel(counts['phone']!),
-                      () => context.go('/catalog?type=phone')),
-                  const SizedBox(width: 12),
-                  _CategoryCell(
-                      LucideIcons.headphones,
-                      'ملحقات',
-                      counts['accessory'] == null
-                          ? null
-                          : piecesLabel(counts['accessory']!),
-                      () => context.go('/catalog?type=accessory')),
-                ]),
-              ),
-              const SizedBox(height: 24),
+              // Categories: only those with a published product; hidden when fewer than two.
+              _Categories(counts: counts),
+              // Trust strip from /app-config trust_points; hidden when the server sends none.
               _TrustRow(
-                  lockHours:
-                      shop?.lockHours ?? AppConfig.defaults.priceLockHours),
-              const SizedBox(height: 24),
+                  points: ref.watch(
+                      appConfigProvider.select((s) => s.config.trustPoints))),
               // Latest
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SectionHeader('أحدث الأجهزة',
+                child: SectionHeader(Ar.homeLatest,
                     onSeeAll: () => context.go('/catalog')),
               ),
               const SizedBox(height: 4),
               featured.when(
                 loading: () => const SkeletonScope(child: _RailSkeleton()),
-                error: (e, _) => ErrorState(
-                    error: e,
-                    message: 'تعذّر تحميل الأجهزة. حاول مرة أخرى.',
+                error: (e, _) => InlineRetry(
+                    message: 'تعذّر تحميل الأجهزة.',
                     onRetry: () => ref.invalidate(featuredProvider)),
                 data: (page) => page.items.isEmpty
                     ? const EmptyState(
@@ -177,15 +145,18 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 _Rail(items: deals),
               ],
+              // Recently viewed: only with at least one item.
               const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 24, 16, 0),
-                  child: RecentlyViewedRail()),
-              const SizedBox(height: 24),
-              if (shop != null && shop.whatsapp.isNotEmpty)
-                _HelpRow(whatsapp: shop.whatsapp),
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: RecentlyViewedRail(topGap: 24)),
               if (shop != null) ...[
                 const SizedBox(height: 24),
                 _StoreCard(shop: shop)
+              ],
+              // Request-a-device card: always last.
+              if (shop != null && shop.whatsapp.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _HelpRow(whatsapp: shop.whatsapp),
               ],
             ],
           ),
@@ -233,17 +204,66 @@ class _Strip extends ConsumerWidget {
   }
 }
 
+class _Categories extends StatelessWidget {
+  final Map<String, int> counts;
+  const _Categories({required this.counts});
+
+  @override
+  Widget build(BuildContext context) {
+    final cells = <_CategoryCell>[
+      if ((counts['laptop'] ?? 0) >= 1)
+        _CategoryCell(
+            LucideIcons.laptop,
+            'لابتوب',
+            devicesLabel(counts['laptop']!),
+            () => context.go('/catalog?type=laptop')),
+      if ((counts['phone'] ?? 0) >= 1)
+        _CategoryCell(
+            LucideIcons.smartphone,
+            'هواتف',
+            devicesLabel(counts['phone']!),
+            () => context.go('/catalog?type=phone')),
+      if ((counts['accessory'] ?? 0) >= 1)
+        _CategoryCell(
+            LucideIcons.headphones,
+            'ملحقات',
+            piecesLabel(counts['accessory']!),
+            () => context.go('/catalog?type=accessory')),
+    ];
+    if (cells.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(Ar.homeCategories, style: WexText.titleM)),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            for (var i = 0; i < cells.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              cells[i],
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
 class _CategoryCell extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String? count;
+  final String count;
   final VoidCallback onTap;
   const _CategoryCell(this.icon, this.label, this.count, this.onTap);
   @override
   Widget build(BuildContext context) => Expanded(
         child: Semantics(
           button: true,
-          label: label,
+          label: '$label، $count',
+          excludeSemantics: true,
           child: Material(
             color: context.wex.surface,
             shape: RoundedRectangleBorder(
@@ -254,16 +274,20 @@ class _CategoryCell extends StatelessWidget {
               onTap: onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 88),
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                 child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(icon, size: 28, color: context.wex.text),
                       const SizedBox(height: 8),
                       Text(label,
+                          textAlign: TextAlign.center,
                           style: WexText.body
                               .copyWith(fontWeight: FontWeight.w600)),
-                      if (count != null) Text(count!, style: context.wex.label),
+                      Text(count,
+                          textAlign: TextAlign.center,
+                          style: context.wex.label),
                     ]),
               ),
             ),
@@ -272,18 +296,28 @@ class _CategoryCell extends StatelessWidget {
       );
 }
 
+/// 3-up trust strip from the server's `trust_points`. Nothing is drawn without them.
 class _TrustRow extends StatelessWidget {
-  final int lockHours;
-  const _TrustRow({required this.lockHours});
+  final List<TrustPoint> points;
+  const _TrustRow({required this.points});
+
+  static IconData _icon(String key, int i) => switch (key) {
+        'lock' || 'price_lock' => LucideIcons.lock,
+        'truck' || 'delivery' => LucideIcons.truck,
+        'shield' || 'warranty' => LucideIcons.shieldCheck,
+        'badge' || 'imported' => LucideIcons.badgeCheck,
+        _ => const [
+            LucideIcons.badgeCheck,
+            LucideIcons.lock,
+            LucideIcons.truck
+          ][i % 3],
+      };
+
   @override
   Widget build(BuildContext context) {
-    final cells = [
-      (LucideIcons.badgeCheck, 'أجهزة مستوردة'),
-      (LucideIcons.lock, 'تثبيت السعر ${formatHoursAr(lockHours)}'),
-      (LucideIcons.truck, 'استلام أو توصيل'),
-    ];
+    if (points.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       child: Container(
         decoration: BoxDecoration(
           color: context.wex.surface,
@@ -292,7 +326,7 @@ class _TrustRow extends StatelessWidget {
         ),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var i = 0; i < cells.length; i++) ...[
+            for (var i = 0; i < points.length; i++) ...[
               if (i > 0) const VerticalDivider(width: 1),
               Expanded(
                 child: Padding(
@@ -301,12 +335,17 @@ class _TrustRow extends StatelessWidget {
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(cells[i].$1, size: 22, color: context.wex.primary),
+                        Icon(_icon(points[i].icon, i),
+                            size: 22, color: context.wex.primary),
                         const SizedBox(height: 8),
-                        Text(cells[i].$2,
+                        Text(points[i].title,
                             textAlign: TextAlign.center,
                             style: context.wex.label
                                 .copyWith(color: context.wex.text)),
+                        if (points[i].body.isNotEmpty)
+                          Text(points[i].body,
+                              textAlign: TextAlign.center,
+                              style: context.wex.label),
                       ]),
                 ),
               ),
@@ -382,12 +421,10 @@ class _HelpRow extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('لم تجد ما تبحث عنه؟',
+                        Text(Ar.homeRequestTitle,
                             style: WexText.body
                                 .copyWith(fontWeight: FontWeight.w600)),
-                        Text(
-                            'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.',
-                            style: context.wex.bodyS),
+                        Text(Ar.homeRequestBody, style: context.wex.bodyS),
                       ]),
                 ),
               ]),

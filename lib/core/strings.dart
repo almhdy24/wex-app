@@ -436,6 +436,11 @@ abstract final class Ar {
   static const alertBackInStock = 'أخبرني عند توفره';
   static const alertPriceDrop = 'أخبرني عند انخفاض السعر';
   static const recentlyViewed = 'ما شاهدته مؤخرًا';
+  static const homeCategories = 'الأقسام';
+  static const homeLatest = 'وصل حديثًا';
+  static const homeRequestTitle = 'لم تجد الجهاز الذي تريده؟';
+  static const homeRequestBody =
+      'أخبرنا بمواصفاتك وميزانيتك عبر واتساب، ونعرض عليك ما يتوفر.';
   static const alertChip = 'تنبيه السعر';
   static const compareChip = 'قارِن';
   static const shareChip = 'مشاركة';

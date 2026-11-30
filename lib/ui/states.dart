@@ -108,3 +108,26 @@ class _ReferenceChip extends StatelessWidget {
         label: Text(referenceLine(reference), style: context.wex.label),
       );
 }
+
+/// Section-level failure: one line and a retry action inside the section. Secondary or
+/// background loads use this instead of a toast, so a failed rail never interrupts the screen.
+class InlineRetry extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const InlineRetry({super.key, required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(children: [
+          Icon(LucideIcons.circleAlert, size: 20, color: context.wex.muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: context.wex.bodyS)),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: onRetry,
+            child: const Text(Ar.retry),
+          ),
+        ]),
+      );
+}

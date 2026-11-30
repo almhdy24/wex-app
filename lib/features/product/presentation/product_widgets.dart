@@ -332,11 +332,14 @@ class _AlertButtonState extends ConsumerState<AlertButton> {
 /// Horizontal rail of the products viewed lately (device only, 12 at most).
 class RecentlyViewedRail extends ConsumerWidget {
   final int? excludeId;
-  const RecentlyViewedRail({super.key, this.excludeId});
+
+  /// Space above the title, drawn only when the rail has items.
+  final double topGap;
+  const RecentlyViewedRail({super.key, this.excludeId, this.topGap = 0});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      ProductRail(title: Ar.recentlyViewed, items: [
+      ProductRail(title: Ar.recentlyViewed, topGap: topGap, items: [
         for (final p in ref.watch(recentlyViewedProvider))
           if (p.id != excludeId) p
       ]);
@@ -346,12 +349,15 @@ class RecentlyViewedRail extends ConsumerWidget {
 class ProductRail extends StatelessWidget {
   final String title;
   final List<ProductListItem> items;
-  const ProductRail({super.key, required this.title, required this.items});
+  final double topGap;
+  const ProductRail(
+      {super.key, required this.title, required this.items, this.topGap = 0});
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (topGap > 0) SizedBox(height: topGap),
       Text(title, style: WexText.titleM),
       const SizedBox(height: 12),
       // Content-sized (no fixed height): large text scales never overflow.

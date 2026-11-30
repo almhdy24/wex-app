@@ -10,18 +10,34 @@ import '../core/format/dates.dart';
 import '../data/models/promotion.dart';
 import 'gradients.dart';
 
-/// Banner height scales with the text scale (172 at 1.0, up to 1.4x) so large fonts never overflow.
+/// Banner height scales with the text scale (up to 1.4x) so large fonts never overflow.
 double promoHeight(BuildContext context, [double base = 172]) =>
     base * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+
+/// Hero aspect ratio (width : height).
+const double kPromoAspect = 2.4;
+
+/// Height of a hero banner [width] dp wide: 2.4:1, grown with the text scale so the copy fits.
+double promoHeightForWidth(BuildContext context, double width) =>
+    promoHeight(context, width / kPromoAspect);
 
 /// Banner: 172px (2:1 at 360), radius 20, padding 20. Themes: ink | navy | sun | paper.
 /// Layouts: text | image (scrim on the text side) | split (text 60% / image 40%).
 class PromoCard extends ConsumerStatefulWidget {
   final Promotion promo;
   final VoidCallback onTap;
-  final double height;
+
+  /// Fixed base height; null = 2.4:1 of the available width.
+  final double? height;
+
+  /// Neighbour slide peeking at the edge of the carousel: colour / image only, no text.
+  final bool peek;
   const PromoCard(
-      {super.key, required this.promo, required this.onTap, this.height = 172});
+      {super.key,
+      required this.promo,
+      required this.onTap,
+      this.height,
+      this.peek = false});
   @override
   ConsumerState<PromoCard> createState() => _PromoCardState();
 }
@@ -171,7 +187,10 @@ class _PromoCardState extends ConsumerState<PromoCard> {
 
     return Semantics(
       button: true,
-      label: [p.title, if (p.subtitle != null) p.subtitle!].join('، '),
+      excludeSemantics: widget.peek,
+      label: widget.peek
+          ? ''
+          : [p.title, if (p.subtitle != null) p.subtitle!].join('، '),
       child: Material(
         color: c.bg,
         shape: RoundedRectangleBorder(
@@ -183,55 +202,61 @@ class _PromoCardState extends ConsumerState<PromoCard> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
-          child: SizedBox(
-            height: promoHeight(context, widget.height),
-            child: Stack(children: [
-              if (p.theme == PromoTheme.ink)
-                const Positioned.fill(
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(gradient: Gradients.hero))),
-              if (hasImage && p.layout == PromoLayout.image) ...[
-                Positioned.fill(
-                  child: CachedNetworkImage(
-                      imageUrl: p.imageUrl!,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 900,
-                      fadeInDuration: Motion.base),
-                ),
-                // Scrim only on the text side (solid, no gradient).
-                PositionedDirectional(
-                  top: 0,
-                  bottom: 0,
-                  start: 0,
-                  child: FractionallySizedBox(
-                      widthFactor: 0.65,
-                      child: ColoredBox(
-                          color: WexColors.ink900.withValues(alpha: 0.4))),
-                ),
-              ],
-              if (hasImage && p.layout == PromoLayout.split)
-                PositionedDirectional(
-                  top: 12,
-                  bottom: 12,
-                  end: 12,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.34,
-                    child: CachedNetworkImage(
-                        imageUrl: p.imageUrl!,
-                        fit: BoxFit.contain,
-                        memCacheWidth: 500,
-                        fadeInDuration: Motion.base),
-                  ),
-                ),
-              Positioned.fill(
-                child: FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: textFraction,
-                  child: text,
-                ),
-              ),
-            ]),
-          ),
+          child: LayoutBuilder(
+              builder: (context, box) => SizedBox(
+                    height: widget.height == null
+                        ? promoHeightForWidth(context, box.maxWidth)
+                        : promoHeight(context, widget.height!),
+                    child: Stack(children: [
+                      if (p.theme == PromoTheme.ink)
+                        const Positioned.fill(
+                            child: DecoratedBox(
+                                decoration:
+                                    BoxDecoration(gradient: Gradients.hero))),
+                      if (hasImage && p.layout == PromoLayout.image) ...[
+                        Positioned.fill(
+                          child: CachedNetworkImage(
+                              imageUrl: p.imageUrl!,
+                              fit: BoxFit.cover,
+                              memCacheWidth: 900,
+                              fadeInDuration: Motion.base),
+                        ),
+                        // Scrim only on the text side (solid, no gradient).
+                        PositionedDirectional(
+                          top: 0,
+                          bottom: 0,
+                          start: 0,
+                          child: FractionallySizedBox(
+                              widthFactor: 0.65,
+                              child: ColoredBox(
+                                  color:
+                                      WexColors.ink900.withValues(alpha: 0.4))),
+                        ),
+                      ],
+                      if (hasImage && p.layout == PromoLayout.split)
+                        PositionedDirectional(
+                          top: 12,
+                          bottom: 12,
+                          end: 12,
+                          child: FractionallySizedBox(
+                            widthFactor: 0.34,
+                            child: CachedNetworkImage(
+                                imageUrl: p.imageUrl!,
+                                fit: BoxFit.contain,
+                                memCacheWidth: 500,
+                                fadeInDuration: Motion.base),
+                          ),
+                        ),
+                      if (!widget.peek)
+                        Positioned.fill(
+                          child: FractionallySizedBox(
+                            alignment: AlignmentDirectional.centerStart,
+                            widthFactor: textFraction,
+                            child: text,
+                          ),
+                        ),
+                    ]),
+                  )),
         ),
       ),
     );

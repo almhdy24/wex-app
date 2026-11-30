@@ -10,7 +10,10 @@ import '../../data/models/promotion.dart';
 import '../../ui/promo_card.dart';
 import 'promo_actions.dart';
 
-/// home_hero carousel: viewportFraction .92 (next banner peeks), 5s autoplay that pauses on touch
+/// The next slide peeks 8% of the width.
+const double _kViewport = 0.92;
+
+/// home_hero carousel: 2.4:1 slides, viewportFraction .92 (next slide peeks, colour/image only), 5s autoplay that pauses on touch
 /// and when the app is backgrounded, segmented indicator. Nothing renders when there are no promos.
 class PromoCarousel extends ConsumerStatefulWidget {
   final String placement;
@@ -21,7 +24,7 @@ class PromoCarousel extends ConsumerStatefulWidget {
 
 class _PromoCarouselState extends ConsumerState<PromoCarousel>
     with WidgetsBindingObserver {
-  final _ctrl = PageController(viewportFraction: 0.92);
+  final _ctrl = PageController(viewportFraction: _kViewport);
   Timer? _auto;
   Timer? _viewTimer;
   int _index = 0;
@@ -92,28 +95,34 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
           padding: const EdgeInsets.only(bottom: 24),
           child: Column(children: [
             RepaintBoundary(
-              child: SizedBox(
-                height: promoHeight(context),
-                child: Listener(
-                  onPointerDown: (_) => _touching = true,
-                  onPointerUp: (_) => _touching = false,
-                  onPointerCancel: (_) => _touching = false,
-                  child: PageView.builder(
-                    controller: _ctrl,
-                    itemCount: list.length,
-                    onPageChanged: (i) {
-                      setState(() => _index = i);
-                      _scheduleView(list[i]);
-                    },
-                    itemBuilder: (_, i) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: PromoCard(
-                          promo: list[i],
-                          onTap: () => handlePromoTap(context, ref, list[i])),
-                    ),
-                  ),
-                ),
-              ),
+              child: LayoutBuilder(
+                  builder: (context, box) => SizedBox(
+                        height: promoHeightForWidth(
+                            context, box.maxWidth * _kViewport - 20),
+                        child: Listener(
+                          onPointerDown: (_) => _touching = true,
+                          onPointerUp: (_) => _touching = false,
+                          onPointerCancel: (_) => _touching = false,
+                          child: PageView.builder(
+                            controller: _ctrl,
+                            padEnds: false,
+                            itemCount: list.length,
+                            onPageChanged: (i) {
+                              setState(() => _index = i);
+                              _scheduleView(list[i]);
+                            },
+                            itemBuilder: (_, i) => Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                  start: 16, end: 4),
+                              child: PromoCard(
+                                  promo: list[i],
+                                  peek: i != _index,
+                                  onTap: () =>
+                                      handlePromoTap(context, ref, list[i])),
+                            ),
+                          ),
+                        ),
+                      )),
             ),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
