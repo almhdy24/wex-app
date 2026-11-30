@@ -5,7 +5,7 @@ import 'utils/formatters.dart';
 abstract final class Ar {
   // Brand
   static const appName = 'ويكس تكنولوجي';
-  static const splashTagline = 'أجهزة بأسعار واضحة';
+  static const splashTagline = 'لابتوب وهواتف وملحقات';
 
   // Nav
   static const navHome = 'الرئيسية';
@@ -14,9 +14,6 @@ abstract final class Ar {
   static const navAccount = 'حسابي';
 
   // Home
-  static const heroTitle = 'لابتوب يناسب عملك ودراستك';
-  static const heroSubtitle =
-      'أجهزة مستوردة بأسعار واضحة، ونثبّت لك السعر بعد الطلب';
   static const searchHint = 'ابحث عن لابتوب أو ماركة';
   static const seeAll = 'عرض الكل';
   static const sectionNewest = 'أحدث الأجهزة';
@@ -29,11 +26,6 @@ abstract final class Ar {
   static const contactWhatsapp = 'تواصل عبر واتساب';
   static const callStore = 'اتصل بالمحل';
   static const openMaps = 'الموقع على الخريطة';
-
-  // Trust row (facts only)
-  static const trustImported = 'أجهزة مستوردة';
-  static const trustPickup = 'استلام من المحل';
-  static const trustDelivery = 'استلام أو توصيل';
 
   // Product
   static const condNew = 'جديد';
@@ -416,7 +408,7 @@ abstract final class Ar {
     return 'حتى ${max ?? ''}';
   }
 
-  static const sortFeatured = 'المميزة أولًا';
+  static const sortFeatured = 'المختارة أولًا';
   static const loadMoreError = 'تعذّر تحميل المزيد.';
   static const catalogTitle = 'المتجر';
 

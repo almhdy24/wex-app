@@ -141,7 +141,7 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: SectionHeader('عروض مميزة')),
+                    child: SectionHeader('عروض بأسعار مخفّضة')),
                 const SizedBox(height: 4),
                 _Rail(items: deals),
               ],
