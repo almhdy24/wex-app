@@ -354,4 +354,21 @@ abstract final class Ar {
   static String wishlistMerged(int n) => 'تمت إضافة $n إلى مفضلتك';
   static String wishlistMergeProgress(int added, int left) =>
       'تمت إضافة $added، تبقّى $left';
+
+  // Compare
+  static const compareTitle = 'مقارنة الأجهزة';
+  static const compareAdd = 'أضف إلى المقارنة';
+  static const compareRemove = 'أزل من المقارنة';
+  static const compareFull =
+      'يمكن مقارنة 3 أجهزة كحد أقصى. أزل جهازًا لإضافة غيره.';
+  static const compareNeedTwo = 'اختر جهازين على الأقل للمقارنة.';
+  static const compareReady = 'جاهز للمقارنة';
+  static const compareClear = 'مسح المقارنة';
+  static const compareOnlyDiff = 'إظهار الاختلافات فقط';
+  static const compareDifferent = 'مختلف';
+  static const compareNoDiff = 'لا توجد اختلافات في المواصفات المعروضة.';
+  static const compareLoadError = 'تعذّر تحميل المقارنة';
+  static const compareCheapest = 'الأقل سعرًا';
+  static String compareTrayLabel(int n) => 'المقارنة، $n من 3 أجهزة';
+  static String compareRemoveItem(String name) => 'أزل $name من المقارنة';
 }

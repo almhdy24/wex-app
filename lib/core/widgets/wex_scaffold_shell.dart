@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/compare/presentation/compare_widgets.dart';
 import '../../ui/bottom_nav.dart';
 
 /// Tab shell: IndexedStack branches + the custom bottom nav. Switching tabs is a 200ms fade-through.
@@ -12,10 +13,13 @@ class WexScaffoldShell extends StatelessWidget {
     final current = shell.currentIndex;
     return Scaffold(
       body: _TabFade(index: current, child: shell),
-      bottomNavigationBar: AppBottomNav(
-        index: current,
-        onTap: (i) => shell.goBranch(i, initialLocation: i == current),
-      ),
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        const CompareTray(),
+        AppBottomNav(
+          index: current,
+          onTap: (i) => shell.goBranch(i, initialLocation: i == current),
+        ),
+      ]),
     );
   }
 }

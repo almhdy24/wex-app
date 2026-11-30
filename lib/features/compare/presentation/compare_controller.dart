@@ -1,0 +1,80 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/storage/key_value_store.dart';
+import '../../../data/models/product.dart';
+import '../../wishlist/presentation/wishlist_controller.dart'
+    show keyValueStoreProvider;
+import '../data/api_compare_repository.dart';
+import '../domain/compare_repository.dart';
+import '../domain/compare_table.dart';
+
+const compareMax = 3;
+
+enum CompareToggle { added, removed, full }
+
+/// The products picked for comparison (max 3), kept on the device.
+class CompareController extends StateNotifier<List<ProductListItem>> {
+  final KeyValueStore _kv;
+  CompareController(this._kv) : super(const []) {
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final raw = await _kv.read(LocalKeys.compare);
+    if (raw == null) return;
+    try {
+      final list = jsonDecode(raw);
+      if (list is! List || !mounted) return;
+      state = [
+        for (final e in list.take(compareMax))
+          if (e is Map) ProductListItem.fromJson(Map<String, dynamic>.from(e))
+      ];
+    } catch (_) {}
+  }
+
+  bool contains(int id) => state.any((p) => p.id == id);
+
+  CompareToggle toggle(ProductListItem p) {
+    if (contains(p.id)) {
+      state = state.where((e) => e.id != p.id).toList();
+      _save();
+      return CompareToggle.removed;
+    }
+    if (state.length >= compareMax) return CompareToggle.full;
+    state = [...state, p];
+    _save();
+    return CompareToggle.added;
+  }
+
+  void remove(int id) {
+    state = state.where((e) => e.id != id).toList();
+    _save();
+  }
+
+  void clear() {
+    state = const [];
+    _save();
+  }
+
+  void _save() => state.isEmpty
+      ? _kv.remove(LocalKeys.compare)
+      : _kv.write(
+          LocalKeys.compare, jsonEncode([for (final p in state) p.toJson()]));
+}
+
+final compareControllerProvider =
+    StateNotifierProvider<CompareController, List<ProductListItem>>(
+        (ref) => CompareController(ref.read(keyValueStoreProvider)));
+
+final compareRepositoryProvider = Provider<CompareRepository>(
+    (ref) => ApiCompareRepository(ref.read(serverTimeApiProvider)));
+
+/// Key = comma separated ids so equal selections share one cached request.
+final compareTableProvider =
+    FutureProvider.autoDispose.family<CompareTable, String>((ref, ids) {
+  final list = [for (final s in ids.split(',')) int.parse(s)];
+  return ref.read(compareRepositoryProvider).fetch(list);
+});

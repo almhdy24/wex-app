@@ -9,6 +9,7 @@ import '../features/auth/verify_screen.dart';
 import '../features/cart/cart_screen.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/checkout/checkout_screen.dart';
+import '../features/compare/presentation/compare_screen.dart';
 import '../features/content/content_page_screen.dart';
 import '../features/content/faq_screen.dart';
 import '../features/home/home_screen.dart';
@@ -101,6 +102,10 @@ GoRouter _build() => GoRouter(
                     (s.extra is Map && (s.extra as Map)['justCreated'] == true),
               )),
         ),
+        GoRoute(
+            path: '/compare',
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (c, s) => _push(s, const CompareScreen())),
         GoRoute(
             path: '/wishlist',
             parentNavigatorKey: rootNavigatorKey,
