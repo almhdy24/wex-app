@@ -13,6 +13,8 @@ class CursorPage {
 }
 
 abstract interface class ProductListingRepository {
-  Future<CursorPage> list(CatalogQuery query, {String? cursor, int limit});
+  /// First pages (no cursor) are served from a short cache unless [refresh] is set.
+  Future<CursorPage> list(CatalogQuery query,
+      {String? cursor, int limit, bool refresh});
   Future<Facets> facets(CatalogQuery query);
 }

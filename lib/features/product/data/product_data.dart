@@ -69,7 +69,7 @@ class RecentlyViewedStore {
       return [
         if (l is List)
           for (final e in l)
-            if (e is Map) ProductListItem.fromJson(Map<String, dynamic>.from(e))
+            if (e is Map) ProductListItem.fromJson(Map<String, Object?>.from(e))
       ];
     } catch (_) {
       return const [];

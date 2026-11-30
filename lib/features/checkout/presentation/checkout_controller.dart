@@ -9,6 +9,7 @@ import '../../../core/logging/app_log.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/strings.dart';
 import '../../../data/models/cart_quote.dart';
+import '../../cart/cart_controller.dart';
 import '../domain/checkout_rules.dart';
 import '../domain/idempotency_attempt.dart';
 
@@ -132,31 +133,39 @@ class CheckoutController extends StateNotifier<CheckoutState> {
       state = state.copyWith(notice: f);
       return const SubmitResult.failed(f);
     }
+    // Leaving the screen while the request is in flight must not lose the outcome: the order may
+    // exist, so the cart is cleared here and the attempt bookkeeping still runs.
+    final keepAlive = _ref.keepAlive();
     state = state.copyWith(submitting: true, clearNotice: true);
     try {
       final order = await _ref
           .read(orderRepositoryProvider)
           .create(req, idempotencyKey: key);
       _attempt.succeeded();
-      state = state.copyWith(submitting: false, clearCoupon: true);
+      _ref.read(cartControllerProvider.notifier).clear();
+      if (mounted) state = state.copyWith(submitting: false, clearCoupon: true);
       return SubmitResult.created((order['order_number'] ?? '').toString());
     } on ApiException catch (e) {
       final f = e.failure;
       _attempt.failed(f);
       final couponErr = f.fieldError('coupon_code');
-      state = state.copyWith(
-        submitting: false,
-        couponError: couponErr,
-        clearCoupon: couponErr != null,
-        notice: (f is IdempotencyKeyReusedFailure || isOpenOrdersLimit(f))
-            ? f
-            : null,
-      );
+      if (mounted) {
+        state = state.copyWith(
+          submitting: false,
+          couponError: couponErr,
+          clearCoupon: couponErr != null,
+          notice: (f is IdempotencyKeyReusedFailure || isOpenOrdersLimit(f))
+              ? f
+              : null,
+        );
+      }
       return SubmitResult.failed(f);
     } catch (e, st) {
       AppLog.e('create order failed', e, st);
-      state = state.copyWith(submitting: false);
+      if (mounted) state = state.copyWith(submitting: false);
       return SubmitResult.failed(UnknownFailure(newReference()));
+    } finally {
+      keepAlive.close();
     }
   }
 }

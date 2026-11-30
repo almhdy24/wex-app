@@ -29,7 +29,7 @@ class CompareController extends StateNotifier<List<ProductListItem>> {
       if (list is! List || !mounted) return;
       state = [
         for (final e in list.take(compareMax))
-          if (e is Map) ProductListItem.fromJson(Map<String, dynamic>.from(e))
+          if (e is Map) ProductListItem.fromJson(Map<String, Object?>.from(e))
       ];
     } catch (_) {}
   }

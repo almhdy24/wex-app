@@ -17,7 +17,7 @@ class KeyValueWishlistStore implements LocalWishlistStore {
       if (list is! List) return const [];
       return [
         for (final e in list)
-          if (e is Map) ProductListItem.fromJson(Map<String, dynamic>.from(e))
+          if (e is Map) ProductListItem.fromJson(Map<String, Object?>.from(e))
       ];
     } catch (_) {
       return const [];

@@ -1,19 +1,27 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/app/providers.dart';
+import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/errors/failure.dart';
+import 'package:wex_app/core/network/api_client.dart';
 import 'package:wex_app/core/network/api_exception.dart';
 import 'package:wex_app/core/network/app_config.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
+import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/core/utils/ttl_cache.dart';
 import 'package:wex_app/data/models/catalog_meta.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
+import 'package:wex_app/features/catalog/data/api_product_listing_repository.dart';
 import 'package:wex_app/features/catalog/domain/catalog_query.dart';
 import 'package:wex_app/features/catalog/domain/facets.dart';
 import 'package:wex_app/features/catalog/domain/product_listing_repository.dart';
 import 'package:wex_app/features/catalog/presentation/catalog_controller.dart';
+import 'package:wex_app/features/catalog/presentation/catalog_screen.dart';
 import 'package:wex_app/features/catalog/presentation/filter_sheet.dart';
 import 'package:wex_app/features/search/data/search_data.dart';
 import 'package:wex_app/features/search/domain/search_models.dart';
@@ -33,11 +41,13 @@ ProductListItem item(int id) => ProductListItem(
 
 class FakeListing implements ProductListingRepository {
   final calls = <(CatalogQuery, String?)>[];
+  final refreshes = <bool>[];
   final List<Future<CursorPage> Function(CatalogQuery, String?)> script = [];
   @override
   Future<CursorPage> list(CatalogQuery query,
-      {String? cursor, int limit = 20}) {
+      {String? cursor, int limit = 20, bool refresh = false}) {
     calls.add((query, cursor));
+    refreshes.add(refresh);
     return script.removeAt(0)(query, cursor);
   }
 
@@ -213,6 +223,8 @@ void main() {
       await settle();
       await c.loadMore();
       expect(repo.calls.map((e) => e.$2), [null, 'old', null]);
+      expect(repo.refreshes.last,
+          isTrue); // the restart must not reuse a cached page
       expect(c.state.items.map((e) => e.id), [7, 8]);
       expect(c.state.moreError, isNull);
       expect(c.state.nextCursor, 'new');
@@ -267,6 +279,55 @@ void main() {
       await settle();
       expect(repo.calls.last.$1.brand, isNull);
       expect(repo.calls.last.$1.search, 'hp');
+    });
+  });
+
+  group('listing repository cache', () {
+    ApiClient clientWith(ScriptedAdapter a) {
+      final dio = Dio(BaseOptions(baseUrl: 'https://x.test/api/v1'))
+        ..httpClientAdapter = a;
+      return ApiClient(dio: dio);
+    }
+
+    ScriptedAdapter adapter() =>
+        ScriptedAdapter((o, n) async => ScriptedAdapter.json(200, {
+              'success': true,
+              'message': '',
+              'data': [item(n).toJson()],
+              'meta': {'next_cursor': 'c$n', 'has_more': true, 'total': 5},
+            }));
+
+    test('first pages are cached for a minute, refresh and cursors are not',
+        () async {
+      final a = adapter();
+      final repo = ApiProductListingRepository(clientWith(a));
+      const q = CatalogQuery(type: 'laptop');
+      final p1 = await repo.list(q);
+      await repo.list(q);
+      expect(a.requests.length, 1);
+      await repo.list(q, refresh: true);
+      expect(a.requests.length, 2);
+      await repo.list(q, cursor: p1.nextCursor);
+      await repo.list(q, cursor: p1.nextCursor);
+      expect(a.requests.length, 4);
+      expect(a.requests.last.uri.queryParameters['cursor'], 'c1');
+      expect(a.requests.first.uri.queryParameters['limit'], '20');
+      await repo.list(const CatalogQuery(type: 'phone'));
+      expect(a.requests.length, 5);
+    });
+
+    test('facets are cached per selection', () async {
+      final a = ScriptedAdapter((o, n) async => ScriptedAdapter.json(200, {
+            'success': true,
+            'message': '',
+            'data': {'total': 1, 'facets': []}
+          }));
+      final repo = ApiProductListingRepository(clientWith(a));
+      await repo.facets(const CatalogQuery());
+      await repo.facets(const CatalogQuery());
+      await repo.facets(const CatalogQuery(brand: 'hp'));
+      expect(a.requests.length, 2);
+      expect(a.requests.last.uri.queryParameters['brand'], 'hp');
     });
   });
 
@@ -356,6 +417,66 @@ void main() {
       expect(c.state.loading, isFalse);
       expect(c.state.suggestions.isEmpty, isTrue);
       c.dispose();
+    });
+  });
+
+  group('catalog screen search', () {
+    testWidgets('focus shows recent searches, a tap searches and remembers it',
+        (t) async {
+      final repo = FakeListing()
+        ..script.addAll([
+          (q, c) async => page([1], total: 1),
+          (q, c) async => page([2], total: 1),
+        ]);
+      final kv = MemoryKeyValueStore({
+        LocalKeys.recentSearches: jsonEncode(['dell']),
+      });
+      await pumpScreen(t, const CatalogScreen(), overrides: [
+        authControllerProvider.overrideWith((ref) => FakeAuth()),
+        productListingRepositoryProvider.overrideWithValue(repo),
+        searchRepositoryProvider.overrideWithValue(_SugRepo([])),
+        keyValueStoreProvider.overrideWithValue(kv),
+        promotionsProvider.overrideWith((ref, p) async => const []),
+        brandsProvider.overrideWith((ref) async => const <Brand>[]),
+      ]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('dell'), findsNothing);
+      await t.tap(find.byType(TextField));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 100)); // the stored list arrives
+      expect(find.text(Ar.searchRecent), findsOneWidget);
+      await t.tap(find.text('dell'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(repo.calls.last.$1.search, 'dell');
+      expect(find.text(Ar.searchRecent),
+          findsNothing); // panel closed, results back
+      expect(jsonDecode(kv.data[LocalKeys.recentSearches]!), ['dell']);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('typing shows suggestions after the debounce, not before',
+        (t) async {
+      final asked = <String>[];
+      final repo = FakeListing()
+        ..script.add((q, c) async => page([1], total: 1));
+      await pumpScreen(t, const CatalogScreen(), overrides: [
+        authControllerProvider.overrideWith((ref) => FakeAuth()),
+        productListingRepositoryProvider.overrideWithValue(repo),
+        searchRepositoryProvider.overrideWithValue(_SugRepo(asked)),
+        keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
+        promotionsProvider.overrideWith((ref, p) async => const []),
+        brandsProvider.overrideWith((ref) async => const <Brand>[]),
+      ]);
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.byType(TextField));
+      await t.enterText(find.byType(TextField), 'hp pro');
+      await t.pump(const Duration(milliseconds: 200));
+      expect(asked, isEmpty);
+      await t.pump(const Duration(milliseconds: 150));
+      expect(asked, ['hp pro']);
+      expect(find.text('result hp pro'), findsOneWidget);
+      expect(repo.calls.length, 1); // typing never ran a list search
+      await t.pumpWidget(const SizedBox());
     });
   });
 

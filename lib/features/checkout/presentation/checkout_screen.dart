@@ -114,7 +114,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     ));
     if (!mounted) return;
     if (result.ok) {
-      ref.read(cartControllerProvider.notifier).clear();
       unawaited(HapticFeedback.mediumImpact());
       context.go('/orders/${result.orderNumber}', extra: {'justCreated': true});
       return;
@@ -353,8 +352,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _couponSection(co),
-          const SizedBox(height: 12),
+          if (ref.watch(
+              appConfigProvider.select((s) => s.config.flag('coupons')))) ...[
+            _couponSection(co),
+            const SizedBox(height: 12),
+          ],
           TextField(
               controller: _notes,
               focusNode: _notesFocus,

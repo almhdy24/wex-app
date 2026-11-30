@@ -87,7 +87,7 @@ CompareTable parseCompareTable(Object? data) {
     for (final p
         in (map['products'] is List ? map['products'] as List : const []))
       if (p is Map)
-        CompareProduct(ProductListItem.fromJson(Map<String, dynamic>.from(p)),
+        CompareProduct(ProductListItem.fromJson(Map<String, Object?>.from(p)),
             p['brand']?.toString())
   ];
   final rows = <CompareRow>[

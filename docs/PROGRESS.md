@@ -40,3 +40,20 @@ Branch `feat/navy-v3` in wex-app, wex-api, wex-web (created from `feat/premium-u
 ## Final state (2026-11-29)
 - Copy verifier rounds: 3 (round 3 findings applied except 2 deliberate skips). CI: app green, web ui-check green, e2e green (dispatched on branch).
 - Open: web route renames, products bulk/quick-edit/CSV, staff roles UI, device QA (docs/QA-v3.md), APK build, merge + restore workflow refs.
+
+## Release v1, Phase 4 part B (client side of the Phase 1 features) — branch feat/release-v1
+Built feature-first (`features/<name>/{data,domain,presentation}`), repositories behind interfaces, DTO to domain mapping in the domain layer, no new packages.
+- Wishlist: hearts on cards and product screen, `/wishlist`, guest list on the device merged after sign-in (server first, local kept until each add is confirmed, sequential, "تمت إضافة X، تبقّى Y").
+- Compare (max 3): `/products/compare` aligned rows, differences recomputed and highlighted, tray in the tab shell, entry on the product screen.
+- Search and catalog: `CatalogQuery` notifier (URL-free), cursor paging with stale-cursor restart, facets sheet with counts, active-filter chips, suggestions (300 ms debounce, 2+ characters), recent searches (device), no-results help (categories, WhatsApp number from /app-config).
+- Product: WebP variants with JPEG fallback, grade explainer from `/spec-schema` meta, support line only with `warranty_days`, spec groups, included items, share (channel `wex/share`, Android chooser in MainActivity, copy fallback), back-in-stock / price-drop alert, recently viewed (12).
+- Checkout: coupon (validate or quote), notes max 500, idempotency attempt (key kept on network/5xx/429, rotated on definitive 4xx, key-reuse notice with "My orders"), open-orders notice, order share, reorder with its own key, timeline derived from the state machine, checkout copy moved to `Ar`.
+- Account: deletion (emailed code or Google id_token), cancel, export as JSON text, policy links from /app-config, local data cleared on sign-out (account keys) and deletion (also cart), notification types for alerts and deletion notices.
+- Review prompt after a delivered order (once per 90 days; no `in_app_review` package, store link only), Android App Links filters + `docs/APP-LINKS.md`.
+- Hosting budget (docs/HOSTING-LIMITS.md): all client-side. GETs cached in memory for 60 s (first catalog page, facets, suggestions; spec-schema 10 min), no polling added, wishlist merge sequential, app-config refresh on resume at most once a minute (`ResumeThrottle`), no email, no storage on the server.
+- Tests: `test/features/*` (wishlist, compare, catalog/search/facets/cursor, product, checkout, orders, account, review, app links). Card layout at text scale 1.3 and 2.0, filter sheet at 320x568 with keyboard, checkout coupon error inline.
+- Found and fixed on the way: `ProductCard` stepper used LayoutBuilder inside IntrinsicHeight (assertion in debug, wrong height in release).
+
+Unverified API assumptions: `GET /wishlist` returns `{ids, items}`; `DELETE /wishlist/{product_id}` takes the product id; alerts list fields (`product_id`, `type`, `notified_at`); `/spec-schema` is read per product type for `meta.condition_grades` and field groups; the open-orders limit is recognised by its Arabic 409 message (no distinct code); `store_url` is not yet sent by `/app-config` (the rating prompt stays off without it); `/products` cursor mode returns `meta.next_cursor`, `has_more`, `total` (first page only).
+Not verified on a device: share channel (Kotlin), App Links verification, Google re-authentication for deletion, keyboard behaviour of the sheets.
+Deferred: idempotency key is held in memory (lost on process death), no unit golden refresh for the cards, compare entry from product cards, wishlist batch remove, spec-field range chips use API buckets only (no custom slider), policy pages stay on the web until Phase 5.

@@ -46,7 +46,7 @@ class _EmptyProducts extends ProductRepository {
 class _EmptyListing implements ProductListingRepository {
   @override
   Future<CursorPage> list(CatalogQuery query,
-          {String? cursor, int limit = 20}) async =>
+          {String? cursor, int limit = 20, bool refresh = false}) async =>
       const CursorPage([], null, false, 0);
   @override
   Future<Facets> facets(CatalogQuery query) async => Facets.empty;

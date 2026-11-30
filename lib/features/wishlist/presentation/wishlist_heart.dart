@@ -31,6 +31,7 @@ class WishlistHeart extends ConsumerWidget {
     final name = product.title.full;
     final wex = context.wex;
     return Semantics(
+      container: true,
       button: true,
       toggled: saved,
       label: saved ? Ar.wishlistRemove(name) : Ar.wishlistAdd(name),

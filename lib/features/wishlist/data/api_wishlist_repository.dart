@@ -14,7 +14,7 @@ class ApiWishlistRepository implements WishlistRepository {
     final raw = data is Map ? data['items'] : data;
     return [
       for (final e in (raw is List ? raw : const <Object?>[]))
-        if (e is Map) ProductListItem.fromJson(Map<String, dynamic>.from(e))
+        if (e is Map) ProductListItem.fromJson(Map<String, Object?>.from(e))
     ];
   }
 

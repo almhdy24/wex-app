@@ -6,6 +6,7 @@ import '../core/design/theme.dart';
 import '../core/strings.dart';
 import '../features/app_gate/app_gate.dart';
 import '../features/app_gate/session_gate.dart';
+import '../features/wishlist/presentation/wishlist_controller.dart';
 import '../ui/app_toast.dart';
 import '../ui/splash_overlay.dart';
 import 'providers.dart';
@@ -21,6 +22,8 @@ class WexApp extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     // Instantiate reachability so API outcomes feed the offline banner from the first call.
     ref.watch(reachabilityProvider);
+    // Keep the wishlist alive so the guest list is merged right after sign-in, wherever it happens.
+    ref.listen(wishlistProvider, (_, __) {});
     return MaterialApp.router(
       title: Ar.appName,
       debugShowCheckedModeBanner: false,

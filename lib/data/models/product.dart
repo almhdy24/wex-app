@@ -99,9 +99,10 @@ class ProductListItem {
         'image': imageRef.toJson(),
       };
 
-  factory ProductListItem.fromJson(Map<String, dynamic> j) {
-    final img =
-        (j['image'] is Map) ? Map<String, dynamic>.from(j['image']) : const {};
+  factory ProductListItem.fromJson(Map<String, Object?> j) {
+    final img = (j['image'] is Map)
+        ? Map<String, Object?>.from(j['image'] as Map)
+        : const <String, Object?>{};
     return ProductListItem(
       id: (j['id'] ?? 0) as int,
       slug: (j['slug'] ?? '').toString(),
@@ -121,7 +122,7 @@ class ProductListItem {
           ? (j['compare_at_sdg'] as num).round()
           : null,
       specChips: (j['spec_chips'] is List)
-          ? [for (final c in j['spec_chips']) c.toString()]
+          ? [for (final c in j['spec_chips'] as List) c.toString()]
           : const [],
     );
   }

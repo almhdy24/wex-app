@@ -12,10 +12,12 @@ import 'package:wex_app/core/network/api_exception.dart';
 import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/data/models/cart_quote.dart';
 import 'package:wex_app/data/models/catalog_meta.dart';
+import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/data/repositories/cart_repository.dart';
 import 'package:wex_app/data/repositories/order_repository.dart';
+import 'package:wex_app/features/cart/cart_controller.dart';
 import 'package:wex_app/features/checkout/domain/checkout_rules.dart';
 import 'package:wex_app/features/checkout/domain/idempotency_attempt.dart';
 import 'package:wex_app/features/checkout/presentation/checkout_controller.dart';
@@ -317,6 +319,23 @@ void main() {
       expect(c.read(checkoutControllerProvider).coupon, isNull);
     });
 
+    test('the cart is emptied once the order exists', () async {
+      final orders = _FakeOrders()..script.add(null);
+      final c = container(orders, _FakeCart());
+      c.read(cartControllerProvider.notifier).addListItem(_listItem());
+      expect(c.read(cartControllerProvider), isNotEmpty);
+      await c.read(checkoutControllerProvider.notifier).submit(_req);
+      expect(c.read(cartControllerProvider), isEmpty);
+    });
+
+    test('a failed order keeps the cart', () async {
+      final orders = _FakeOrders()..script.add(const NetworkFailure());
+      final c = container(orders, _FakeCart());
+      c.read(cartControllerProvider.notifier).addListItem(_listItem());
+      await c.read(checkoutControllerProvider.notifier).submit(_req);
+      expect(c.read(cartControllerProvider), hasLength(1));
+    });
+
     test('guests check the coupon through the public quote', () async {
       final cart = _FakeCart()
         ..quoteResult = const CartQuote(
@@ -447,3 +466,12 @@ class _FakeCart extends CartRepository {
         const CartQuote(subtotal: 0, discount: 0, deliveryFee: 0, total: 0);
   }
 }
+
+ProductListItem _listItem() => const ProductListItem(
+    id: 1,
+    slug: 'a',
+    type: 'laptop',
+    name: 'HP',
+    condition: 'new',
+    priceSdg: 10,
+    stockStatus: StockStatus.inStock);

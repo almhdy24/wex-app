@@ -31,7 +31,13 @@ class CompareButton extends ConsumerWidget {
       icon: selected ? LucideIcons.check : LucideIcons.scale,
       onPressed: () {
         final r = ref.read(compareControllerProvider.notifier).toggle(product);
-        if (r == CompareToggle.full) AppToast.warning(context, Ar.compareFull);
+        if (r == CompareToggle.full) {
+          AppToast.warning(context, Ar.compareFull);
+        } else if (r == CompareToggle.added &&
+            ref.read(compareControllerProvider).length >= 2) {
+          AppToast.success(context, Ar.compareAdded,
+              action: ToastAction(Ar.compare, () => context.push('/compare')));
+        }
       },
     );
   }

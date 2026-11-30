@@ -75,7 +75,7 @@ class CatalogController extends StateNotifier<CatalogState> {
     _loadFirst();
   }
 
-  Future<void> _loadFirst() async {
+  Future<void> _loadFirst({bool refresh = false}) async {
     final req = ++_reqId;
     state = state.copyWith(
         loading: true,
@@ -84,7 +84,8 @@ class CatalogController extends StateNotifier<CatalogState> {
         clearMoreError: true,
         clearCursor: true);
     try {
-      final page = await _repo.list(state.query, limit: catalogPageSize);
+      final page = await _repo.list(state.query,
+          limit: catalogPageSize, refresh: refresh);
       if (req != _reqId || !mounted) return;
       state = state.copyWith(
         items: page.items,
@@ -133,7 +134,7 @@ class CatalogController extends StateNotifier<CatalogState> {
     } on ApiException catch (e) {
       if (req != _reqId || !mounted) return;
       if (isStaleCursor(e.failure)) {
-        await _loadFirst();
+        await _loadFirst(refresh: true);
         return;
       }
       state = state.copyWith(loadingMore: false, moreError: e.failure);
@@ -169,12 +170,14 @@ class CatalogController extends StateNotifier<CatalogState> {
   void applyFilters(CatalogQuery draft) =>
       _set(state.query.withFiltersFrom(draft));
 
+  /// Replaces the whole query in ONE load (category links, brand suggestions).
+  void resetTo(CatalogQuery q) => _set(q);
+
   void removeFilter(String id) => _set(state.query.without(id));
   void clearFilters() => _set(state.query.clearFilters());
-  void clearAll() => _set(const CatalogQuery());
 
   /// Keeps the typed text and filters; used by the pull-to-refresh and the retry button.
-  Future<void> refresh() => _loadFirst();
+  Future<void> refresh() => _loadFirst(refresh: true);
 }
 
 /// 422 with an error on the `cursor` field.

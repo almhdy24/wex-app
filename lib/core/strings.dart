@@ -347,8 +347,6 @@ abstract final class Ar {
   static const wishlistGuestNote = 'سجّل الدخول لحفظ المفضلة على حسابك.';
   static const wishlistLoadError = 'تعذّر تحميل المفضلة';
   static const wishlistFull = 'المفضلة ممتلئة. أزل جهازًا لإضافة غيره.';
-  static const wishlistAdded = 'تمت الإضافة إلى المفضلة';
-  static const wishlistRemoved = 'تمت الإزالة من المفضلة';
   static String wishlistAdd(String name) => 'أضف $name إلى المفضلة';
   static String wishlistRemove(String name) => 'أزل $name من المفضلة';
   static String wishlistMerged(int n) => 'تمت إضافة $n إلى مفضلتك';
@@ -440,7 +438,6 @@ abstract final class Ar {
   static const couponUnavailable = 'تعذّر التحقق من الكوبون. حاول مرة أخرى.';
   static String couponApplied(String code) => 'تم تطبيق الكوبون $code';
   static String couponLine(String code) => 'خصم الكوبون ${isolate(code)}';
-  static const couponRejectedNow = 'لم يعد الكوبون صالحًا لهذا الطلب.';
 
   // Checkout
   static const orderNotesHint = 'أي تفاصيل تساعدنا في تجهيز الطلب';
@@ -455,8 +452,6 @@ abstract final class Ar {
   static String appDiscountLine(String pct) => 'خصم التطبيق $pct';
   static String orderSummaryItems(String items) => 'ملخص الطلب · $items';
   static const confirmDelivery = 'تأكيد الطلب والتوصيل';
-  static const pickupStoreAddress = 'عنوان المحل';
-  static const orderSubmitting = 'جارٍ إرسال الطلب';
 
   // Orders (share, reorder, timeline)
   static const shareOrderHeading = 'طلبي من ويكس تكنولوجي';
@@ -504,7 +499,6 @@ abstract final class Ar {
   static const exportCopy = 'نسخ النص';
   static const exportCopied = 'تم نسخ بياناتك';
   static const exportLoading = 'جارٍ تجهيز بياناتك';
-  static const policiesHeading = 'السياسات';
   static const accountDataHeading = 'بياناتك';
 
   // In-app review
@@ -512,4 +506,5 @@ abstract final class Ar {
   static const reviewBody =
       'استلمت طلبك. إن أعجبتك التجربة، قيّم التطبيق في المتجر.';
   static const reviewRate = 'قيّم التطبيق';
+  static const compareAdded = 'أُضيف الجهاز إلى المقارنة';
 }

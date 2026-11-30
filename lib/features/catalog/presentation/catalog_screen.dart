@@ -79,6 +79,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant CatalogScreen old) {
+    super.didUpdateWidget(old);
+    // The router reuses this screen for /catalog?type=... links (home categories).
+    if (old.initialType != widget.initialType) {
+      _ctrl.setType(widget.initialType);
+    }
+    if (old.initialSearch != widget.initialSearch) {
+      _searchCtrl.text = widget.initialSearch ?? '';
+      _ctrl.setSearch(widget.initialSearch ?? '');
+    }
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     _searchCtrl.dispose();
@@ -109,11 +122,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     _searchFocus.unfocus();
     _searchCtrl.clear();
     ref.read(suggestionsControllerProvider.notifier).reset();
-    _ctrl.setSearch('');
-    _ctrl.applyFilters(ref
-        .read(catalogControllerProvider(_initial))
-        .query
-        .copyWith(brand: slug));
+    final q = ref.read(catalogControllerProvider(_initial)).query;
+    _ctrl.resetTo(CatalogQuery(type: q.type, sort: q.sort, brand: slug));
   }
 
   @override
@@ -264,8 +274,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         onClearFilters: ctrl.clearFilters,
         onCategory: (type) {
           _searchCtrl.clear();
-          ctrl.clearAll();
-          ctrl.setType(type);
+          ctrl.resetTo(CatalogQuery(type: type));
         },
       );
     }
@@ -355,7 +364,10 @@ class _ActiveFilters extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final facets = ref.watch(facetsProvider(query)).valueOrNull;
+    // Facet labels are only needed to name spec chips: no request without spec filters.
+    final facets = query.spec.isEmpty
+        ? null
+        : ref.watch(facetsProvider(query)).valueOrNull;
     final brands = ref.watch(brandsProvider).valueOrNull ?? const [];
     String label(ActiveFilter f) {
       switch (f.kind) {
