@@ -48,3 +48,8 @@ app.*.map.json
 .widget_preview/
 android/local.properties
 android/key.properties
+
+# Signing material never goes in the repo (CI writes these at run time)
+*.jks
+*.keystore
+android/app/upload-keystore.jks

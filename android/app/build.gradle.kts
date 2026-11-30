@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,9 +7,22 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+// Release signing comes from android/key.properties, which CI writes from secrets (docs/RELEASE.md):
+//   storeFile=upload-keystore.jks   (relative to android/app)   storePassword=  keyAlias=  keyPassword=
+// Without it (local builds, pull requests) the release build is signed with the debug key so it
+// still installs, and is NOT uploadable to Play.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.wextechnology.wex_app"
-    compileSdk = flutter.compileSdkVersion
+    // Google Play requires targetSdk 36 (Android 16). Flutter 3.47.9 already defaults to 36 for
+    // both; they are pinned here so a Flutter upgrade can never lower them silently.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -21,8 +36,8 @@ android {
         applicationId = "com.wextechnology.wex_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = maxOf(flutter.minSdkVersion, 23)  // firebase_messaging requires 23+
-        targetSdk = flutter.targetSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 23)  // firebase_messaging requires 23+ (Flutter 3.47.9: 24)
+        targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
@@ -31,11 +46,35 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasReleaseKey) {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
+    // Native libraries stay uncompressed and page-aligned inside the APK/AAB (no extractNativeLibs):
+    // required for 16 KB page-size devices. Alignment of the plugins' own .so files is checked in
+    // CI (zipalign -P 16).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                if (hasReleaseKey) signingConfigs.getByName("release")
+                else signingConfigs.getByName("debug")
+            // R8 + resource shrinking. The Flutter Gradle plugin also enables both and adds
+            // proguard-rules.pro automatically; stated here so it is explicit and reviewable.
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

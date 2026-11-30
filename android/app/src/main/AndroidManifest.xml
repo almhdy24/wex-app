@@ -1,10 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Merged-manifest policy (checked in CI by tools/check_manifest_permissions.sh).
+         Plugins add, and the app keeps: ACCESS_NETWORK_STATE + WAKE_LOCK + c2dm RECEIVE
+         (firebase_messaging: push delivery), VIBRATE (flutter_local_notifications: notification
+         vibration), <package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (androidx.core).
+         Removed here: the advertising id. No ad SDK is used (Play "ads: none"); the Play Services
+         measurement library would add it if it ever got pulled in transitively. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <application
         android:label="ويكس تكنولوجي"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
