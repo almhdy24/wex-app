@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../core/strings.dart';
+import '../../core/utils/launchers.dart';
+import '../../ui/app_banner.dart';
+import '../../ui/icons.dart';
+import 'banner_dismissals.dart';
+
+/// What the slot shows. [id] keys the persisted dismissal; null id = not dismissible.
+class BannerSpec {
+  final String? id;
+  final BannerTone tone;
+  final IconData icon;
+  final String title;
+  final String? body;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final Duration ttl;
+  const BannerSpec({
+    this.id,
+    required this.tone,
+    required this.icon,
+    required this.title,
+    this.body,
+    this.actionLabel,
+    this.onAction,
+    this.ttl = const Duration(days: 3),
+  });
+}
+
+/// One banner at a time, by priority: offline first, then the update notice.
+/// Dismissed (and not yet expired) candidates are skipped; empty ones never qualify.
+BannerSpec? pickBanner({
+  required List<BannerSpec> candidates,
+  required bool Function(String id) isDismissed,
+}) {
+  for (final c in candidates) {
+    if (!AppBanner.hasText(c.title) && !AppBanner.hasText(c.body)) continue;
+    if (c.id != null && isDismissed(c.id!)) continue;
+    return c;
+  }
+  return null;
+}
+
+/// The banner slot of the tab shell: a plain layout child directly above the bottom nav
+/// (no overlay, no Positioned). Renders nothing, and takes no height, when no banner applies.
+class AppBannerSlot extends ConsumerWidget {
+  const AppBannerSlot({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = ref.watch(reachabilityProvider);
+    final cfg = ref.watch(appConfigProvider);
+    final dismissals = ref.watch(bannerDismissalsProvider.notifier);
+    ref.watch(bannerDismissalsProvider); // rebuild when a dismissal is added
+
+    final spec = pickBanner(
+      isDismissed: dismissals.isDismissed,
+      candidates: [
+        if (!online)
+          BannerSpec(
+            tone: BannerTone.warning,
+            icon: LucideIcons.wifiOff,
+            title: Ar.offlineBanner,
+            actionLabel: Ar.offlineRetry,
+            onAction: () =>
+                unawaited(ref.read(reachabilityProvider.notifier).recheck()),
+          ),
+        if (cfg.flexibleUpdate)
+          BannerSpec(
+            id: 'update-${cfg.config.latestVersion}',
+            tone: BannerTone.info,
+            icon: LucideIcons.download,
+            title: Ar.updateAvailable,
+            actionLabel: Ar.updateAction,
+            onAction: () => unawaited(openUrl(cfg.updateUrl)),
+          ),
+      ],
+    );
+    if (spec == null) return const SizedBox.shrink();
+    return AppBanner(
+      tone: spec.tone,
+      icon: spec.icon,
+      title: spec.title,
+      body: spec.body,
+      actionLabel: spec.actionLabel,
+      onAction: spec.onAction,
+      onClose: spec.id == null
+          ? null
+          : () => unawaited(ref
+              .read(bannerDismissalsProvider.notifier)
+              .dismiss(spec.id!, ttl: spec.ttl)),
+    );
+  }
+}

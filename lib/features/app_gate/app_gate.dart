@@ -10,9 +10,8 @@ import '../../core/utils/ttl_cache.dart';
 import '../../ui/buttons.dart';
 import '../../ui/icons.dart';
 
-/// Wraps the whole app: launch gate (force update / maintenance), the flexible-update banner
-/// and the persistent offline banner. The banners sit above the routes and take over the
-/// status-bar inset while visible, so screens never double-pad.
+/// Wraps the whole app: launch gate (force update / maintenance). The flexible-update and
+/// offline banners are not here any more: they are AppBanner instances in the tab shell.
 class AppGate extends ConsumerStatefulWidget {
   final Widget child;
   const AppGate({super.key, required this.child});
@@ -21,8 +20,6 @@ class AppGate extends ConsumerStatefulWidget {
 }
 
 class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
-  bool _updateDismissed = false;
-
   /// Hosting budget: coming back to the app refreshes /app-config at most once a minute.
   final _resumeGate = ResumeThrottle();
 
@@ -48,39 +45,8 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final cfg = ref.watch(appConfigProvider);
-    final online = ref.watch(reachabilityProvider);
-    final showUpdate = cfg.flexibleUpdate && !_updateDismissed;
-    final bannerCount = (online ? 0 : 1) + (showUpdate ? 1 : 0);
-
-    // Fixed slots: the route tree keeps its position (and state) whether banners show or not.
-    final body = Column(children: [
-      online
-          ? const SizedBox.shrink()
-          : _TopBanner(
-              tone: _Tone.warning,
-              icon: LucideIcons.wifiOff,
-              text: Ar.offlineBanner,
-              actionLabel: Ar.offlineRetry,
-              onAction: () =>
-                  unawaited(ref.read(reachabilityProvider.notifier).recheck()),
-              padTop: true,
-            ),
-      showUpdate
-          ? _TopBanner(
-              tone: _Tone.info,
-              icon: LucideIcons.download,
-              text: Ar.updateAvailable,
-              actionLabel: Ar.updateAction,
-              onAction: () => unawaited(openUrl(cfg.updateUrl)),
-              onClose: () => setState(() => _updateDismissed = true),
-              padTop: online,
-            )
-          : const SizedBox.shrink(),
-      Expanded(
-        child: MediaQuery.removePadding(
-            context: context, removeTop: bannerCount > 0, child: widget.child),
-      ),
-    ]);
+    // Offline and update banners live in the tab shell (AppBannerSlot, above the bottom nav).
+    final body = widget.child;
 
     return Stack(children: [
       Positioned.fill(child: body),
@@ -96,65 +62,6 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
           ),
         ),
     ]);
-  }
-}
-
-enum _Tone { warning, info }
-
-class _TopBanner extends StatelessWidget {
-  final _Tone tone;
-  final IconData icon;
-  final String text;
-  final String actionLabel;
-  final VoidCallback onAction;
-  final VoidCallback? onClose;
-  final bool padTop;
-  const _TopBanner({
-    required this.tone,
-    required this.icon,
-    required this.text,
-    required this.actionLabel,
-    required this.onAction,
-    required this.padTop,
-    this.onClose,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.wex;
-    final bg = tone == _Tone.warning ? p.accentSoft : p.primarySoft;
-    final fg = tone == _Tone.warning ? p.accentInk : p.onPrimarySoft;
-    final top = padTop ? MediaQuery.paddingOf(context).top : 0.0;
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Material(
-        color: bg,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, top + 6, 8, 6),
-          child: Row(children: [
-            Icon(icon, size: 18, color: fg),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(text,
-                    style: context.wex.bodyS
-                        .copyWith(color: fg, fontWeight: FontWeight.w600))),
-            TextButton(
-              style: TextButton.styleFrom(
-                  foregroundColor: fg, minimumSize: const Size(48, 44)),
-              onPressed: onAction,
-              child: Text(actionLabel),
-            ),
-            if (onClose != null)
-              IconButton(
-                tooltip: Ar.close,
-                onPressed: onClose,
-                icon: Icon(LucideIcons.x, size: 18, color: fg),
-              ),
-          ]),
-        ),
-      ),
-    );
   }
 }
 

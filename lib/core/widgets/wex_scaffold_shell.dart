@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/app_gate/app_banner_slot.dart';
 import '../../features/compare/presentation/compare_widgets.dart';
 import '../../ui/bottom_nav.dart';
 
-/// Tab shell: IndexedStack branches + the custom bottom nav. Switching tabs is a 200ms fade-through.
+/// Tab shell: IndexedStack branches + [compare tray, banner slot, bottom nav] in one Column. Switching tabs is a 200ms fade-through.
 class WexScaffoldShell extends StatelessWidget {
   final StatefulNavigationShell shell;
   const WexScaffoldShell({super.key, required this.shell});
@@ -15,6 +16,8 @@ class WexScaffoldShell extends StatelessWidget {
       body: _TabFade(index: current, child: shell),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         const CompareTray(),
+        // The one banner (offline / update): a layout child directly above the nav.
+        const AppBannerSlot(),
         AppBottomNav(
           index: current,
           onTap: (i) => shell.goBranch(i, initialLocation: i == current),

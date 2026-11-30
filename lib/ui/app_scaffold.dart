@@ -10,8 +10,15 @@ class AppScaffold extends StatelessWidget {
 
   /// Sticky bottom bar (e.g. total + CTA). Gets the floating shadow and the safe-area inset.
   final Widget? bottomBar;
+
+  /// An AppBanner (or nothing) laid out directly above [bottomBar]; never an overlay.
+  final Widget? bottomBanner;
   const AppScaffold(
-      {super.key, this.appBar, required this.body, this.bottomBar});
+      {super.key,
+      this.appBar,
+      required this.body,
+      this.bottomBar,
+      this.bottomBanner});
 
   /// Padding for ListView / CustomScrollView / SingleChildScrollView inside [body].
   static EdgeInsets listPadding(BuildContext context,
@@ -26,17 +33,21 @@ class AppScaffold extends StatelessWidget {
         backgroundColor: context.wex.bg,
         appBar: appBar,
         body: body,
-        bottomNavigationBar: bottomBar == null
+        bottomNavigationBar: bottomBar == null && bottomBanner == null
             ? null
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                    color: context.wex.surface, boxShadow: Elev.float),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: bottomBar),
-                ),
-              ),
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+                if (bottomBanner != null) bottomBanner!,
+                if (bottomBar != null)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                        color: context.wex.surface, boxShadow: Elev.float),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          child: bottomBar),
+                    ),
+                  ),
+              ]),
       );
 }

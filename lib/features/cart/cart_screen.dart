@@ -24,7 +24,7 @@ import '../../ui/qty_stepper.dart';
 import '../../ui/section_header.dart';
 import '../../ui/states.dart';
 import '../../ui/tag.dart';
-import '../promotions/promo_inline.dart';
+import '../promotions/cart_promo_banner.dart';
 import 'cart_controller.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -65,6 +65,7 @@ class CartScreen extends ConsumerWidget {
 
     return AppScaffold(
       appBar: const AppTopBar(title: 'السلة'),
+      bottomBanner: const CartPromoBanner(),
       bottomBar: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Text('الإجمالي', style: context.wex.bodyS),
@@ -79,7 +80,6 @@ class CartScreen extends ConsumerWidget {
       body: ListView(
         padding: AppScaffold.listPadding(context, top: 4),
         children: [
-          const PromoInline(placement: 'cart_promo', compact: true),
           for (var i = 0; i < items.length; i++) ...[
             _Line(
               item: items[i],

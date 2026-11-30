@@ -59,6 +59,7 @@ abstract final class LocalKeys {
   static const compare = 'wex_compare_ids';
   static const reviewPrompt = 'wex_review_prompt';
   static const cart = 'wex_cart_items';
+  static const bannerDismissals = 'wex_banner_dismissals';
 
   static const accountKeys = [
     wishlistGuest,
