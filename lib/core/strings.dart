@@ -435,7 +435,24 @@ abstract final class Ar {
   static const alertCancel = 'إلغاء التنبيه';
   static const alertBackInStock = 'أخبرني عند توفره';
   static const alertPriceDrop = 'أخبرني عند انخفاض السعر';
-  static const recentlyViewed = 'شاهدتها مؤخرًا';
+  static const recentlyViewed = 'ما شاهدته مؤخرًا';
+  static const alertChip = 'تنبيه السعر';
+  static const compareChip = 'قارِن';
+  static const shareChip = 'مشاركة';
+  static const sectionCondition = 'حالة الجهاز';
+  static const sectionSpecs = 'المواصفات';
+  static const sectionHowTo = 'طريقة الطلب';
+  static const sectionPickup = 'الاستلام والتوصيل';
+  static const sectionRelated = 'منتجات ذات صلة';
+  static const priceNote =
+      'السعر قابل للتغيير حتى إتمام الطلب، ثم يُثبَّت لمدة';
+  static const saleNote =
+      'تُباع الأجهزة بالحالة الموضحة في هذه الصفحة. لا يوجد ضمان إلا إذا ذُكر في بيانات الجهاز.';
+  static const howTo1 = 'أضف الجهاز إلى السلة وأكمل بياناتك.';
+  static const howTo2 = 'حوّل المبلغ كاملًا خلال مدة تثبيت السعر.';
+  static const howTo3 = 'ارفع إشعار التحويل، وسنؤكد طلبك بعد التحقق منه.';
+  static const howTo4 = 'استلم جهازك من المحل أو عبر التوصيل.';
+  static const askWhatsapp = 'استفسر عبر واتساب';
   static String recentItemLabel(String name) => 'فتح $name';
   static const specGroupsAll = 'كل المواصفات';
 

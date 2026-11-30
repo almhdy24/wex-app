@@ -9,6 +9,7 @@ import '../../../core/strings.dart';
 import '../../../data/models/product.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/buttons.dart';
+import '../../../ui/chip_button.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/product_image.dart';
 import 'compare_controller.dart';
@@ -19,26 +20,39 @@ bool _compareOn(WidgetRef ref) =>
 /// Add / remove the product from the comparison, with the "3 at most" message.
 class CompareButton extends ConsumerWidget {
   final ProductListItem product;
-  const CompareButton({super.key, required this.product});
+
+  /// Compact chip-button (product action row) instead of the full-width button.
+  final bool chip;
+  const CompareButton({super.key, required this.product, this.chip = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!_compareOn(ref)) return const SizedBox.shrink();
     final selected = ref.watch(compareControllerProvider
         .select((l) => l.any((p) => p.id == product.id)));
+    void toggle() {
+      final r = ref.read(compareControllerProvider.notifier).toggle(product);
+      if (r == CompareToggle.full) {
+        AppToast.warning(context, Ar.compareFull);
+      } else if (r == CompareToggle.added &&
+          ref.read(compareControllerProvider).length >= 2) {
+        AppToast.success(context, Ar.compareAdded,
+            action: ToastAction(Ar.compare, () => context.push('/compare')));
+      }
+    }
+
+    if (chip) {
+      return ChipButton(
+        label: Ar.compareChip,
+        icon: selected ? LucideIcons.check : LucideIcons.scale,
+        selected: selected,
+        onPressed: toggle,
+      );
+    }
     return SecondaryButton(
       selected ? Ar.compareRemove : Ar.compareAdd,
       icon: selected ? LucideIcons.check : LucideIcons.scale,
-      onPressed: () {
-        final r = ref.read(compareControllerProvider.notifier).toggle(product);
-        if (r == CompareToggle.full) {
-          AppToast.warning(context, Ar.compareFull);
-        } else if (r == CompareToggle.added &&
-            ref.read(compareControllerProvider).length >= 2) {
-          AppToast.success(context, Ar.compareAdded,
-              action: ToastAction(Ar.compare, () => context.push('/compare')));
-        }
-      },
+      onPressed: toggle,
     );
   }
 }

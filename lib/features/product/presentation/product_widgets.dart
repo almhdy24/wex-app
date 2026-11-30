@@ -17,6 +17,7 @@ import '../../../data/models/product.dart';
 import '../../../ui/app_sheet.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/buttons.dart';
+import '../../../ui/chip_button.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/money_text.dart';
 import '../../../ui/product_image.dart';
@@ -213,10 +214,39 @@ class ShareProductButton extends ConsumerWidget {
       );
 }
 
+/// Share as a compact chip-button (same behaviour as [ShareProductButton]).
+class ShareChipButton extends ConsumerWidget {
+  final ProductDetail product;
+  const ShareChipButton({super.key, required this.product});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ChipButton(
+        label: Ar.shareChip,
+        icon: LucideIcons.share2,
+        onPressed: () => unawaited(shareProduct(context, ref, product)),
+      );
+}
+
+/// System share sheet, or copy the link when it is not available.
+Future<void> shareProduct(
+    BuildContext context, WidgetRef ref, ProductDetail product) async {
+  final text = productShareText(product.title.full, product.slug);
+  final shared = await ref
+      .read(shareServiceProvider)
+      .shareText(text, subject: product.title.full);
+  if (!shared && context.mounted) {
+    await Clipboard.setData(ClipboardData(text: productShareUrl(product.slug)));
+    if (context.mounted) AppToast.success(context, Ar.linkCopied);
+  }
+}
+
 /// Back-in-stock (when out of stock) or price-drop alert. Guests are asked to sign in first.
 class AlertButton extends ConsumerStatefulWidget {
   final ProductDetail product;
-  const AlertButton({super.key, required this.product});
+
+  /// Compact chip-button (product action row) instead of the full-width button.
+  final bool chip;
+  const AlertButton({super.key, required this.product, this.chip = false});
   @override
   ConsumerState<AlertButton> createState() => _AlertButtonState();
 }
@@ -277,6 +307,17 @@ class _AlertButtonState extends ConsumerState<AlertButton> {
     final alerts =
         ref.watch(alertsProvider).valueOrNull ?? const <ProductAlert>[];
     final existing = activeAlert(alerts, widget.product.id, _type);
+    if (widget.chip) {
+      return ChipButton(
+          label: existing != null
+              ? Ar.alertCancel
+              : (_type == AlertType.backInStock
+                  ? Ar.alertBackInStock
+                  : Ar.alertChip),
+          icon: existing != null ? LucideIcons.bellOff : LucideIcons.bellRing,
+          selected: existing != null,
+          onPressed: _busy ? null : () => unawaited(_toggle(existing)));
+    }
     final label = existing != null
         ? Ar.alertCancel
         : (_type == AlertType.backInStock
@@ -294,14 +335,24 @@ class RecentlyViewedRail extends ConsumerWidget {
   const RecentlyViewedRail({super.key, this.excludeId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final items = [
-      for (final p in ref.watch(recentlyViewedProvider))
-        if (p.id != excludeId) p
-    ];
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ProductRail(title: Ar.recentlyViewed, items: [
+        for (final p in ref.watch(recentlyViewedProvider))
+          if (p.id != excludeId) p
+      ]);
+}
+
+/// Titled horizontal rail of small product tiles (renders nothing when empty).
+class ProductRail extends StatelessWidget {
+  final String title;
+  final List<ProductListItem> items;
+  const ProductRail({super.key, required this.title, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text(Ar.recentlyViewed, style: WexText.titleM),
+      Text(title, style: WexText.titleM),
       const SizedBox(height: 12),
       // Content-sized (no fixed height): large text scales never overflow.
       SingleChildScrollView(
@@ -336,16 +387,17 @@ class _RailItem extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ProductPhoto(
-                url: p.cardUrl,
+                url: p.thumbUrl, // the 480 variant, 4:3 cover
                 padding: 0,
                 fit: BoxFit.cover,
-                memWidth: 300,
+                memWidth: 480,
                 radius: BorderRadius.circular(Radii.control)),
             const SizedBox(height: 6),
             Text(p.title.full,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: WexText.bodyS.copyWith(color: context.wex.text)),
+            const SizedBox(height: 2),
             MoneyText(p.priceSdg, style: WexText.priceM),
           ]),
         ),

@@ -6,11 +6,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/env.dart';
 import '../../../app/providers.dart';
-import '../../../core/design/colors.g.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/money.dart';
+import '../../../core/format/plural.dart';
+import '../../../core/format/spec_summary.dart';
 import '../../../core/network/app_config.dart';
 import '../../../core/strings.dart';
 import '../../../core/utils/arabic_duration.dart';
@@ -20,7 +21,6 @@ import '../../../core/widgets/fly_to_cart.dart';
 import '../../../data/models/product.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_top_bar.dart';
-import '../../../ui/buttons.dart';
 import '../../../ui/cart_action.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/image_viewer.dart';
@@ -35,6 +35,7 @@ import '../../wishlist/presentation/wishlist_heart.dart';
 import '../domain/product_meta.dart';
 import 'product_providers.dart';
 import 'product_widgets.dart';
+import 'sticky_add_bar.dart';
 
 final productDetailProvider =
     FutureProvider.autoDispose.family<ProductDetail, String>(
@@ -63,10 +64,24 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _index = 0;
   bool _allSpecs = false;
   final _addKey = GlobalKey();
+  final _priceKey = GlobalKey();
+  final _scroll = ScrollController();
+
+  /// True once the main price has scrolled out of view (the sticky bar then shows it).
+  final _priceOut = ValueNotifier<bool>(false);
+
+  void _onScroll() {
+    final box = _priceKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    _priceOut.value = bottom < top;
+  }
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     // Recently viewed: remember the product once it is loaded (device only).
     ref.listenManual(productDetailProvider(widget.slug), (_, next) {
       final p = next.valueOrNull;
@@ -80,6 +95,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   @override
   void dispose() {
     _page.dispose();
+    _scroll.dispose();
+    _priceOut.dispose();
     super.dispose();
   }
 
@@ -116,73 +133,69 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       for (final l in _keyLabels)
         if (byLabel[l] != null) (l, byLabel[l]!)
     ];
-    final cond = conditionLabel(p.condition);
     final inCart =
         ref.watch(cartControllerProvider).any((e) => e.productId == p.id);
     final lockText =
         formatHoursAr(shop?.lockHours ?? AppConfig.defaults.priceLockHours);
 
+    final summary = specSummary(keySpecs.map((e) => e.$2));
+    final condChips = <String>{
+      conditionChipLabel(p.condition, p.conditionGrade),
+    }..remove('');
+    final low = p.isOutOfStock ? null : lowStockLabel(p.stockQty);
+    final gradeInfo = meta.grade(p.conditionGrade);
+    final pickup = [
+      if (shop != null && shop.address.trim().isNotEmpty) shop.address.trim(),
+      if (shop != null && shop.workingHours.trim().isNotEmpty)
+        shop.workingHours.trim(),
+      if ((p.warrantyText ?? '').trim().isNotEmpty) p.warrantyText!.trim(),
+    ];
+    final showAlert =
+        ref.watch(appConfigProvider.select((s) => s.config.flag('alerts')));
+    final showCompare =
+        ref.watch(appConfigProvider.select((s) => s.config.flag('compare')));
+
+    void onCta() {
+      if (inCart) {
+        context.push('/cart');
+      } else {
+        ref.read(cartControllerProvider.notifier).addProduct(p);
+        flyToCart(_addKey.currentContext ?? context);
+      }
+    }
+
     return AppScaffold(
       appBar: AppTopBar(actions: [
         WishlistHeart(product: p.toListItem(), onImage: false),
-        ShareProductButton(product: p),
         const CartAction(),
       ]),
-      bottomBar: Row(children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(end: 12),
-          child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('السعر', style: context.wex.bodyS),
-                MoneyText(p.priceSdg,
-                    style:
-                        WexText.titleM.copyWith(fontWeight: FontWeight.w700)),
-              ]),
+      bottomBar: ValueListenableBuilder<bool>(
+        valueListenable: _priceOut,
+        builder: (context, out, _) => StickyAddBar(
+          ctaKey: _addKey,
+          label: p.isOutOfStock
+              ? 'غير متوفر'
+              : (inCart ? 'تمت الإضافة · عرض السلة' : Ar.addToCart),
+          icon: p.isOutOfStock
+              ? null
+              : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
+          onPressed: p.isOutOfStock ? null : onCta,
+          price: p.priceSdg,
+          showPrice: out,
+          onWhatsApp: shop != null && shop.whatsapp.isNotEmpty
+              ? () => openWhatsApp(shop.whatsapp,
+                  text:
+                      'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}')
+              : null,
         ),
-        Expanded(
-          child: KeyedSubtree(
-            key: _addKey,
-            child: PrimaryButton(
-              p.isOutOfStock
-                  ? 'غير متوفر'
-                  : (inCart ? 'تمت الإضافة · عرض السلة' : 'أضف إلى السلة'),
-              icon: p.isOutOfStock
-                  ? null
-                  : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
-              onPressed: p.isOutOfStock
-                  ? null
-                  : () {
-                      if (inCart) {
-                        context.push('/cart');
-                      } else {
-                        ref.read(cartControllerProvider.notifier).addProduct(p);
-                        flyToCart(_addKey.currentContext ?? context);
-                      }
-                    },
-            ),
-          ),
-        ),
-        if (shop != null && shop.whatsapp.isNotEmpty) ...[
-          const SizedBox(width: 12),
-          IconSquareButton(
-            icon: LucideIcons.messageCircle,
-            semanticLabel: 'استفسر عبر واتساب',
-            size: 52,
-            iconColor: WexColors.whatsapp,
-            onPressed: () => openWhatsApp(shop.whatsapp,
-                text:
-                    'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}'),
-          ),
-        ],
-      ]),
+      ),
       body: ListView(
+        controller: _scroll,
         padding: AppScaffold.listPadding(context, extra: 24),
         children: [
-          // Gallery
+          // 1. Gallery: 4:3 cover, dots, thumbnails, tap opens the pinch-zoom viewer.
           if (urls.isEmpty)
-            const ProductPhoto(url: '')
+            const ProductPhoto(url: '', fit: BoxFit.cover, padding: 0)
           else
             Column(children: [
               AspectRatio(
@@ -197,7 +210,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         url: urls[i],
                         heroTag: i == 0 ? 'product-${p.id}' : null,
                         memWidth: 900,
-                        padding: 16),
+                        fit: BoxFit.cover,
+                        padding: 0),
                   ),
                 ),
               ),
@@ -227,7 +241,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         child: ProductPhoto(
                             url: thumbs[i],
                             aspectRatio: 1,
-                            padding: 4,
+                            fit: BoxFit.cover,
+                            padding: 0,
                             memWidth: 160),
                       ),
                     ),
@@ -236,7 +251,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               ],
             ]),
           const SizedBox(height: 24),
-          // Info
+          // 2. Brand, title, spec summary.
           if (t.brand.isNotEmpty)
             Text(t.brand,
                 textDirection: TextDirection.ltr, style: context.wex.bodyS),
@@ -247,8 +262,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       : TextDirection.rtl,
               textAlign: TextAlign.start,
               style: WexText.titleL),
+          if (summary.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(summary, style: context.wex.bodyS),
+          ],
           const SizedBox(height: 12),
+          // 3. Price + price note. The sticky bar shows the price once this scrolls away.
           Wrap(
+              key: _priceKey,
               spacing: 8,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -262,31 +283,60 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       kind: TagKind.sun),
               ]),
           const SizedBox(height: 4),
-          Text('السعر قابل للتغيير حتى تأكيد الطلب.', style: context.wex.bodyS),
+          Text('${Ar.priceNote} $lockText.', style: context.wex.bodyS),
           const SizedBox(height: 12),
+          // 4. Condition chips.
           Wrap(spacing: 8, runSpacing: 8, children: [
-            if (cond.isNotEmpty) AppTag(cond),
-            if (p.stockStatus == StockStatus.lowStock)
+            for (final c in condChips) AppTag(c),
+            if (low != null) AppTag(low, kind: TagKind.sun),
+            if (p.stockStatus == StockStatus.lowStock && low == null)
               const AppTag('كمية محدودة', kind: TagKind.sun),
             if (p.isOutOfStock) const AppTag('غير متوفر', kind: TagKind.danger),
-            ConditionGradeChip(grade: p.conditionGrade, meta: meta),
           ]),
-          if (p.warrantyDays != null) ...[
-            const SizedBox(height: 12),
-            SupportLine(days: p.warrantyDays),
-          ],
+          // 5. ONE compact row of three equal chip-buttons.
           const SizedBox(height: 16),
-          AlertButton(product: p),
-          const SizedBox(height: 8),
-          CompareButton(product: p.toListItem()),
+          Row(children: [
+            if (showAlert) ...[
+              Expanded(child: AlertButton(product: p, chip: true)),
+              const SizedBox(width: 8),
+            ],
+            if (showCompare) ...[
+              Expanded(
+                  child: CompareButton(product: p.toListItem(), chip: true)),
+              const SizedBox(width: 8),
+            ],
+            Expanded(child: ShareChipButton(product: p)),
+          ]),
+          // 6. Device condition.
+          if (p.conditionGrade != null || p.warrantyDays != null) ...[
+            const SizedBox(height: 24),
+            const Text(Ar.sectionCondition, style: WexText.titleM),
+            const SizedBox(height: 8),
+            if (gradeInfo != null)
+              Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child:
+                      ConditionGradeChip(grade: p.conditionGrade, meta: meta)),
+            if (gradeInfo != null) ...[
+              const SizedBox(height: 8),
+              Text(gradeInfo.explain, style: WexText.body),
+            ],
+            if (p.warrantyDays != null) ...[
+              const SizedBox(height: 12),
+              SupportLine(days: p.warrantyDays),
+            ],
+          ],
+          // 7. Included items.
           if (p.includedItems.isNotEmpty) ...[
             const SizedBox(height: 24),
             IncludedItems(items: p.includedItems),
           ],
-          // Key specs
-          if (keySpecs.isNotEmpty) ...[
+          // 8. Specs: key specs, then the grouped list.
+          if (keySpecs.isNotEmpty || rows.length > 1) ...[
             const SizedBox(height: 24),
-            const Text('المواصفات الأساسية', style: WexText.titleM),
+            const Text(Ar.sectionSpecs, style: WexText.titleM),
+          ],
+          if (keySpecs.isNotEmpty) ...[
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
               final w = (c.maxWidth - 12) / 2;
@@ -297,16 +347,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               ]);
             }),
           ],
-          // All specs
           if (rows.length > 1) ...[
             const SizedBox(height: 16),
             InkWell(
               onTap: () => setState(() => _allSpecs = !_allSpecs),
-              child: SizedBox(
-                height: 48,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Row(children: [
                   const Expanded(
-                      child: Text(Ar.specGroupsAll, style: WexText.titleM)),
+                      child: Text(Ar.specGroupsAll, style: WexText.body)),
                   AnimatedRotation(
                     turns: _allSpecs ? 0.5 : 0,
                     duration: Motion.base,
@@ -326,15 +375,32 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       titled: meta.fields.isNotEmpty && groups.length > 1),
             ),
           ],
-          // How ordering works
+          // 9. How to order.
           const SizedBox(height: 24),
-          const Text('كيف يتم الطلب', style: WexText.titleM),
+          const Text(Ar.sectionHowTo, style: WexText.titleM),
           const SizedBox(height: 12),
-          const _Step(1, 'أضف الجهاز إلى السلة وأكمل بيانات الطلب.'),
-          _Step(2, 'نثبّت لك السعر $lockText بعد الطلب.'),
-          const _Step(
-              3, 'حوّل المبلغ وارفع إشعار التحويل، ثم نراجعه ونؤكد طلبك.',
-              last: true),
+          const _Step(1, Ar.howTo1),
+          const _Step(2, Ar.howTo2),
+          const _Step(3, Ar.howTo3),
+          const _Step(4, Ar.howTo4, last: true),
+          // 10. Pickup and delivery.
+          if (pickup.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const Text(Ar.sectionPickup, style: WexText.titleM),
+            const SizedBox(height: 8),
+            for (final line in pickup)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(line, style: WexText.body)),
+          ],
+          // 11. Sale note.
+          const SizedBox(height: 16),
+          Text(Ar.saleNote, style: context.wex.bodyS),
+          // 12. Related, then recently viewed.
+          if (p.accessories.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            ProductRail(title: Ar.sectionRelated, items: p.accessories),
+          ],
           const SizedBox(height: 24),
           RecentlyViewedRail(excludeId: p.id),
         ],
