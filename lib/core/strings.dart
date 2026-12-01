@@ -208,7 +208,7 @@ abstract final class Ar {
   static const zonesLoadError = 'تعذّر تحميل مناطق التوصيل';
   static const contactHeading = 'التواصل';
   static String lockNoticeHours(String hours) =>
-      'بعد التأكيد نثبّت لك السعر $hours لتكمل التحويل';
+      'بعد التأكيد يبقى السعر ثابتًا $hours لتكمل التحويل';
   static const deviceDetails = 'تفاصيل الجهاز';
   static const deviceLoadError = 'تعذّر تحميل الجهاز';
   static const description = 'الوصف';

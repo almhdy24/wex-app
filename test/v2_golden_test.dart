@@ -184,7 +184,7 @@ void main() {
                     placement: 'home_hero',
                     title: 'لابتوب يناسب شغلك ودراستك',
                     subtitle:
-                        'أجهزة مستوردة بأسعار واضحة، ونثبّت لك السعر بعد الطلب',
+                        'اختر من أجهزة HP وDell وLenovo بمواصفات مكتوبة بوضوح',
                     badgeText: 'عرض محدود',
                     ctaLabel: 'تصفّح الحواسيب',
                     theme: th),
