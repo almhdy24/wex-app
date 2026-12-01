@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/auth/auth_controller.dart' show serverTimeApiProvider;
 import '../../core/design/colors.g.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
@@ -51,6 +52,8 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: context.wex.primary,
         onRefresh: () async {
+          // Pull-to-refresh asks the network, not the stale-while-revalidate copy.
+          ref.read(serverTimeApiProvider).cache.clear();
           ref.invalidate(shopProvider);
           ref.invalidate(featuredProvider);
           ref.invalidate(dealsProvider);

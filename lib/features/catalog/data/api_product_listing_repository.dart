@@ -22,15 +22,16 @@ class ApiProductListingRepository implements ProductListingRepository {
       final hit = _firstPages.get(key);
       if (hit != null) return hit;
     }
-    final page = await _fetch(query, null, limit);
+    final page = await _fetch(query, null, limit, refresh: refresh);
     _firstPages.put(key, page);
     return page;
   }
 
-  Future<CursorPage> _fetch(
-      CatalogQuery query, String? cursor, int limit) async {
-    final env = await api
-        .get('/products?${query.listQuery(cursor: cursor, limit: limit)}');
+  Future<CursorPage> _fetch(CatalogQuery query, String? cursor, int limit,
+      {bool refresh = false}) async {
+    final env = await api.get(
+        '/products?${query.listQuery(cursor: cursor, limit: limit)}',
+        refresh: refresh);
     final raw = env.data;
     final items = [
       for (final e in (raw is List ? raw : const <Object?>[]))

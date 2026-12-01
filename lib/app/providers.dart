@@ -1,4 +1,5 @@
-import 'package:dio/dio.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +7,7 @@ import '../core/auth/auth_controller.dart';
 import '../core/design/theme_mode_controller.dart';
 import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
-import '../core/network/reachability.dart';
+import '../core/network/connectivity_service.dart';
 import '../data/models/cart_quote.dart';
 import '../data/models/order.dart' show OrderListItem;
 import '../data/models/product.dart';
@@ -22,9 +23,12 @@ import '../data/repositories/product_repository.dart';
 import '../data/repositories/promotion_repository.dart';
 import '../data/repositories/push_repository.dart';
 import '../features/app_gate/app_config_controller.dart';
+import '../features/home/home_screen.dart' show featuredProvider;
 import '../features/notifications/go_router_nav.dart';
 import '../features/notifications/notification_navigator.dart';
 import '../features/notifications/notifications_controller.dart';
+import '../features/product/presentation/product_detail_screen.dart'
+    show productDetailProvider;
 import '../features/push/push_service.dart';
 import 'env.dart';
 import 'router.dart';
@@ -44,26 +48,39 @@ final zonesProvider =
 final crashReporterProvider =
     Provider<CrashReporter>((ref) => const NoopCrashReporter());
 
-/// Online/offline, fed by every API call plus a light probe while offline.
-final reachabilityProvider =
-    StateNotifierProvider<ReachabilityNotifier, bool>((ref) {
-  final probe = Dio(BaseOptions(
-    baseUrl: Env.apiBase,
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 5),
-    validateStatus: (_) => true,
-  ));
-  final n = ReachabilityNotifier(() async {
-    try {
-      await probe.get<Object?>('/ping');
-      return true;
-    } on DioException {
-      return false;
-    }
-  });
-  ref.read(serverTimeApiProvider).onReachability = n.report;
+/// checking / online / limited / offline, probed against our own API (GET /health), plus the
+/// slow flag. Fed by every API call; the first probe runs at start and never blocks the UI.
+final connectivityProvider =
+    StateNotifierProvider<ConnectivityService, NetState>((ref) {
+  final n = ConnectivityService(apiHealthProbe(Env.apiBase));
+  final api = ref.read(serverTimeApiProvider);
+  api.onReachability =
+      (online) => online ? n.reportResponse() : n.reportTransportFailure();
+  api.onSlow = n.reportSlow;
+  Timer? pending;
+  // Background revalidation replaced cached catalogue data: screens re-read the cache.
+  api.onRevalidated = () {
+    pending ??= Timer(const Duration(milliseconds: 250), () {
+      pending = null;
+      ref.invalidate(shopProvider);
+      ref.invalidate(featuredProvider);
+      ref.invalidate(dealsProvider);
+      ref.invalidate(categoryCountsProvider);
+      ref.invalidate(categoriesProvider);
+      ref.invalidate(brandsProvider);
+      ref.invalidate(promotionsProvider);
+      ref.invalidate(productDetailProvider);
+    });
+  };
+  ref.onDispose(() => pending?.cancel());
+  n.start();
   return n;
 });
+
+/// true unless the API is known to be unreachable (offline or limited). Used where only a
+/// yes/no is needed (e.g. retrying the session restore on recovery).
+final reachabilityProvider = Provider<bool>(
+    (ref) => !ref.watch(connectivityProvider.select((s) => s.degraded)));
 
 final appConfigRepositoryProvider = Provider((ref) => AppConfigRepository());
 

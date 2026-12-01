@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import '../../app/env.dart';
 import '../errors/failure.dart';
 import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
+import 'swr_cache.dart';
 
 /// Called when a request got 401 on an authenticated call: refresh the session.
 /// Returns true when a new access token is in place and the call may be repeated.
@@ -24,15 +27,34 @@ class ApiClient {
   /// Set by the reachability layer: true after any HTTP response, false on transport failure.
   void Function(bool online)? onReachability;
 
-  ApiClient._(this.dio, this.serverTime);
+  /// A request crossed 6 s (true) or a later one finished under it (false): "slow" banner.
+  void Function(bool slow)? onSlow;
 
-  factory ApiClient({ServerTime? serverTime, Dio? dio}) {
+  /// A stale answer was replaced in the background: screens may refresh from the cache.
+  void Function()? onRevalidated;
+
+  /// Idempotent GETs are repeated after these pauses (2 retries). POST/PUT/PATCH/DELETE never.
+  final List<Duration> retryBackoff;
+  static const slowAfter = Duration(seconds: 6);
+
+  /// Stale-while-revalidate answers for public catalogue GETs (home, products, product details).
+  final SwrCache cache;
+
+  ApiClient._(this.dio, this.serverTime, this.retryBackoff, this.cache);
+
+  factory ApiClient({
+    ServerTime? serverTime,
+    Dio? dio,
+    List<Duration>? retryBackoff,
+    SwrCache? cache,
+  }) {
     final st = serverTime ?? ServerTime();
     final d = dio ??
         Dio(BaseOptions(
           baseUrl: Env.apiBase,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 30),
+          connectTimeout: const Duration(seconds: 6),
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 15),
           headers: {
             'Accept': 'application/json',
             'Accept-Language': 'ar',
@@ -51,10 +73,100 @@ class ApiClient {
         handler.next(resp);
       },
     ));
-    return ApiClient._(d, st);
+    return ApiClient._(
+        d,
+        st,
+        retryBackoff ??
+            const [Duration(milliseconds: 400), Duration(milliseconds: 1200)],
+        cache ?? SwrCache());
   }
 
   Future<ApiEnvelope> request(
+    String method,
+    String path, {
+    Map<String, Object?>? query,
+    Object? body,
+    Options? options,
+    bool refresh = false,
+  }) async {
+    var wasSlow = false;
+    final slow = Timer(slowAfter, () {
+      wasSlow = true;
+      onSlow?.call(true);
+    });
+    try {
+      if (method == 'GET' && SwrCache.cacheable(path)) {
+        return await _swrGet(path, query, options, refresh);
+      }
+      return await _send(method, path,
+          query: query, body: body, options: options);
+    } finally {
+      slow.cancel();
+      if (!wasSlow) onSlow?.call(false);
+    }
+  }
+
+  final _revalidating = <String>{};
+
+  Future<ApiEnvelope> _swrGet(String path, Map<String, Object?>? query,
+      Options? options, bool refresh) async {
+    final key = cache.keyFor(path, query,
+        authed: dio.options.headers.containsKey('Authorization'));
+    final hit =
+        refresh ? null : cache.read(key); // pull-to-refresh asks the network
+    if (hit != null && hit.fresh) return hit.value;
+    if (hit != null) {
+      // Stale: answer now, refresh behind the scenes.
+      if (_revalidating.add(key)) {
+        unawaited(_send('GET', path, query: query, options: options)
+            .then((env) {
+              cache.write(key, env);
+              onRevalidated?.call();
+            })
+            .catchError((Object _) {})
+            .whenComplete(() => _revalidating.remove(key)));
+      }
+      return hit.value;
+    }
+    final env = await _send('GET', path, query: query, options: options);
+    cache.write(key, env);
+    return env;
+  }
+
+  /// Network layer: one logical request, with the GET retry policy.
+  Future<ApiEnvelope> _send(
+    String method,
+    String path, {
+    Map<String, Object?>? query,
+    Object? body,
+    Options? options,
+  }) async {
+    final idempotent = method == 'GET' || method == 'HEAD';
+    var attempt = 0;
+    while (true) {
+      try {
+        return await _sendOnce(method, path,
+            query: query, body: body, options: options);
+      } on ApiException catch (e) {
+        final f = e.failure;
+        final transient = f is NetworkFailure ||
+            f is TimeoutFailure ||
+            (f is ServerFailure &&
+                const {502, 503, 504}.contains(f.statusCode));
+        if (!idempotent || !transient || attempt >= retryBackoff.length) {
+          // Reported once per logical request, not once per attempt.
+          if (f is NetworkFailure || f is TimeoutFailure) {
+            onReachability?.call(false);
+          }
+          rethrow;
+        }
+        await Future<void>.delayed(retryBackoff[attempt]);
+        attempt++;
+      }
+    }
+  }
+
+  Future<ApiEnvelope> _sendOnce(
     String method,
     String path, {
     Map<String, Object?>? query,
@@ -73,11 +185,7 @@ class ApiClient {
           options: (options ?? Options()).copyWith(method: method),
         );
       } on DioException catch (e) {
-        final f = failureFromDio(e);
-        if (f is NetworkFailure || f is TimeoutFailure) {
-          onReachability?.call(false);
-        }
-        throw ApiException(f);
+        throw ApiException(failureFromDio(e));
       }
       onReachability?.call(true);
       final status = resp.statusCode ?? 0;
@@ -111,8 +219,10 @@ class ApiClient {
     }
   }
 
-  Future<ApiEnvelope> get(String path, {Map<String, Object?>? query}) =>
-      request('GET', path, query: query);
+  /// [refresh]: skip the stale-while-revalidate copy and ask the network (pull-to-refresh).
+  Future<ApiEnvelope> get(String path,
+          {Map<String, Object?>? query, bool refresh = false}) =>
+      request('GET', path, query: query, refresh: refresh);
   Future<ApiEnvelope> post(String path, {Object? body, Options? options}) =>
       request('POST', path, body: body, options: options);
   Future<ApiEnvelope> patch(String path, {Object? body}) =>

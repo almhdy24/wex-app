@@ -22,8 +22,8 @@ class WexApp extends ConsumerWidget {
     AppToast.supportNumber =
         () => ref.read(appConfigProvider).config.whatsappNumber;
     final mode = ref.watch(themeModeProvider);
-    // Instantiate reachability so API outcomes feed the offline banner from the first call.
-    ref.watch(reachabilityProvider);
+    // Instantiate connectivity so the first probe runs and API outcomes feed the banner.
+    ref.watch(connectivityProvider);
     // Keep the wishlist alive so the guest list is merged right after sign-in, wherever it happens.
     ref.listen(wishlistProvider, (_, __) {});
     return MaterialApp.router(

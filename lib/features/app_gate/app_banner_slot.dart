@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/network/connectivity_service.dart';
 import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../ui/app_banner.dart';
@@ -53,7 +54,7 @@ class AppBannerSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final online = ref.watch(reachabilityProvider);
+    final net = ref.watch(connectivityProvider);
     final cfg = ref.watch(appConfigProvider);
     final dismissals = ref.watch(bannerDismissalsProvider.notifier);
     ref.watch(bannerDismissalsProvider); // rebuild when a dismissal is added
@@ -61,14 +62,24 @@ class AppBannerSlot extends ConsumerWidget {
     final spec = pickBanner(
       isDismissed: dismissals.isDismissed,
       candidates: [
-        if (!online)
+        if (net.degraded)
           BannerSpec(
             tone: BannerTone.warning,
             icon: LucideIcons.wifiOff,
-            title: Ar.offlineBanner,
+            title:
+                net.status == NetStatus.offline ? Ar.netOffline : Ar.netLimited,
             actionLabel: Ar.offlineRetry,
             onAction: () =>
-                unawaited(ref.read(reachabilityProvider.notifier).recheck()),
+                unawaited(ref.read(connectivityProvider.notifier).check()),
+          )
+        else if (net.slow)
+          BannerSpec(
+            tone: BannerTone.info,
+            icon: LucideIcons.wifiLow,
+            title: Ar.netSlow,
+            actionLabel: Ar.offlineRetry,
+            onAction: () =>
+                unawaited(ref.read(connectivityProvider.notifier).check()),
           ),
         if (cfg.flexibleUpdate)
           BannerSpec(
