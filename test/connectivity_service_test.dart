@@ -132,6 +132,21 @@ void main() {
     });
   });
 
+  test('a probe still running when the app is backgrounded schedules no retry',
+      () {
+    fakeAsync((fa) {
+      final p = _Probe()..hang = true;
+      final s = _svc(p)..start();
+      fa.elapse(const Duration(seconds: 1));
+      s.didChangeAppLifecycleState(AppLifecycleState.paused);
+      fa.elapse(const Duration(seconds: 3)); // the probe gives up: limited
+      expect(s.state.status, NetStatus.limited);
+      fa.elapse(const Duration(minutes: 5));
+      expect(p.calls, 1, reason: 'nothing runs while backgrounded');
+      s.dispose();
+    });
+  });
+
   test('a failed request while online triggers a probe; a response recovers',
       () {
     fakeAsync((fa) {

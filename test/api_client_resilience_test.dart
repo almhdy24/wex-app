@@ -143,9 +143,13 @@ void main() {
       final a = ScriptedAdapter(
           (o, n) async => ScriptedAdapter.json(200, _ok({'n': n})));
       final c = _client(a, cache: cache);
+      var revalidated = 0;
+      c.onRevalidated = () => revalidated++;
       expect((await c.get('/products/hp-440')).data, {'n': 1});
       expect((await c.get('/products/hp-440')).data, {'n': 1});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(a.requests.length, 1, reason: 'fresh: no request');
+      expect(revalidated, 0, reason: 'fresh: no background refresh either');
     });
 
     test('refresh: true skips the cached copy and asks the network', () async {
