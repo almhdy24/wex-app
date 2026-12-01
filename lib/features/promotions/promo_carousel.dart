@@ -95,34 +95,38 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
           padding: const EdgeInsets.only(bottom: 24),
           child: Column(children: [
             RepaintBoundary(
-              child: LayoutBuilder(
-                  builder: (context, box) => SizedBox(
-                        height: promoHeightForWidth(
-                            context, box.maxWidth * _kViewport - 20),
-                        child: Listener(
-                          onPointerDown: (_) => _touching = true,
-                          onPointerUp: (_) => _touching = false,
-                          onPointerCancel: (_) => _touching = false,
-                          child: PageView.builder(
-                            controller: _ctrl,
-                            padEnds: false,
-                            itemCount: list.length,
-                            onPageChanged: (i) {
-                              setState(() => _index = i);
-                              _scheduleView(list[i]);
-                            },
-                            itemBuilder: (_, i) => Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                  start: 16, end: 4),
-                              child: PromoCard(
-                                  promo: list[i],
-                                  peek: i != _index,
-                                  onTap: () =>
-                                      handlePromoTap(context, ref, list[i])),
-                            ),
-                          ),
-                        ),
-                      )),
+              child: LayoutBuilder(builder: (context, box) {
+                final h = [
+                  for (final p in list)
+                    promoHeightFor(context, p, box.maxWidth * _kViewport - 20)
+                ].reduce((a, b) => a > b ? a : b);
+                return SizedBox(
+                  height: h,
+                  child: Listener(
+                    onPointerDown: (_) => _touching = true,
+                    onPointerUp: (_) => _touching = false,
+                    onPointerCancel: (_) => _touching = false,
+                    child: PageView.builder(
+                      controller: _ctrl,
+                      padEnds: false,
+                      itemCount: list.length,
+                      onPageChanged: (i) {
+                        setState(() => _index = i);
+                        _scheduleView(list[i]);
+                      },
+                      itemBuilder: (_, i) => Padding(
+                        padding:
+                            const EdgeInsetsDirectional.only(start: 16, end: 4),
+                        child: PromoCard(
+                            promo: list[i],
+                            fixedHeight: h,
+                            peek: i != _index,
+                            onTap: () => handlePromoTap(context, ref, list[i])),
+                      ),
+                    ),
+                  ),
+                );
+              }),
             ),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [

@@ -125,7 +125,9 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       radius: BorderRadius.circular(8),
                     ),
                     PositionedDirectional(
-                        top: 0, start: 0, child: WishlistHeart(product: p)),
+                        top: kHeartPositionOffset,
+                        start: kHeartPositionOffset,
+                        child: WishlistHeart(product: p)),
                     if (showAdd)
                       PositionedDirectional(
                           bottom: 8, end: 8, child: addButton),

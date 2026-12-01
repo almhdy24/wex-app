@@ -21,6 +21,29 @@ const double kPromoAspect = 2.4;
 double promoHeightForWidth(BuildContext context, double width) =>
     promoHeight(context, width / kPromoAspect);
 
+/// Smallest height that fits [p]'s copy at the current text scale: top padding, badge, a title of
+/// two lines, a subtitle of two lines, the button and a bottom padding of at least
+/// [kPromoBottomPad]. The banner is never shorter than this, so the button never touches the edge.
+double promoContentMin(BuildContext context, Promotion p) {
+  final s = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+  return kPromoTopPad +
+      (p.badgeText != null ? (22 + 8) * s : 0) +
+      2 * 28 * s +
+      (p.subtitle != null ? 4 + 2 * 20 * s : 0) +
+      (p.ctaLabel != null ? 12 + 40 : 0) +
+      kPromoBottomPad;
+}
+
+/// Banner height for [p] at [width]: the 2.4:1 box, or taller when the copy needs it.
+double promoHeightFor(BuildContext context, Promotion p, double width) {
+  final aspect = promoHeightForWidth(context, width);
+  final need = promoContentMin(context, p);
+  return aspect > need ? aspect : need;
+}
+
+const double kPromoTopPad = 16;
+const double kPromoBottomPad = 16;
+
 /// Banner: 172px (2:1 at 360), radius 20, padding 20. Themes: ink | navy | sun | paper.
 /// Layouts: text | image (scrim on the text side) | split (text 60% / image 40%).
 class PromoCard extends ConsumerStatefulWidget {
@@ -30,6 +53,10 @@ class PromoCard extends ConsumerStatefulWidget {
   /// Fixed base height; null = 2.4:1 of the available width.
   final double? height;
 
+  /// Final height in dp (already includes text scaling), used by the carousel so every page
+  /// shares the tallest banner's height. Wins over [height].
+  final double? fixedHeight;
+
   /// Neighbour slide peeking at the edge of the carousel: colour / image only, no text.
   final bool peek;
   const PromoCard(
@@ -37,6 +64,7 @@ class PromoCard extends ConsumerStatefulWidget {
       required this.promo,
       required this.onTap,
       this.height,
+      this.fixedHeight,
       this.peek = false});
   @override
   ConsumerState<PromoCard> createState() => _PromoCardState();
@@ -127,7 +155,7 @@ class _PromoCardState extends ConsumerState<PromoCard> {
     final textFraction = p.layout == PromoLayout.split && hasImage ? 0.6 : 1.0;
 
     final text = Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, kPromoTopPad, 20, kPromoBottomPad),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (p.badgeText != null)
           Container(
@@ -154,6 +182,7 @@ class _PromoCardState extends ConsumerState<PromoCard> {
               style: WexText.bodyS.copyWith(color: c.sub)),
         ],
         const Spacer(),
+        if (p.ctaLabel != null) const SizedBox(height: 12),
         Row(children: [
           if (p.ctaLabel != null)
             Container(
@@ -204,9 +233,10 @@ class _PromoCardState extends ConsumerState<PromoCard> {
           onTap: widget.onTap,
           child: LayoutBuilder(
               builder: (context, box) => SizedBox(
-                    height: widget.height == null
-                        ? promoHeightForWidth(context, box.maxWidth)
-                        : promoHeight(context, widget.height!),
+                    height: widget.fixedHeight ??
+                        (widget.height == null
+                            ? promoHeightFor(context, p, box.maxWidth)
+                            : promoHeight(context, widget.height!)),
                     child: Stack(children: [
                       if (p.theme == PromoTheme.ink)
                         const Positioned.fill(

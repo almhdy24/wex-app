@@ -10,7 +10,6 @@ import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
 import '../../core/format/store_status.dart';
-import '../../core/network/app_config.dart';
 import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../data/models/product.dart';
@@ -23,7 +22,6 @@ import '../../ui/buttons.dart';
 import '../../ui/cart_action.dart';
 import '../../ui/icons.dart';
 import '../../ui/notif_action.dart';
-import '../../ui/product_card.dart';
 import '../../ui/section_header.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
@@ -31,6 +29,8 @@ import '../../ui/tag.dart';
 import '../product/presentation/product_widgets.dart';
 import '../promotions/promo_actions.dart';
 import '../promotions/promo_carousel.dart';
+import 'product_rail.dart';
+import 'trust_strip.dart';
 
 final featuredProvider = FutureProvider.autoDispose((ref) => ref
     .read(productRepositoryProvider)
@@ -119,9 +119,7 @@ class HomeScreen extends ConsumerWidget {
               // Categories: only those with a published product; hidden when fewer than two.
               _Categories(counts: counts),
               // Trust strip from /app-config trust_points; hidden when the server sends none.
-              _TrustRow(
-                  points: ref.watch(
-                      appConfigProvider.select((s) => s.config.trustPoints))),
+              const TrustStrip(),
               // Latest
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -139,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
                         icon: LucideIcons.packageOpen,
                         title: 'لا توجد أجهزة معروضة الآن',
                         body: 'لا توجد أجهزة معروضة الآن. عد لاحقًا.')
-                    : _Rail(items: page.items),
+                    : HomeProductRail(items: page.items, gridWhenFew: true),
               ),
               if (deals.isNotEmpty) ...[
                 const SizedBox(height: 24),
@@ -147,7 +145,7 @@ class HomeScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: SectionHeader('عروض بأسعار مخفّضة')),
                 const SizedBox(height: 4),
-                _Rail(items: deals),
+                HomeProductRail(items: deals),
               ],
               // Recently viewed: only with at least one item.
               const Padding(
@@ -298,94 +296,6 @@ class _CategoryCell extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// 3-up trust strip from the server's `trust_points`. Nothing is drawn without them.
-class _TrustRow extends StatelessWidget {
-  final List<TrustPoint> points;
-  const _TrustRow({required this.points});
-
-  static IconData _icon(String key, int i) => switch (key) {
-        'lock' || 'price_lock' => LucideIcons.lock,
-        'truck' || 'delivery' => LucideIcons.truck,
-        'shield' || 'warranty' => LucideIcons.shieldCheck,
-        'badge' || 'imported' => LucideIcons.badgeCheck,
-        _ => const [
-            LucideIcons.badgeCheck,
-            LucideIcons.lock,
-            LucideIcons.truck
-          ][i % 3],
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    if (points.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.wex.surface,
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: context.wex.line),
-        ),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var i = 0; i < points.length; i++) ...[
-              if (i > 0) const VerticalDivider(width: 1),
-              Expanded(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(_icon(points[i].icon, i),
-                            size: 22, color: context.wex.primary),
-                        const SizedBox(height: 8),
-                        Text(points[i].title,
-                            textAlign: TextAlign.center,
-                            style: context.wex.label
-                                .copyWith(color: context.wex.text)),
-                        if (points[i].body.isNotEmpty)
-                          Text(points[i].body,
-                              textAlign: TextAlign.center,
-                              style: context.wex.label),
-                      ]),
-                ),
-              ),
-            ],
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Horizontal rail: card width from layout math ((screen - 32 - 12) / 2.15), heights follow the content
-/// (equal within the rail), never a fixed pixel height.
-class _Rail extends StatelessWidget {
-  final List<ProductListItem> items;
-  const _Rail({required this.items});
-  @override
-  Widget build(BuildContext context) {
-    final cardW = (MediaQuery.of(context).size.width - 32 - 12) / 2.15;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
-            SizedBox(
-                width: cardW,
-                child: ProductCard(
-                    product: items[i],
-                    onTap: () => context.push('/products/${items[i].slug}'))),
-          ],
-        ]),
-      ),
-    );
-  }
 }
 
 class _RailSkeleton extends StatelessWidget {

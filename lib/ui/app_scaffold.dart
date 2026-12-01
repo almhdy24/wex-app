@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/design/palette.dart';
+import 'bottom_nav.dart' show kBottomNavHeight;
 import 'elevation.dart';
 
 /// Every screen goes through this. It owns the bottom inset (safe area + breathing room)
@@ -20,11 +21,17 @@ class AppScaffold extends StatelessWidget {
       this.bottomBar,
       this.bottomBanner});
 
-  /// Padding for ListView / CustomScrollView / SingleChildScrollView inside [body].
+  /// Room every scroll view keeps under its last item: the bottom nav (64) plus the device's
+  /// safe inset, so a card is never cut by the nav or the gesture bar.
+  static double bottomClearance(BuildContext context) =>
+      kBottomNavHeight + MediaQuery.viewPaddingOf(context).bottom;
+
+  /// Padding for ListView / CustomScrollView / SingleChildScrollView inside [body]; the bottom is
+  /// [bottomClearance] plus [extra].
   static EdgeInsets listPadding(BuildContext context,
-          {double top = 0, double horizontal = 16, double extra = 24}) =>
-      EdgeInsets.fromLTRB(horizontal, top, horizontal,
-          extra + MediaQuery.of(context).padding.bottom);
+          {double top = 0, double horizontal = 16, double extra = 0}) =>
+      EdgeInsets.fromLTRB(
+          horizontal, top, horizontal, extra + bottomClearance(context));
 
   @override
   Widget build(BuildContext context) => Scaffold(

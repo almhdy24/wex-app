@@ -13,6 +13,15 @@ import 'wishlist_controller.dart';
 
 /// Heart toggle for a product (card corner, product screen). 44 px touch target, TalkBack reads
 /// the product name and the state. Hidden when the server switches the wishlist flag off.
+/// Hit box and circle of the heart, and the gap the circle keeps from the photo edge.
+const double kHeartHitSize = 44;
+const double kHeartDiameter = 32;
+const double kHeartImageInset = 8;
+
+/// Offset for a Positioned heart so its circle sits [kHeartImageInset] from the photo edge.
+const double kHeartPositionOffset =
+    kHeartImageInset - (kHeartHitSize - kHeartDiameter) / 2;
+
 class WishlistHeart extends ConsumerWidget {
   final ProductListItem product;
 
@@ -37,8 +46,8 @@ class WishlistHeart extends ConsumerWidget {
       label: saved ? Ar.wishlistRemove(name) : Ar.wishlistAdd(name),
       excludeSemantics: true,
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: kHeartHitSize,
+        height: kHeartHitSize,
         child: InkResponse(
           radius: 22,
           onTap: () async {
@@ -51,8 +60,9 @@ class WishlistHeart extends ConsumerWidget {
           },
           child: Center(
             child: Container(
-              width: 32,
-              height: 32,
+              key: const ValueKey('wishlist-heart-circle'),
+              width: kHeartDiameter,
+              height: kHeartDiameter,
               decoration: BoxDecoration(
                   color: onImage
                       ? wex.surface.withValues(alpha: 0.92)

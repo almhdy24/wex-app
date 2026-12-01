@@ -10,6 +10,9 @@ import '../core/design/typography.dart';
 import 'elevation.dart';
 import 'icons.dart';
 
+/// Height of the bottom nav (without the safe-area inset).
+const double kBottomNavHeight = 64;
+
 class NavItem {
   final IconData icon;
   final String label;
@@ -41,7 +44,7 @@ class AppBottomNav extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: kBottomNavHeight,
           child: LayoutBuilder(builder: (context, c) {
             final cell = c.maxWidth / navItems.length;
             return Stack(children: [

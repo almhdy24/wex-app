@@ -14,7 +14,10 @@ class TrustPoint {
   final String title;
   final String body;
   final String icon;
-  const TrustPoint(this.title, this.body, this.icon);
+
+  /// Policy page the point opens: a key of `policy_urls` (returns | terms | delivery ...), or ''.
+  final String target;
+  const TrustPoint(this.title, this.body, this.icon, [this.target = '']);
 }
 
 /// Typed, defensive view of GET /app-config. Every field has a safe default so a missing or
@@ -109,8 +112,11 @@ class AppConfig {
         if (title.isEmpty) continue;
         out.add(TrustPoint(
             title,
-            (e['body'] ?? e['body_ar'] ?? e['text'] ?? '').toString().trim(),
-            (e['icon'] ?? '').toString().trim()));
+            (e['body'] ?? e['sub'] ?? e['body_ar'] ?? e['text'] ?? '')
+                .toString()
+                .trim(),
+            (e['icon'] ?? '').toString().trim(),
+            (e['target'] ?? '').toString().trim()));
       }
     }
     return out.take(3).toList();
@@ -128,6 +134,7 @@ const _defaultPolicyPaths = {
   'privacy': '/privacy-policy',
   'terms': '/terms',
   'returns': '/returns',
+  'delivery': '/delivery',
 };
 
 /// Compares dotted versions numerically: negative when [a] < [b].

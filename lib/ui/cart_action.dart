@@ -81,7 +81,7 @@ class _CartActionState extends ConsumerState<CartAction>
                         color: context.wex.primary,
                         borderRadius:
                             const BorderRadius.all(Radius.circular(9))),
-                    child: Text('$count',
+                    child: Text(count > 99 ? '99+' : '$count',
                         style: WexText.label.copyWith(
                             color: context.wex.onPrimary,
                             fontSize: 11,
