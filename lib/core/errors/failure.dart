@@ -142,7 +142,8 @@ Failure failureFromResponse(
       ? Map<String, Object?>.from(map['error'] as Map)
       : const <String, Object?>{};
   final code = (err['code'] ?? '').toString();
-  final serverMsg = _firstText(err['message']) ?? _firstText(map['message']);
+  final serverMsg =
+      _arabicCopy(_firstText(err['message']) ?? _firstText(map['message']));
   final rid = _firstText(err['request_id']) ?? headerRequestId;
   final fields = _fields(err['fields'], map['errors']);
   final s = status ?? 0;
@@ -224,6 +225,13 @@ RateLimitedFailure _rate(String message, String? header,
       statusCode: s,
       requestId: rid);
 }
+
+final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
+
+/// Server text reaches the user only when it is Arabic copy. Anything else (an exception
+/// message, a SQL error, a framework default) is dropped and the glossary text is used.
+String? _arabicCopy(String? text) =>
+    text != null && _arabicLetter.hasMatch(text) ? text : null;
 
 String? _firstText(Object? v) {
   if (v is String && v.trim().isNotEmpty) return v.trim();

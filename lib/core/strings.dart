@@ -302,6 +302,9 @@ abstract final class Ar {
   // Toast / offline
   static const toastClose = 'إغلاق التنبيه';
   static const offlineBanner = 'لا يوجد اتصال بالإنترنت';
+  static String get notFoundPageTitle => tr('err.notFound.title');
+  static String get notFoundPageBody => tr('err.notFound.body');
+  static String get notFoundPageCta => tr('err.notFound.cta');
   static String get offlineRetry => tr('err.retry');
   static const referenceCopied = 'تم نسخ رقم المرجع';
   // Error details sheet (Round C 4.5): the toast never shows the reference id, this sheet does.
@@ -370,6 +373,15 @@ abstract final class Ar {
   static const compareLoadError = 'تعذّر تحميل المقارنة';
   static const compareCheapest = 'الأقل سعرًا';
   static String compareTrayLabel(int n) => 'المقارنة، $n من 3 أجهزة';
+  static String get compareBarPickOne => tr('compare.bar.pickOne');
+  static String compareBarCta(int n) => '${tr('compare.bar.cta')} ($n)';
+  static String get compareDiffOnly => tr('compare.diffOnly');
+  static String get compareEmptyTitle => tr('compare.empty.title');
+  static String get compareEmptyCta => tr('compare.empty.cta');
+  static String get compareAddToCart => tr('compare.addToCart');
+  static String get compareRemoveColumn => tr('compare.remove');
+  static String get compareMissingValue => tr('compare.missing');
+  static String get compareConditionRow => tr('product.section.condition');
   static String compareRemoveItem(String name) => 'أزل $name من المقارنة';
 
   // Search and filters

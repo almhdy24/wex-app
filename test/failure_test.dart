@@ -80,6 +80,29 @@ void main() {
           'لم نجد ما طلبته.');
     });
 
+    test('server text that is not Arabic copy (exception text) never surfaces',
+        () {
+      for (final (status, code) in [
+        (500, 'SERVER_ERROR'),
+        (503, ''),
+        (404, 'NOT_FOUND'),
+        (403, 'FORBIDDEN'),
+        (409, 'CONFLICT'),
+      ]) {
+        final f = failureFromResponse(
+            status,
+            err(code, 'SQLSTATE[42S02]: Base table not found in Model.php:88',
+                rid: 'r1'));
+        expect(f.message, matches(RegExp(r'[\u0600-\u06FF]')),
+            reason: '$status $code');
+        expect(f.message, isNot(contains('SQLSTATE')), reason: '$status');
+      }
+      // Arabic server copy still wins.
+      expect(
+          failureFromResponse(404, err('NOT_FOUND', 'الطلب غير موجود')).message,
+          'الطلب غير موجود');
+    });
+
     test('legacy {message, errors} envelope is understood', () {
       final f = failureFromResponse(422, {
         'success': false,
