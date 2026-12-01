@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/app_gate/app_banner_slot.dart';
 import '../../features/compare/presentation/compare_widgets.dart';
+import '../../features/push/first_launch_prompt.dart';
 import '../../ui/bottom_nav.dart';
 
 /// Tab shell: IndexedStack branches + [compare tray, banner slot, bottom nav] in one Column. Switching tabs is a 200ms fade-through.
@@ -13,7 +14,11 @@ class WexScaffoldShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = shell.currentIndex;
     return Scaffold(
-      body: _TabFade(index: current, child: shell),
+      body: Stack(children: [
+        Positioned.fill(child: _TabFade(index: current, child: shell)),
+        // Zero-size: asks for notification permission once, after the splash.
+        const FirstLaunchPushPrompt(),
+      ]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         const CompareTray(),
         // The one banner (offline / update): a layout child directly above the nav.
