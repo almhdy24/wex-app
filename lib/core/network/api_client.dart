@@ -6,6 +6,7 @@ import '../errors/failure.dart';
 import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
+import 'connectivity_service.dart' show NetEvent;
 import 'swr_cache.dart';
 
 /// Called when a request got 401 on an authenticated call: refresh the session.
@@ -26,6 +27,10 @@ class ApiClient {
 
   /// Set by the reachability layer: true after any HTTP response, false on transport failure.
   void Function(bool online)? onReachability;
+
+  /// Every request outcome: path (no query) + HTTP status, or the exception type when nothing
+  /// answered. Feeds the closed-testing diagnostics line; carries no tokens, bodies or queries.
+  void Function(NetEvent event)? onNetEvent;
 
   /// A request crossed 6 s (true) or a later one finished under it (false): "slow" banner.
   void Function(bool slow)? onSlow;
@@ -185,10 +190,25 @@ class ApiClient {
           options: (options ?? Options()).copyWith(method: method),
         );
       } on DioException catch (e) {
+        final answered = e.response;
+        if (answered != null) {
+          // The host answered (e.g. a body Dio could not decode): reachable, but the call failed.
+          // It is an API error, never a "no internet" failure.
+          onReachability?.call(true);
+          onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
+              status: answered.statusCode));
+          throw ApiException(failureFromResponse(
+              answered.statusCode ?? 0, answered.data,
+              headerRequestId: answered.headers.value('x-request-id')));
+        } else {
+          onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
+              error: NetEvent.errorType(e)));
+        }
         throw ApiException(failureFromDio(e));
       }
       onReachability?.call(true);
       final status = resp.statusCode ?? 0;
+      onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path), status: status));
       final raw = resp.data;
       if (status == 401 &&
           !isAuthCall &&

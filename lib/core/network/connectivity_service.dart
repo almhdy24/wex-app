@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../errors/failure.dart';
+
 enum NetStatus {
   /// First probe not answered yet. Nothing is blocked while in this state.
   checking,
@@ -42,7 +44,7 @@ class NetState {
   String toString() => 'NetState($status, slow: $slow)';
 }
 
-/// True when OUR API answered the probe (GET /health, 204). Never an external host.
+/// True when OUR API host answered the probe with ANY HTTP status. Never an external host.
 typedef ApiProbe = Future<bool> Function();
 
 /// True when some non-loopback network interface is up (no lookup, no traffic).
@@ -57,7 +59,7 @@ typedef NetworkPresence = Future<bool> Function();
 ///   background and ends as soon as the API answers.
 class ConnectivityService extends StateNotifier<NetState>
     with WidgetsBindingObserver {
-  static const probeTimeout = Duration(seconds: 3);
+  static const probeTimeout = Duration(seconds: 8);
   static const slowAfter = Duration(seconds: 6);
   static const retrySchedule = [
     Duration(seconds: 5),
@@ -74,6 +76,10 @@ class ConnectivityService extends StateNotifier<NetState>
   int _attempt = 0;
   bool _inBackground = false;
   Future<void>? _running;
+
+  /// Counts real HTTP answers seen from the API. A probe that started before the latest answer
+  /// and then fails is stale evidence: the answer wins.
+  int _responses = 0;
 
   ConnectivityService(this._probe,
       {NetworkPresence? hasNetwork, math.Random? random, bool observe = true})
@@ -105,12 +111,17 @@ class ConnectivityService extends StateNotifier<NetState>
     _retryTimer?.cancel();
     _retryTimer = null;
     var ok = false;
+    final responsesAtStart = _responses;
     try {
       ok = await _probe().timeout(probeTimeout, onTimeout: () => false);
     } catch (_) {
       ok = false;
     }
     if (!mounted) return;
+    if (!ok && _responses != responsesAtStart) {
+      // A real request was answered while the probe was waiting: the API is reachable.
+      ok = true;
+    }
     if (ok) {
       _attempt = 0;
       state = NetState(NetStatus.online, slow: state.slow);
@@ -136,6 +147,7 @@ class ConnectivityService extends StateNotifier<NetState>
 
   /// An HTTP response arrived from the API: it is reachable.
   void reportResponse() {
+    _responses++;
     if (state.status != NetStatus.online) {
       _retryTimer?.cancel();
       _retryTimer = null;
@@ -178,22 +190,107 @@ class ConnectivityService extends StateNotifier<NetState>
   }
 }
 
-/// The real probe: GET {api}/health with no auth, 3 s budget, 2xx = reachable.
-ApiProbe apiHealthProbe(String apiBase) {
-  final dio = Dio(BaseOptions(
-    baseUrl: apiBase,
-    connectTimeout: ConnectivityService.probeTimeout,
-    sendTimeout: ConnectivityService.probeTimeout,
-    receiveTimeout: ConnectivityService.probeTimeout,
-    validateStatus: (_) => true,
-    headers: {'X-Client': 'native'},
-  ));
+/// One request outcome worth showing in the closed-testing diagnostics line: the URL PATH (never
+/// the query, never a token or an email) plus the HTTP status, or the exception type when no
+/// response arrived.
+@immutable
+class NetEvent {
+  final String path;
+  final int? status;
+  final String? error;
+  const NetEvent(this.path, {this.status, this.error});
+
+  /// A 2xx answer: not worth reporting as a problem.
+  bool get ok => status != null && status! >= 200 && status! < 300;
+
+  /// "/orders  401" or "/orders  connectionError/SocketException".
+  String get line => '$path  ${status ?? error ?? ''}';
+
+  static final _opaque = RegExp(r'^[A-Za-z0-9_\-.~]{24,}$');
+
+  /// Keeps only the path; masks segments that could carry a secret (an email, a long token).
+  static String sanitizePath(String raw) {
+    final cut = raw.split('?').first.split('#').first;
+    final parts = cut.split('/').map((seg) {
+      if (seg.contains('@') || seg.contains('%40') || _opaque.hasMatch(seg)) {
+        return ':x';
+      }
+      return seg;
+    });
+    return parts.join('/');
+  }
+
+  /// Exception type only (`connectionError/SocketException`): messages can hold hosts or URLs.
+  static String errorType(DioException e) {
+    final inner = e.error;
+    return inner == null || inner is Failure
+        ? e.type.name
+        : '${e.type.name}/${inner.runtimeType}';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NetEvent &&
+      other.path == path &&
+      other.status == status &&
+      other.error == error;
+  @override
+  int get hashCode => Object.hash(path, status, error);
+}
+
+/// The real probe, against OUR API host only. ANY HTTP answer (200 to 5xx, 401, 404, 429) means
+/// the network works and the API host is reachable; only DNS failure, refused connection, TLS
+/// failure or no answer within [budget] count as unreachable.
+///
+/// GET /health first; a 404/405 there (older API) falls back to GET /app-config. [budget] caps
+/// the whole probe, both requests included. Never sends credentials.
+ApiProbe apiHealthProbe(
+  String apiBase, {
+  Dio? dio,
+  Duration budget = ConnectivityService.probeTimeout,
+  void Function(NetEvent)? onEvent,
+}) {
+  final client = dio ??
+      Dio(BaseOptions(
+        baseUrl: apiBase,
+        connectTimeout: budget,
+        sendTimeout: budget,
+        receiveTimeout: budget,
+        validateStatus: (_) => true,
+        headers: {'X-Client': 'native'},
+      ));
+  Future<bool> attempt(CancelToken cancel) async {
+    for (final path in const ['/health', '/app-config']) {
+      try {
+        final r = await client.get<Object?>(path, cancelToken: cancel);
+        final s = r.statusCode ?? 0;
+        onEvent?.call(NetEvent(path, status: s));
+        // Older API without /health: ask a route that surely exists.
+        if (s == 404 || s == 405) continue;
+        return true;
+      } on DioException catch (e) {
+        if (e.response != null) {
+          // A response arrived (e.g. undecodable body): the host answered.
+          onEvent?.call(NetEvent(path, status: e.response!.statusCode));
+          return true;
+        }
+        onEvent?.call(NetEvent(path, error: NetEvent.errorType(e)));
+        return false;
+      }
+    }
+    // Both answered 404/405: the server is there.
+    return true;
+  }
+
   return () async {
+    final cancel = CancelToken();
     try {
-      final r = await dio.get<Object?>('/health');
-      final s = r.statusCode ?? 0;
-      return s >= 200 && s < 300;
-    } on DioException {
+      return await attempt(cancel).timeout(budget, onTimeout: () {
+        cancel.cancel('probe budget');
+        onEvent?.call(const NetEvent('/health', error: 'timeout'));
+        return false;
+      });
+    } catch (_) {
       return false;
     }
   };

@@ -36,11 +36,11 @@ void main() {
     });
   });
 
-  test('WiFi without internet: limited within 3 s (probe hangs)', () {
+  test('WiFi without internet: limited within 8 s (probe hangs)', () {
     fakeAsync((fa) {
       final p = _Probe()..hang = true;
       final s = _svc(p)..start();
-      fa.elapse(const Duration(milliseconds: 2900));
+      fa.elapse(const Duration(milliseconds: 7900));
       expect(s.state.status, NetStatus.checking);
       fa.elapse(const Duration(milliseconds: 200));
       expect(s.state.status, NetStatus.limited);
@@ -139,7 +139,7 @@ void main() {
       final s = _svc(p)..start();
       fa.elapse(const Duration(seconds: 1));
       s.didChangeAppLifecycleState(AppLifecycleState.paused);
-      fa.elapse(const Duration(seconds: 3)); // the probe gives up: limited
+      fa.elapse(const Duration(seconds: 8)); // the probe gives up: limited
       expect(s.state.status, NetStatus.limited);
       fa.elapse(const Duration(minutes: 5));
       expect(p.calls, 1, reason: 'nothing runs while backgrounded');
@@ -186,6 +186,36 @@ void main() {
       s.reportTransportFailure();
       unawaited(s.check());
       expect(p.calls, 1);
+      s.dispose();
+    });
+  });
+
+  test(
+      'a real response that arrives while the probe runs beats a late probe failure',
+      () {
+    fakeAsync((fa) {
+      final p = _Probe()..hang = true;
+      final s = _svc(p)..start();
+      fa.elapse(const Duration(seconds: 2));
+      s.reportResponse(); // /products answered while the probe was still waiting
+      expect(s.state.status, NetStatus.online);
+      fa.elapse(const Duration(seconds: 7)); // the probe now gives up
+      expect(s.state.status, NetStatus.online,
+          reason: 'stale probe result must not override fresher evidence');
+      fa.elapse(const Duration(minutes: 2));
+      expect(p.calls, 1, reason: 'and no retry is scheduled');
+      s.dispose();
+    });
+  });
+
+  test(
+      'a probe that fails with no response since it started still flags limited',
+      () {
+    fakeAsync((fa) {
+      final p = _Probe()..hang = true;
+      final s = _svc(p)..start();
+      fa.elapse(const Duration(seconds: 9));
+      expect(s.state.status, NetStatus.limited);
       s.dispose();
     });
   });
