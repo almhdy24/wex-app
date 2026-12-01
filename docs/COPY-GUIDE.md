@@ -24,3 +24,6 @@
 ## الأدوات
 - `tools/lint_copy.py` يفحص القواعد الآلية والقاموس `docs/copy-glossary.json` (الفشل يوقف البناء، والتحذير سياقي).
 - الوكلاء: `.claude/agents/arabic-copy-reviewer.md` ثم `arabic-copy-fixer.md` ثم `copy-verifier.md` (سياق نظيف).
+
+## سياسة الإرجاع (قرار المالك، نهائي)
+لا إرجاع بعد الاستلام؛ يعاين العميل الجهاز عند الاستلام؛ العيب التقني الواضح غير المذكور في صفحة الجهاز يُرد عنه المبلغ كاملًا فورًا بالتحويل إلى حساب الدافع؛ لا مدد بالأيام. النصوص في `product.returnNote` و`policy.returnWindow` و`policy.refundMethod`. يفرضها `tools/lint_copy.py` (قواعد `returns-*`) ويثبتها `tools/prove_lint_returns.sh`. التفاصيل في `docs/RETURNS-SWEEP.md`.

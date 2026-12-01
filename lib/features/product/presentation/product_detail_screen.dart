@@ -396,6 +396,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           // 11. Sale note.
           const SizedBox(height: 16),
           Text(Ar.saleNote, style: context.wex.bodyS),
+          const SizedBox(height: 8),
+          Text(Ar.returnNote, style: context.wex.bodyS),
           // 12. Related, then recently viewed.
           if (p.accessories.isNotEmpty) ...[
             const SizedBox(height: 24),

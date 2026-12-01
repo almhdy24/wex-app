@@ -402,6 +402,8 @@ void main() {
         ]),
       });
       await t.pump(const Duration(milliseconds: 100));
+      // Review step states the returns policy (inspect at receipt, defect refund).
+      expect(find.text(Ar.returnNote, skipOffstage: false), findsOneWidget);
       final field = find.widgetWithText(TextField, Ar.couponLabel);
       await t.ensureVisible(field);
       await t.enterText(field, 'old1');

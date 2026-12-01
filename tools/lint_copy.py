@@ -29,6 +29,38 @@ RULES = [
 ]
 
 
+# Returns policy (owner decision, final): NO returns after receipt; the customer inspects the device at
+# pickup or delivery; a clear technical defect not stated on the device page gets an immediate full refund.
+# User-facing text must never promise a return/refund period in days or returns after receipt.
+RET = r"(?:إرجاع|ارجاع|الإرجاع|استرجاع|الاسترجاع|استبدال|الاستبدال|تبديل|مرتجع\w*|استرداد|الاسترداد|رد\s+المبلغ|ردّ\s+المبلغ|يُرد|تُرد|يُسترد|يسترد|refund|return|exchange|replacement)"
+PERIOD = (r"(?:(?:خلال|في\s+غضون|لمدة|مدة|within|in)\s+(?:\d+|يوم|يومين|يومان|أسبوع|أسبوعين|أسبوعان|ساعة|ساعتين|ساعات|ثلاثة|سبعة|أربعة عشر|ثلاثين)\b"
+          r"|\d+[- ]*(?:يوم|يومًا|أيام|أسبوع|أسابيع|ساعة|ساعات|days?|weeks?|hours?)|(?:يومين|يومان|أسبوعين|أسبوعان|أسبوع)\b)")
+NEG = r"(?:لا|ولا|دون|بدون|غير|no|not|without)\s+(?:\S+\s+){0,3}$"
+AFTER = r"(?:بعد\s+(?:ال)?(?:استلام|تسليم|شراء|دفع|التوصيل)|after\s+(?:receipt|delivery|pickup|purchase))"
+PROMISE = r"(?:يمكنك|يمكن|بإمكانك|يحق\s+لك|إمكانية|نقبل|نضمن|ضمان|مجاني\w*|متاح\w*|can|may|free)"
+
+
+def returns_findings(s):
+    """Yield (rule, message) for the returns-policy rules on one string."""
+    for sent in re.split(r"(?<=[.؟!])\s+|[،,؛;]\s*|\n", s):
+        low = sent.lower()
+        for m in re.finditer(RET, low):
+            before = low[: m.start()]
+            negated = re.search(NEG, before) is not None
+            near = low[max(0, m.start() - 60): m.end() + 60]
+            if re.search(PERIOD, near):
+                yield ("returns-period", "return/refund period in days/hours is not part of the policy (no returns after receipt)")
+                break
+            if negated:
+                continue
+            if re.search(AFTER, low):
+                yield ("returns-after-receipt", "promises a return/refund after receipt (policy: none after receipt)")
+                break
+            if re.search(PROMISE, low) and not re.search(r"يُرد|تُرد|يُسترد|يسترد|رد\s+المبلغ|ردّ\s+المبلغ|استرداد|الاسترداد|refund", m.group(0)):
+                yield ("returns-promise", "promises returns/exchange (policy: inspect at receipt; refund only for a clear defect)")
+                break
+
+
 def load_glossary(path):
     g = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     out = []
@@ -67,8 +99,7 @@ def scan(roots, glossary_rules):
         for p in root.rglob("*"):
             if p.suffix not in exts or any(x in p.parts for x in ("node_modules", "build", "dist", ".dart_tool", "vendor", "__tests__", "tests", "test")):
                 continue
-            if p.name.endswith(".g.dart"):
-                continue
+            generated = p.name.endswith(".g.dart")
             # digit conversion tables (Arabic-Indic -> Western) are data used to normalise what customers type, not copy
             if p.name == "ascii_digits.dart":
                 continue
@@ -79,12 +110,22 @@ def scan(roots, glossary_rules):
                 text = p.read_text(encoding="utf-8")
             except Exception:
                 continue
+            # English prose (user-facing copy is Arabic, but a stray English promise must not slip through)
+            for m in STR.finditer(text):
+                s = next(g for g in m.groups() if g is not None)
+                if not HAS_AR.search(s) and s.count(" ") >= 2 and re.search(r"(?i)\b(refund|return|exchange)", s):
+                    for name, msg in returns_findings(s):
+                        findings.append(("FAIL", str(p), text.count("\n", 0, m.start()) + 1, name, msg, s.strip()[:90]))
             for line, s in strings(p, text):
                 if s.lstrip().startswith(("http", "/", "package:")) or re.fullmatch(r"[A-Za-z0-9_\-./]+", s):
                     continue
                 if re.match(r"^\[?\^?\[", s) or "[0-9" in s or "\\d" in s:  # regex literals, not copy
                     continue
                 s = re.sub(r"\$\{[^}]*\}", "X", s)  # Dart/JS interpolation is code
+                for name, msg in returns_findings(s):
+                    findings.append(("FAIL", str(p), line, name, msg, s.strip()[:90]))
+                if generated:  # generated tables: only the returns rules (the web source is linted by its own tools)
+                    continue
                 for name, pat, level, msg in RULES + glossary_rules:
                     for m in pat.finditer(s):
                         findings.append((level, str(p), line, name, msg, s.strip()[:90]))

@@ -105,7 +105,7 @@ abstract final class Ar {
   static const faq = 'الأسئلة الشائعة';
   static const terms = 'الشروط والأحكام';
   static const privacy = 'سياسة الخصوصية';
-  static const returns = 'سياسة الاستلام والإرجاع';
+  static const returns = 'سياسة المعاينة والاسترداد';
   static const contactUs = 'تواصل معنا';
   static const logout = 'تسجيل الخروج';
   static const signedOut = 'سجّل الدخول للطلب والمتابعة';
@@ -441,6 +441,9 @@ abstract final class Ar {
   static const priceNote =
       'السعر قابل للتغيير حتى إتمام الطلب، ثم يُثبَّت لمدة';
   static String get saleNote => tr('product.saleNote');
+  static String get returnNote => tr('product.returnNote');
+  static String get returnWindow => tr('policy.returnWindow');
+  static String get refundMethod => tr('policy.refundMethod');
   static String get howTo1 => tr('product.howto.1');
   static String get howTo2 => tr('product.howto.2');
   static String get howTo3 => tr('product.howto.3');

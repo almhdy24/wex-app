@@ -461,6 +461,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ]),
                   ),
           ),
+          const SizedBox(height: 12),
+          Text(Ar.returnNote, style: context.wex.bodyS),
         ]),
       ),
     );

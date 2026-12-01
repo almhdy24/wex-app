@@ -6,6 +6,7 @@ import 'package:wex_app/core/design/colors.g.dart';
 import 'package:wex_app/core/network/app_config.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
+import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
@@ -196,6 +197,20 @@ void main() {
     for (var i = 1; i < order.length; i++) {
       expect(order[i], greaterThan(order[i - 1]), reason: 'section $i order');
     }
+    // Returns policy: the return note sits directly under the sale note, and
+    // the how-to ends with inspection at receipt (no return window anywhere).
+    final saleNote = find.text(Ar.saleNote, skipOffstage: false);
+    final returnNote = find.text(Ar.returnNote, skipOffstage: false);
+    expect(saleNote, findsOneWidget);
+    expect(returnNote, findsOneWidget);
+    expect(
+        t.getTopLeft(returnNote).dy, greaterThan(t.getBottomLeft(saleNote).dy));
+    expect(t.getTopLeft(returnNote).dy - t.getBottomLeft(saleNote).dy,
+        lessThan(24));
+    expect(Ar.returnNote,
+        'عاين الجهاز عند الاستلام. إذا ظهر فيه عيب تقني واضح يُرد إليك المبلغ فورًا، ولا إرجاع بعد الاستلام.');
+    expect(find.text('عاين جهازك عند الاستلام من المحل أو عبر التوصيل.'),
+        findsOneWidget);
     // One row of three equal chip-buttons.
     final a = t.getRect(find.text('تنبيه السعر').first);
     final b = t.getRect(find.text('قارِن'));

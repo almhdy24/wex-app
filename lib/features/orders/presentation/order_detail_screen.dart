@@ -189,6 +189,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 _Summary(order: o),
                 const SizedBox(height: 12),
                 _Timeline(order: o),
+                const SizedBox(height: 12),
+                const _ReturnPolicy(),
               ],
             ),
           );
@@ -223,6 +225,21 @@ class _Card extends StatelessWidget {
           border: Border.all(color: context.wex.line),
         ),
         child: child,
+      );
+}
+
+/// The one returns policy (owner decision): inspect at receipt, refund only for a clear defect.
+class _ReturnPolicy extends StatelessWidget {
+  const _ReturnPolicy();
+  @override
+  Widget build(BuildContext context) => _Card(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text(Ar.returns, style: WexText.titleM),
+          const SizedBox(height: 8),
+          Text(Ar.returnWindow, style: context.wex.bodyS),
+          const SizedBox(height: 8),
+          Text(Ar.refundMethod, style: context.wex.bodyS),
+        ]),
       );
 }
 
