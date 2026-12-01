@@ -48,11 +48,13 @@ class PrimaryButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
     ]);
-    final style = sun
-        ? FilledButton.styleFrom(
-            backgroundColor: WexColors.sun500,
-            foregroundColor: context.wex.text)
-        : null;
+    // The theme's minimum size is full width (Size.fromHeight); a shrink-wrapped button inside a
+    // Row would get an infinite minimum width and fail to lay out, so it overrides it.
+    final style = FilledButton.styleFrom(
+      minimumSize: expand ? null : const Size(0, 52),
+      backgroundColor: sun ? WexColors.sun500 : null,
+      foregroundColor: sun ? context.wex.text : null,
+    );
     return SizedBox(
       width: expand ? double.infinity : null,
       height: 52,

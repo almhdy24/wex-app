@@ -1,3 +1,4 @@
+import '../../../core/strings.dart';
 import '../../../data/models/product.dart';
 
 /// Marker shown for a spec the product does not have.
@@ -108,4 +109,31 @@ CompareTable parseCompareTable(Object? data) {
         )
   ];
   return CompareTable(products, withDifferences(rows));
+}
+
+/// The "condition" row every comparison starts with (the API rows only carry spec fields).
+CompareRow conditionRow(List<CompareProduct> products) {
+  final values = [
+    for (final p in products)
+      _joinNonEmpty([
+        conditionLabel(p.item.condition),
+        if (p.item.condition != 'new')
+          conditionChipLabel(p.item.condition, p.item.conditionGrade),
+      ])
+  ];
+  return CompareRow(
+    key: 'condition',
+    label: Ar.compareConditionRow,
+    group: 'basic',
+    values: values,
+    different: rowDiffers(values),
+  );
+}
+
+String? _joinNonEmpty(List<String> parts) {
+  final kept = [
+    for (final p in parts)
+      if (p.trim().isNotEmpty) p
+  ];
+  return kept.isEmpty ? null : kept.join(' - ');
 }

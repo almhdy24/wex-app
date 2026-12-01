@@ -57,7 +57,9 @@ class CompareButton extends ConsumerWidget {
   }
 }
 
-/// Floating strip above the bottom nav while at least one product is picked.
+/// Strip above the bottom nav (a layout child of the shell, so it never covers content) while at
+/// least one product is picked: thumbnails, then either the "pick one more" hint with a disabled
+/// button (1 device) or the primary "قارن (n)" button (2 or 3). X clears the selection.
 class CompareTray extends ConsumerWidget {
   const CompareTray({super.key});
 
@@ -66,6 +68,9 @@ class CompareTray extends ConsumerWidget {
     final picked = ref.watch(compareControllerProvider);
     if (picked.isEmpty || !_compareOn(ref)) return const SizedBox.shrink();
     final ready = picked.length >= 2;
+    final go = PrimaryButton(Ar.compareBarCta(picked.length),
+        expand: false,
+        onPressed: ready ? () => context.push('/compare') : null);
     return Semantics(
       container: true,
       label: Ar.compareTrayLabel(picked.length),
@@ -75,13 +80,14 @@ class CompareTray extends ConsumerWidget {
           decoration: BoxDecoration(
               border: Border(top: BorderSide(color: context.wex.line))),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
             child: Row(children: [
               for (final p in picked)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
                   child: SizedBox(
-                    width: 44,
+                    key: const ValueKey('compare-thumb'),
+                    width: 40,
                     child: ProductPhoto(
                         url: p.thumbUrl,
                         aspectRatio: 1,
@@ -91,14 +97,20 @@ class CompareTray extends ConsumerWidget {
                   ),
                 ),
               Expanded(
-                child: Text(ready ? Ar.compareReady : Ar.compareNeedTwo,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.wex.bodyS),
+                child: ready
+                    ? Align(
+                        alignment: AlignmentDirectional.centerEnd, child: go)
+                    : Row(children: [
+                        Expanded(
+                          child: Text(Ar.compareBarPickOne,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.wex.bodyS),
+                        ),
+                        const SizedBox(width: 8),
+                        go,
+                      ]),
               ),
-              if (ready)
-                PrimaryButton(Ar.compare,
-                    expand: false, onPressed: () => context.push('/compare')),
               SizedBox(
                 width: 44,
                 height: 44,

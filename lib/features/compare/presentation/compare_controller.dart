@@ -53,6 +53,14 @@ class CompareController extends StateNotifier<List<ProductListItem>> {
     _save();
   }
 
+  /// Drops ids that no longer exist (deleted / unavailable); nothing is shown to the user.
+  void removeAll(Iterable<int> ids) {
+    final drop = ids.toSet();
+    if (drop.isEmpty) return;
+    state = state.where((e) => !drop.contains(e.id)).toList();
+    _save();
+  }
+
   void clear() {
     state = const [];
     _save();
@@ -74,9 +82,20 @@ final compareControllerProvider =
 final compareRepositoryProvider = Provider<CompareRepository>(
     (ref) => ApiCompareRepository(ref.read(serverTimeApiProvider)));
 
-/// Key = comma separated ids so equal selections share one cached request.
+/// Key = comma separated ids so equal selections share one cached request. The API leaves
+/// deleted or unavailable ids out of the answer; they are dropped from the stored selection
+/// without any message and the rest is compared.
 final compareTableProvider =
-    FutureProvider.autoDispose.family<CompareTable, String>((ref, ids) {
+    FutureProvider.autoDispose.family<CompareTable, String>((ref, ids) async {
   final list = [for (final s in ids.split(',')) int.parse(s)];
-  return ref.read(compareRepositoryProvider).fetch(list);
+  final table = await ref.read(compareRepositoryProvider).fetch(list);
+  final back = {for (final p in table.products) p.item.id};
+  final gone = [
+    for (final id in list)
+      if (!back.contains(id)) id
+  ];
+  if (gone.isNotEmpty) {
+    ref.read(compareControllerProvider.notifier).removeAll(gone);
+  }
+  return table;
 });
