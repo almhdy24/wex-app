@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+    - assets/brand/elmahdi-dev-mark-256.png
   fonts:
     - family: IBMPlexSansArabic
       fonts:

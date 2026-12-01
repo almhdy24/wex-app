@@ -17,6 +17,7 @@ import '../../../ui/app_top_bar.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import 'account_widgets.dart';
+import 'developer_credit.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -162,6 +163,8 @@ class AccountScreen extends ConsumerWidget {
           Center(
               child: Text('ويكس تكنولوجي · الإصدار ${Env.appVersion}',
                   style: context.wex.label)),
+          const SizedBox(height: 24),
+          const DeveloperCredit(),
         ],
       ),
     );

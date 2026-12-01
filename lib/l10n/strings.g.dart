@@ -89,6 +89,14 @@ const Map<String, String> kStrings = {
   'compare.addToCart': 'أضف للسلة',
   'compare.remove': 'إزالة من المقارنة',
   'compare.missing': '—',
+  'about.dev.label': 'تطوير وتصميم',
+  'about.dev.name': 'المهدي عبدالله',
+  'about.dev.brand': 'Elmahdi Dev',
+  'about.dev.tagline':
+      'مطوّر برمجيات مستقل. أبني تطبيقات وأنظمة للمتاجر، وأسلّمها جاهزة للعمل.',
+  'about.dev.cta': 'اطلب نظامك',
+  'about.dev.logoAlt': 'شعار Elmahdi Dev',
+  'about.dev.line': 'تطوير: Elmahdi Dev، تطبيقات وأنظمة للمتاجر',
 };
 
 const Map<String, Map<String, String>> kPluralNouns = {
