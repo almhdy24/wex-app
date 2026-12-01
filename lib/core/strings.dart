@@ -302,6 +302,7 @@ abstract final class Ar {
   // Toast / offline
   static const toastClose = 'إغلاق التنبيه';
   static const offlineBanner = 'لا يوجد اتصال بالإنترنت';
+  static String get orderUnavailable => tr('notify.orderUnavailable');
   static String get notFoundPageTitle => tr('err.notFound.title');
   static String get notFoundPageBody => tr('err.notFound.body');
   static String get notFoundPageCta => tr('err.notFound.cta');

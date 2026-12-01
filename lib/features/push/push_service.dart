@@ -7,6 +7,7 @@ import '../../core/logging/app_log.dart';
 import '../../core/strings.dart';
 import '../../data/repositories/push_repository.dart';
 import '../../firebase_options.dart';
+import '../notifications/notification_router.dart';
 
 /// Background/terminated message handler (must be a top-level function).
 @pragma('vm:entry-point')
@@ -20,7 +21,10 @@ class PushService {
   final PushRepository repo;
   final void Function(Map<String, dynamic> data)? onOpen;
   final bool Function() isSignedIn;
-  PushService(this.repo, {this.onOpen, this.isSignedIn = _never});
+
+  /// Told about this device's FCM token (sent with /auth/logout).
+  final void Function(String? token)? onToken;
+  PushService(this.repo, {this.onOpen, this.isSignedIn = _never, this.onToken});
   static bool _never() => false;
 
   final _local = FlutterLocalNotificationsPlugin();
@@ -50,8 +54,8 @@ class PushService {
     await _local.initialize(
       const InitializationSettings(android: androidInit),
       onDidReceiveNotificationResponse: (resp) {
-        final payload = resp.payload;
-        if (payload != null) _handlePayload(payload);
+        final data = NotificationRouter.decodePayload(resp.payload);
+        if (data != null) onOpen?.call(data);
       },
     );
     final androidImpl = _local.resolvePlatformSpecificImplementation<
@@ -73,6 +77,7 @@ class PushService {
 
     // Register the device token.
     _token = await FirebaseMessaging.instance.getToken();
+    onToken?.call(_token);
     if (_token != null && isSignedIn()) {
       try {
         await repo.registerFcmToken(_token!, deviceLabel: 'Android');
@@ -80,6 +85,7 @@ class PushService {
     }
     FirebaseMessaging.instance.onTokenRefresh.listen((t) async {
       _token = t;
+      onToken?.call(t);
       if (!isSignedIn()) return;
       try {
         await repo.registerFcmToken(t, deviceLabel: 'Android');
@@ -103,21 +109,9 @@ class PushService {
         android: AndroidNotificationDetails(channelId, _channels[channelId]!,
             importance: Importance.high, priority: Priority.high),
       ),
-      payload: _encode(m.data),
+      payload: NotificationRouter.encodePayload(m.data),
     );
   }
-
-  void _handlePayload(String payload) {
-    final map = <String, dynamic>{};
-    for (final pair in payload.split('\u0001')) {
-      final i = pair.indexOf('=');
-      if (i > 0) map[pair.substring(0, i)] = pair.substring(i + 1);
-    }
-    onOpen?.call(map);
-  }
-
-  String _encode(Map<String, dynamic> data) =>
-      data.entries.map((e) => '${e.key}=${e.value}').join('\u0001');
 
   Map<String, dynamic> _stringMap(Map<String, dynamic> d) =>
       d.map((k, v) => MapEntry(k, v?.toString() ?? ''));
@@ -147,6 +141,17 @@ class PushService {
     try {
       await (await SharedPreferences.getInstance()).setBool(_askedKey, true);
     } catch (_) {}
+  }
+
+  /// True when the system permission is already granted (nothing to ask).
+  Future<bool> permissionGranted() async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      return s.authorizationStatus == AuthorizationStatus.authorized ||
+          s.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Shows the system permission dialog. Call only after our own explanation.

@@ -22,6 +22,8 @@ import '../data/repositories/product_repository.dart';
 import '../data/repositories/promotion_repository.dart';
 import '../data/repositories/push_repository.dart';
 import '../features/app_gate/app_config_controller.dart';
+import '../features/notifications/go_router_nav.dart';
+import '../features/notifications/notification_navigator.dart';
 import '../features/notifications/notifications_controller.dart';
 import '../features/push/push_service.dart';
 import 'env.dart';
@@ -138,20 +140,26 @@ final pageProvider = FutureProvider.autoDispose.family(
 final pushRepositoryProvider =
     Provider((ref) => PushRepository(ref.read(serverTimeApiProvider)));
 
+/// Opens the screen a tapped notification points to (see [NotificationRouter]).
+final notificationNavigatorProvider = Provider((ref) {
+  final n = NotificationNavigator(
+    nav: GoRouterNotificationNav(appRouter),
+    auth: () {
+      final s = ref.read(authControllerProvider);
+      return (bootstrapped: s.bootstrapped, signedIn: s.isAuthenticated);
+    },
+  );
+  ref.listen(authControllerProvider, (_, __) => n.onAuthChanged());
+  ref.onDispose(n.dispose);
+  return n;
+});
+
 final pushServiceProvider = Provider((ref) => PushService(
       ref.read(pushRepositoryProvider),
       // Guests never call authenticated endpoints: the token is registered on sign-in.
       isSignedIn: () => ref.read(authControllerProvider).isAuthenticated,
-      onOpen: (data) {
-        final url = data['url']?.toString();
-        final order =
-            data['orderNumber']?.toString() ?? data['order_number']?.toString();
-        if (url != null && url.startsWith('/')) {
-          appRouter.go(url);
-        } else if (order != null && order.isNotEmpty) {
-          appRouter.go('/orders/$order');
-        }
-      },
+      onOpen: (data) => ref.read(notificationNavigatorProvider).open(data),
+      onToken: (t) => ref.read(pushTokenProvider.notifier).state = t,
     ));
 
 /// Real accessories from the store (for "أكمل جهازك" in the cart). Empty → row hidden.

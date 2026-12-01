@@ -37,6 +37,13 @@ import '../domain/order_timeline.dart';
 import 'order_actions.dart';
 import 'orders_screen.dart' show statusKind, statusText;
 
+/// Someone else's order, or one that no longer exists (an old notification): a short message
+/// instead of the error page.
+bool _isUnavailable(Object e) {
+  final f = failureOf(e);
+  return f is ForbiddenFailure || f is NotFoundFailure;
+}
+
 class OrderDetailScreen extends ConsumerStatefulWidget {
   final String orderNumber;
   final bool justCreated;
@@ -141,11 +148,17 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             ],
           ),
         ),
-        error: (e, _) => ErrorState(
-            error: e,
-            message: 'تعذّر تحميل الطلب.',
-            onRetry: () =>
-                ref.invalidate(orderDetailProvider(widget.orderNumber))),
+        error: (e, _) => _isUnavailable(e)
+            ? EmptyState(
+                icon: LucideIcons.packageX,
+                title: Ar.orderUnavailable,
+                actionLabel: Ar.navOrders,
+                onAction: () => context.go('/orders'))
+            : ErrorState(
+                error: e,
+                message: 'تعذّر تحميل الطلب.',
+                onRetry: () =>
+                    ref.invalidate(orderDetailProvider(widget.orderNumber))),
         data: (o) {
           if (o.status == OrderStatus.completed) _askForReviewOnce();
           return RefreshIndicator(

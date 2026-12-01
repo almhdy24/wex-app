@@ -15,6 +15,9 @@ import 'token_store.dart';
 
 /// Root providers.
 final serverTimeApiProvider = Provider<ApiClient>((ref) => ApiClient());
+
+/// This device's FCM token (set by the push service once known); sent with /auth/logout.
+final pushTokenProvider = StateProvider<String?>((ref) => null);
 final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
 final authRepositoryProvider = Provider<AuthRepository>(
     (ref) => AuthRepository(ref.read(serverTimeApiProvider)));
@@ -231,7 +234,8 @@ class AuthController extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     try {
-      await _repo.logout(_tokens?.refreshToken ?? await _store.readRefresh());
+      await _repo.logout(_tokens?.refreshToken ?? await _store.readRefresh(),
+          pushToken: _ref.read(pushTokenProvider));
     } on ApiException catch (e) {
       AppLog.w('logout call failed (ignored): ${e.failure}');
     }

@@ -280,9 +280,9 @@ void main() {
           LucideIcons.userCheck);
     });
 
-    test('taps go to the product, or the account for account notices', () {
-      expect(n('back_in_stock', data: {'url': '/products/hp'}).route,
-          '/products/hp');
+    test('taps go to the account for account notices; a url is never followed',
+        () {
+      expect(n('back_in_stock', data: {'url': '/products/hp'}).route, isNull);
       expect(n('account_deletion_requested').route, '/account');
       expect(n('account_deletion_cancelled').route, '/account');
       expect(n('announcement').route, isNull);

@@ -36,9 +36,13 @@ class AuthRepository {
     return _parse(env.data as Map<String, dynamic>);
   }
 
-  Future<void> logout(String? refreshToken) async {
-    await api.post('/auth/logout',
-        body: {if (refreshToken != null) 'refresh_token': refreshToken});
+  /// [pushToken]: this device's FCM token; the server removes it only when it belongs to the
+  /// user signing out, so the next person on the phone does not get their notifications.
+  Future<void> logout(String? refreshToken, {String? pushToken}) async {
+    await api.post('/auth/logout', body: {
+      if (refreshToken != null) 'refresh_token': refreshToken,
+      if (pushToken != null && pushToken.isNotEmpty) 'push_token': pushToken,
+    });
   }
 
   ({AuthTokens tokens, User user}) _parse(Map<String, dynamic> data) => (
