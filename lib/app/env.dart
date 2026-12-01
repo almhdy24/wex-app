@@ -4,7 +4,7 @@
 ///   --dart-define=API_BASE_URL=https://host/api/v1   (default: WEX_ORIGIN + /api/v1)
 ///   --dart-define=WEX_ORIGIN=https://host            (site origin for image paths; default production)
 ///   --dart-define=ENV=production|staging|dev
-///   --dart-define=APP_VERSION=1.2.0                  (kept equal to pubspec by a test)
+///   --dart-define=APP_VERSION=1.3.0                  (kept equal to pubspec by a test)
 ///   --dart-define=STORE_URL=https://...              (update link when /app-config has none)
 abstract final class Env {
   static const origin = String.fromEnvironment(
@@ -14,7 +14,7 @@ abstract final class Env {
   static const _apiBaseOverride = String.fromEnvironment('API_BASE_URL');
   static const name = String.fromEnvironment('ENV', defaultValue: 'production');
   static const appVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '1.2.0');
+      String.fromEnvironment('APP_VERSION', defaultValue: '1.3.0');
   static const storeUrl = String.fromEnvironment('STORE_URL');
 
   static bool get isProduction => name == 'production';
