@@ -75,6 +75,27 @@ Versions are the ones in Flutter 3.47.9's own app template; none was changed.
 - No logs in release: `AppLog` is a no-op under `kReleaseMode`; no debug banner.
 - Not done: native debug symbols (`ndk.debugSymbolLevel`) for the Play "no native debug symbols" notice (plugin libraries only); add `debugSymbolLevel = "SYMBOL_TABLE"` under `buildTypes.release.ndk` once a CI run shows the DSL accepts it under `android.newDsl=false`.
 
+## In-app updates (Play In-App Updates API)
+Package `in_app_update` 4.2.5 (exact pin; wraps `com.google.android.play:app-update` 2.1.0). Code: `lib/features/app_update/` (policy in `domain/update_policy.dart`, Play wrapper in `data/play_update_service.dart`, the interface tests fake).
+
+Behaviour
+- `min_supported_version` above the installed version: full-screen gate. Button 'حدّث الآن' runs the Play IMMEDIATE flow when Play allows it, otherwise opens the store page. No dismiss.
+- A newer `latest_version` (or Play reports an update): bottom sheet on the home screen, once per release, at most one prompt per app start, never over checkout or an order page. 'لاحقًا' snoozes for 3 days. Play staleness >= 14 days or priority >= 4 shows the stronger wording and may repeat for the same release (still dismissible, still snoozable).
+- Accepting starts a FLEXIBLE download: slim progress in the banner slot, then 'اكتمل التنزيل' with 'أعد التشغيل للتثبيت'. An ignored finished download is offered again on the next app start and on resume.
+- Account screen: tap the version line ('التحقق من التحديثات').
+- Store link order: `/app-config` `store_url`, then the `STORE_URL` build variable, then `https://play.google.com/store/apps/details?id=com.wextechnology.wex_app` (update flow only; the rating prompt still needs a configured `store_url`).
+
+Only for builds installed from Google Play. A sideloaded APK, an APK from CI artifacts, or any other installer reports 'unsupported' (the plugin throws) and the app falls back to the store link. The plugin reports install status but not bytes, so the banner shows an indeterminate bar until a percentage exists.
+
+How to test on a device
+1. Upload build A (versionCode N) to the Play Console internal testing track (or internal app sharing) and install it from the Play opt-in link on a tester account. It must be a Play install.
+2. Upload build B with a HIGHER versionCode (any later CI run) to the same track and wait until Play shows it as available to the tester (can take minutes; open the Play Store app and pull to refresh the app page once).
+3. Open build A. For the sheet set `latest_version` above A's `versionName` in the admin settings API (or rely on Play detecting B); for the gate raise `min_supported_version`. Staleness and priority come from Play only (priority is set per release through the Play Developer API `inAppUpdatePriority`).
+4. Check: sheet, 'لاحقًا' (no prompt for 3 days; clear app data to reset), download banner, restart prompt, resume after backgrounding, Account version tap, and the gate (immediate flow).
+5. Internal app sharing links also work for in-app update testing when the same app is installed through a sharing link.
+
+Manifest: the plugin and Play `app-update` add no permission and no component to the merged manifest (the plugin manifest is empty). `tools/check_manifest.py` allow-list is unchanged. Confirm in CI (`check_manifest.py --apk`, `check_16kb.py`): both are Java/Kotlin only, no native library.
+
 ## Golden tests
 CI runs `flutter test --exclude-tags golden` (pixel comparisons depend on the host). After an intentional visual change: `flutter test --update-goldens --tags golden`, commit `test/goldens/*.png`, review the diff in the PR.
 
