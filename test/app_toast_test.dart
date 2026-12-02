@@ -263,6 +263,39 @@ void main() {
   });
 
   testWidgets(
+      'retryable failure with an id: Retry AND details, details opens the sheet',
+      (t) async {
+    await _pump(t);
+    t.view.physicalSize = const Size(320, 800);
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    var retried = 0;
+    AppToast.failure(
+        _ctx, const NetworkFailure('', 'feedfacefeedfacefeedfacefeedface'),
+        onRetry: () => retried++);
+    await _settle(t);
+    expect(t.takeException(), isNull, reason: 'no overflow at 320 dp / 1.3x');
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+    expect(find.text('التفاصيل'), findsOneWidget);
+    for (final l in ['إعادة المحاولة', 'التفاصيل']) {
+      final r = t.getRect(
+          find.ancestor(of: find.text(l), matching: find.byType(TextButton)));
+      expect(r.height, greaterThanOrEqualTo(44));
+      expect(r.width, greaterThanOrEqualTo(48));
+      expect(r.right, lessThanOrEqualTo(320));
+    }
+    // Same direction as the text: Retry (primary) comes first, details after it, no overlap.
+    final ra = t.getRect(find.widgetWithText(TextButton, 'إعادة المحاولة'));
+    final rb = t.getRect(find.widgetWithText(TextButton, 'التفاصيل'));
+    expect(ra.overlaps(rb), isFalse);
+    expect(ra.left,
+        lessThan(rb.left)); // test app is LTR; in RTL the order mirrors
+    await t.tap(find.text('التفاصيل'));
+    await t.pumpAndSettle();
+    expect(retried, 0);
+    expect(find.text('feedfacefeedfacefeedfacefeedface'), findsOneWidget);
+  });
+
+  testWidgets(
       'details sheet shows the id, copies it, no WhatsApp without a number',
       (t) async {
     await _pump(t);

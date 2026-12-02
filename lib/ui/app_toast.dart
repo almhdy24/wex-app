@@ -88,21 +88,26 @@ abstract final class AppToast {
   static void failure(BuildContext? context, Failure failure,
       {VoidCallback? onRetry}) {
     final ref = failure.reference ?? failure.requestId;
-    ToastAction? action;
-    if (onRetry != null && failure.retryable) {
-      action = ToastAction(Ar.retry, onRetry);
-    } else if (ref != null) {
-      action = ToastAction(Ar.errDetails, () {
+    ToastAction? details;
+    if (ref != null) {
+      details = ToastAction(Ar.errDetails, () {
         final ctx = navigatorKey?.currentContext ?? context;
         if (ctx == null || !ctx.mounted) return;
         showErrorDetails(ctx, ref, whatsapp: supportNumber?.call() ?? '');
       });
     }
+    // Retryable: Retry first, details always one tap away (the customer needs the id).
+    final retry = onRetry != null && failure.retryable
+        ? ToastAction(Ar.retry, onRetry)
+        : null;
+    final action = retry ?? details;
+    final second = retry != null ? details : null;
     show(context, failure.message,
         type: failure is MailUnavailableFailure
             ? ToastType.warning
             : ToastType.error,
         action: action,
+        secondaryAction: second,
         duration: ref != null ? const Duration(seconds: 8) : null);
   }
 
@@ -122,6 +127,7 @@ abstract final class AppToast {
     String message, {
     ToastType type = ToastType.info,
     ToastAction? action,
+    ToastAction? secondaryAction,
     Duration? duration,
     void Function(ToastClose reason)? onClosed,
   }) {
@@ -151,6 +157,7 @@ abstract final class AppToast {
         message: message,
         type: type,
         action: action,
+        secondaryAction: secondaryAction,
         duration: d,
         onClose: active.close,
       ),
@@ -208,6 +215,7 @@ class _ToastView extends StatefulWidget {
   final String message;
   final ToastType type;
   final ToastAction? action;
+  final ToastAction? secondaryAction;
   final Duration duration;
   final void Function(ToastClose reason) onClose;
   const _ToastView({
@@ -215,6 +223,7 @@ class _ToastView extends StatefulWidget {
     required this.message,
     required this.type,
     required this.action,
+    this.secondaryAction,
     required this.duration,
     required this.onClose,
   });
@@ -360,20 +369,26 @@ class _ToastViewState extends State<_ToastView>
             if (widget.action != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: fg,
-                    minimumSize: const Size(48, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  onPressed: () {
-                    final a = widget.action!;
-                    widget.onClose(ToastClose.action);
-                    a.onPressed();
-                  },
-                  child: Text(widget.action!.label,
-                      style: WexText.titleM
-                          .copyWith(fontSize: 15, height: 22 / 15, color: fg)),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  children: [
+                    for (final a in [widget.action!, widget.secondaryAction])
+                      if (a != null)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: fg,
+                            minimumSize: const Size(48, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () {
+                            widget.onClose(ToastClose.action);
+                            a.onPressed();
+                          },
+                          child: Text(a.label,
+                              style: WexText.titleM.copyWith(
+                                  fontSize: 15, height: 22 / 15, color: fg)),
+                        ),
+                  ],
                 ),
               ),
           ],
