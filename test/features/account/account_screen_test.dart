@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/design/palette.dart';
+import 'package:wex_app/core/design/theme.dart';
 import 'package:wex_app/core/network/app_config.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
@@ -80,6 +83,7 @@ void main() {
   themeTests();
   rowTests();
   headerTests();
+  loggedInTests();
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {
@@ -255,6 +259,98 @@ void headerTests() {
       await t.drag(find.byType(ListView), const Offset(0, 400));
       await t.pumpAndSettle();
       expect(find.byKey(divider), findsNothing);
+    });
+  });
+}
+
+/// Like [pumpAccount] but with the routes the rows push to; they render a marker text.
+Future<GoRouter> pumpRouted(WidgetTester t,
+    {bool signedIn = false, RecordingAuth? auth}) async {
+  SharedPreferences.setMockInitialValues({});
+  Widget marker(String name) => Scaffold(body: Text('route:$name'));
+  final router = GoRouter(routes: [
+    GoRoute(path: '/', builder: (c, s) => const AccountScreen()),
+    for (final r in ['/account/delete', '/login', '/orders', '/wishlist'])
+      GoRoute(path: r, builder: (c, s) => marker(r)),
+  ]);
+  await t.pumpWidget(ProviderScope(
+    overrides: overrides(signedIn: signedIn, auth: auth),
+    child: MaterialApp.router(
+      routerConfig: router,
+      theme: buildWexTheme(brightness: Brightness.light),
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (context, child) =>
+          Directionality(textDirection: TextDirection.rtl, child: child!),
+    ),
+  ));
+  await t.pump(const Duration(milliseconds: 150));
+  return router;
+}
+
+void loggedInTests() {
+  group('area 6: logged-in account', () {
+    testWidgets('profile row shows name and email', (t) async {
+      await pumpAccount(t, signedIn: true);
+      expect(find.text('منى'), findsOneWidget);
+      expect(find.text('mona@example.com'), findsOneWidget);
+    });
+
+    testWidgets('logout and deletion rows exist for a signed-in user',
+        (t) async {
+      await pumpAccount(t, signedIn: true);
+      await scrollTo(t, find.text('تسجيل الخروج'));
+      expect(find.text('تسجيل الخروج'), findsOneWidget);
+      expect(find.text('حذف الحساب'), findsOneWidget);
+    });
+
+    testWidgets('guests see neither logout nor deletion', (t) async {
+      await pumpAccount(t);
+      expect(find.text('تسجيل الدخول'), findsOneWidget);
+      await scrollTo(t, find.text('الدعم والسياسات'));
+      expect(find.text('حذف الحساب'), findsNothing);
+      expect(find.text('تسجيل الخروج'), findsNothing);
+    });
+
+    testWidgets('the deletion row opens the in-app deletion flow', (t) async {
+      await pumpRouted(t, signedIn: true);
+      await scrollTo(t, find.text('حذف الحساب'));
+      await t.tap(find.text('حذف الحساب'));
+      await t.pumpAndSettle();
+      expect(find.text('route:/account/delete'), findsOneWidget);
+    });
+
+    testWidgets('logout asks first; cancel keeps the session', (t) async {
+      final auth =
+          RecordingAuth(const AuthState(bootstrapped: true, user: _user));
+      await pumpAccount(t, auth: auth);
+      await scrollTo(t, find.text('تسجيل الخروج'));
+      await t.tap(find.text('تسجيل الخروج'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('logout-sheet')), findsOneWidget);
+      expect(auth.logouts, 0);
+      await t.tap(find.byKey(const ValueKey('logout-cancel')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('logout-sheet')), findsNothing);
+      expect(auth.logouts, 0);
+    });
+
+    testWidgets('confirming the sheet signs out', (t) async {
+      final auth =
+          RecordingAuth(const AuthState(bootstrapped: true, user: _user));
+      await pumpAccount(t, auth: auth);
+      await scrollTo(t, find.text('تسجيل الخروج'));
+      await t.tap(find.text('تسجيل الخروج'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('logout-confirm')));
+      await t.pumpAndSettle();
+      expect(auth.logouts, 1);
+      expect(find.byKey(const ValueKey('logout-sheet')), findsNothing);
     });
   });
 }

@@ -13,6 +13,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/strings.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../ui/app_scaffold.dart';
+import '../../../ui/app_sheet.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/scroll_divider_bar.dart';
@@ -181,7 +182,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               (
                 LucideIcons.logOut,
                 'تسجيل الخروج',
-                () => ref.read(authControllerProvider.notifier).logout()
+                () => unawaited(confirmLogout(context, ref))
               ),
             ]),
           ],
@@ -269,4 +270,30 @@ class _Group extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Asks before signing out. Confirming calls the logout, which also sends this device's push
+/// token so the server stops notifying it.
+Future<void> confirmLogout(BuildContext context, WidgetRef ref) async {
+  final yes = await showAppSheet<bool>(
+    context,
+    title: 'تسجيل الخروج؟',
+    builder: (ctx) => Padding(
+      key: const ValueKey('logout-sheet'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('ستُنهى جلستك على هذا الجهاز، ولن تصلك إشعارات الحساب عليه.',
+            style: WexText.body),
+        const SizedBox(height: 16),
+        PrimaryButton('تسجيل الخروج',
+            key: const ValueKey('logout-confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true)),
+        const SizedBox(height: 8),
+        SecondaryButton('إلغاء',
+            key: const ValueKey('logout-cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false)),
+      ]),
+    ),
+  );
+  if (yes == true) await ref.read(authControllerProvider.notifier).logout();
 }
