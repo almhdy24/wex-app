@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/design/palette.dart';
 import '../core/design/typography.dart';
+import '../core/network/request_meta.dart';
 import '../core/strings.dart';
 import '../core/utils/launchers.dart';
 import 'app_sheet.dart';
@@ -10,10 +11,30 @@ import 'app_toast.dart';
 import 'buttons.dart';
 import 'icons.dart';
 
+/// Khartoum time (UTC+2, no DST) as `YYYY-MM-DD HH:mm`, Western digits.
+String khartoumStamp(DateTime now) {
+  final k = now.toUtc().add(const Duration(hours: 2));
+  String p(int n) => n.toString().padLeft(2, '0');
+  return '${k.year.toString().padLeft(4, '0')}-${p(k.month)}-${p(k.day)} ${p(k.hour)}:${p(k.minute)}';
+}
+
+/// The four support lines and nothing else: reference, app version, platform, time.
+String supportMessageFor(String reference, {DateTime? now, bool? ios}) =>
+    Ar.supportMessage(
+        ref: reference,
+        version: appVersionHeader(),
+        platform: platformHeader(ios: ios) == 'ios'
+            ? Ar.platformIos
+            : Ar.platformAndroid,
+        time: khartoumStamp(now ?? DateTime.now()));
+
 /// The only place a request id is shown: a toast stays one short sentence, "التفاصيل" opens this.
 /// The id is copyable and can be sent to support on WhatsApp ([whatsapp] empty: no WhatsApp button).
 Future<void> showErrorDetails(BuildContext context, String reference,
-        {String whatsapp = ''}) =>
+        {String whatsapp = '',
+        DateTime? now,
+        Future<void> Function(String number, {String? text}) open =
+            openWhatsApp}) =>
     showAppSheet<void>(
       context,
       title: Ar.errSheetTitle,
@@ -44,10 +65,10 @@ Future<void> showErrorDetails(BuildContext context, String reference,
               }),
               if (whatsapp.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                PrimaryButton(Ar.sendWhatsapp,
+                PrimaryButton(Ar.sendSupport,
                     icon: LucideIcons.messageCircle,
-                    onPressed: () =>
-                        openWhatsApp(whatsapp, text: Ar.waErrorRef(reference))),
+                    onPressed: () => open(whatsapp,
+                        text: supportMessageFor(reference, now: now))),
               ],
             ]),
       ),
