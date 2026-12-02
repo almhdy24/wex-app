@@ -13,6 +13,7 @@ import '../errors/failure.dart';
 import '../logging/app_log.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
+import '../network/snapshot_reader.dart';
 import '../network/swr_cache.dart';
 import '../network/swr_disk.dart';
 import '../storage/key_value_store.dart';
@@ -22,6 +23,7 @@ import 'token_store.dart';
 
 /// Root providers.
 final serverTimeApiProvider = Provider<ApiClient>((ref) => ApiClient(
+    snapshots: SnapshotReader(),
     cache: SwrCache(
         version: '${Env.appVersion}+v$kDiskCacheFormat',
         disk: FileSwrDisk(() async => Directory(

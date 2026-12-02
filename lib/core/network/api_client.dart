@@ -8,6 +8,7 @@ import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
 import 'connectivity_service.dart' show NetEvent;
+import 'snapshot_reader.dart';
 import 'swr_cache.dart';
 
 /// Called when a request got 401 on an authenticated call: refresh the session.
@@ -74,6 +75,9 @@ class ApiClient {
   /// Stale-while-revalidate answers for public catalogue GETs (home, products, product details).
   final SwrCache cache;
 
+  /// Static fallback files for when the API fails with 5xx or a timeout.
+  SnapshotReader? snapshots;
+
   ApiClient._(this.dio, this.serverTime, this.retryBackoff, this.cache,
       this.jitter, this._random);
 
@@ -84,6 +88,7 @@ class ApiClient {
     SwrCache? cache,
     double jitter = 0.2,
     math.Random? random,
+    SnapshotReader? snapshots,
   }) {
     final st = serverTime ?? ServerTime();
     final d = dio ??
@@ -111,7 +116,8 @@ class ApiClient {
       },
     ));
     return ApiClient._(d, st, retryBackoff ?? defaultBackoff,
-        cache ?? SwrCache(), jitter, random ?? math.Random());
+        cache ?? SwrCache(), jitter, random ?? math.Random())
+      ..snapshots = snapshots;
   }
 
   Future<ApiEnvelope> request(
@@ -178,14 +184,25 @@ class ApiClient {
       onFreshData?.call();
       return env;
     } on ApiException catch (e) {
-      if (!_unavailable(e.failure)) rethrow;
+      if (!_unavailable(e.failure) && !_serverDown(e.failure)) rethrow;
       // Nothing fresh could be had: an old saved copy beats an error screen.
+      if (_serverDown(e.failure)) {
+        final snap = await snapshots?.read(path, query);
+        if (snap != null) {
+          onStaleServed?.call(snap.generatedAt);
+          return snap.envelope;
+        }
+      }
       final old = await cache.readOld(key);
       if (old == null) rethrow;
       onStaleServed?.call(old.fetchedAt);
       return old.value;
     }
   }
+
+  /// 5xx or a timeout: the server (not the phone's network) is the problem.
+  static bool _serverDown(Failure f) =>
+      f is TimeoutFailure || (f is ServerFailure && (f.statusCode ?? 0) >= 500);
 
   /// The API could not serve (no answer, timeout, 502/503/504): worth falling back to saved data.
   static bool _unavailable(Failure f) =>
