@@ -20,6 +20,9 @@ abstract final class Env {
   static const name = String.fromEnvironment('ENV', defaultValue: 'production');
   static const appVersion =
       String.fromEnvironment('APP_VERSION', defaultValue: '1.3.0');
+
+  /// Build number (CI run number); empty in local builds.
+  static const appBuild = String.fromEnvironment('APP_BUILD');
   static const storeUrl = String.fromEnvironment('STORE_URL');
 
   /// Last-resort target of the UPDATE flow only (the rating prompt keeps requiring a

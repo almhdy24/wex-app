@@ -8,6 +8,7 @@ import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
 import 'connectivity_service.dart' show NetEvent;
+import 'request_meta.dart';
 import 'snapshot_reader.dart';
 import 'swr_cache.dart';
 
@@ -105,6 +106,7 @@ class ApiClient {
           // We handle non-2xx ourselves so the error contract surfaces.
           validateStatus: (_) => true,
         ));
+    d.interceptors.add(const RequestMetaInterceptor());
     d.interceptors.add(InterceptorsWrapper(
       onResponse: (resp, handler) {
         final dateHeader = resp.headers.value('date');
@@ -312,6 +314,7 @@ class ApiClient {
           throw ApiException(failureFromResponse(
               answered.statusCode ?? 0, answered.data,
               headerRequestId: answered.headers.value('x-request-id'),
+              sentRequestId: sentRequestId(e.requestOptions),
               retryAfterHeader: answered.headers.value('retry-after')));
         } else {
           onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
@@ -340,6 +343,7 @@ class ApiClient {
           status,
           raw,
           headerRequestId: resp.headers.value('x-request-id'),
+          sentRequestId: sentRequestId(resp.requestOptions),
           retryAfterHeader: resp.headers.value('retry-after'),
         ));
       }
@@ -349,6 +353,7 @@ class ApiClient {
           status,
           raw,
           headerRequestId: resp.headers.value('x-request-id'),
+          sentRequestId: sentRequestId(resp.requestOptions),
         ));
       }
       return env;

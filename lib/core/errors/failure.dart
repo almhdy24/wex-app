@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../network/request_meta.dart';
 import '../strings.dart';
 import '../utils/formatters.dart';
 
@@ -34,7 +35,8 @@ sealed class Failure {
 }
 
 final class NetworkFailure extends Failure {
-  const NetworkFailure([super.message = '']);
+  const NetworkFailure([super.message = '', String? requestId])
+      : super(requestId: requestId);
   @override
   String get defaultMessage => Ar.failNetwork;
   @override
@@ -42,7 +44,8 @@ final class NetworkFailure extends Failure {
 }
 
 final class TimeoutFailure extends Failure {
-  const TimeoutFailure([super.message = '']);
+  const TimeoutFailure([super.message = '', String? requestId])
+      : super(requestId: requestId);
   @override
   String get defaultMessage => Ar.failTimeout;
   @override
@@ -130,8 +133,7 @@ final class UnknownFailure extends Failure {
 }
 
 /// Local reference for failures without a server request id (time based, short).
-String newReference() =>
-    DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase();
+String newReference() => newRequestId();
 
 /// Builds a [Failure] from an HTTP status, decoded JSON body and headers.
 Failure failureFromResponse(
@@ -139,6 +141,7 @@ Failure failureFromResponse(
   Object? body, {
   String? headerRequestId,
   String? retryAfterHeader,
+  String? sentRequestId,
 }) {
   final map = body is Map ? Map<String, Object?>.from(body) : const {};
   final err = map['error'] is Map
@@ -147,7 +150,8 @@ Failure failureFromResponse(
   final code = (err['code'] ?? '').toString();
   final serverMsg =
       _arabicCopy(_firstText(err['message']) ?? _firstText(map['message']));
-  final rid = _firstText(err['request_id']) ?? headerRequestId;
+  // The id WE sent keys the server row (the API uses a valid client id as given): prefer it.
+  final rid = sentRequestId ?? _firstText(err['request_id']) ?? headerRequestId;
   final fields = _fields(err['fields'], map['errors']);
   final s = status ?? 0;
 
@@ -276,26 +280,28 @@ Map<String, List<String>> _fields(Object? current, Object? legacy) {
 
 /// Maps a transport-level Dio error (no usable HTTP response) to a [Failure].
 Failure failureFromDio(DioException e) {
+  final sent = sentRequestId(e.requestOptions);
   switch (e.type) {
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
     case DioExceptionType.transformTimeout:
-      return const TimeoutFailure();
+      return TimeoutFailure('', sent);
     case DioExceptionType.connectionError:
-      return const NetworkFailure();
+      return NetworkFailure('', sent);
     case DioExceptionType.badResponse:
       final r = e.response;
       return failureFromResponse(r?.statusCode, r?.data,
           headerRequestId: r?.headers.value('x-request-id'),
+          sentRequestId: sent,
           retryAfterHeader: r?.headers.value('retry-after'));
     case DioExceptionType.cancel:
     case DioExceptionType.badCertificate:
     case DioExceptionType.unknown:
       final inner = e.error;
       // SocketException / HandshakeException surface here on some platforms.
-      if (inner != null && inner is! Failure) return const NetworkFailure();
-      return UnknownFailure(newReference());
+      if (inner != null && inner is! Failure) return NetworkFailure('', sent);
+      return UnknownFailure(sent ?? newReference());
   }
 }
 

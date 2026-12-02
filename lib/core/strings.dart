@@ -333,8 +333,16 @@ abstract final class Ar {
   static String get errSheetTitle => tr('err.sheet.title');
   static String get errSheetHint => tr('err.sheet.hint');
   static String get copyNumber => tr('err.copyRef');
-  static const sendWhatsapp = 'أرسل عبر واتساب';
-  static String waErrorRef(String ref) => 'مرجع المشكلة: $ref';
+  static String get sendSupport => tr('err.sendSupport');
+  static const platformAndroid = 'أندرويد';
+  static const platformIos = 'آيفون';
+  static String supportMessage(
+          {required String ref,
+          required String version,
+          required String platform,
+          required String time}) =>
+      tr('err.support.msg',
+          {'ref': ref, 'version': version, 'platform': platform, 'time': time});
   static const notificationsSaveFailed = 'تعذّر حفظ الإعداد. حاول مجددًا.';
 
   // Auth flow

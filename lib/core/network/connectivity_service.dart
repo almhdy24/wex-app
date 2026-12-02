@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../errors/failure.dart';
+import 'request_meta.dart';
 
 enum NetStatus {
   /// First probe not answered yet. Nothing is blocked while in this state.
@@ -320,14 +321,15 @@ ApiProbe apiHealthProbe(
   void Function()? onTimedOut,
 }) {
   final client = dio ??
-      Dio(BaseOptions(
+      (Dio(BaseOptions(
         baseUrl: apiBase,
         connectTimeout: budget,
         sendTimeout: budget,
         receiveTimeout: budget,
         validateStatus: (_) => true,
         headers: {'X-Client': 'native'},
-      ));
+      ))
+        ..interceptors.add(const RequestMetaInterceptor()));
   Future<bool> attempt(CancelToken cancel) async {
     for (final path in const ['/health', '/app-config']) {
       try {

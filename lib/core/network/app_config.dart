@@ -8,6 +8,7 @@ import '../../data/models/shop.dart';
 import '../errors/failure.dart';
 import '../format/store_status.dart';
 import '../logging/app_log.dart';
+import 'request_meta.dart';
 
 /// One trust-strip entry from `/app-config` `trust_points` (title + short line, optional icon key).
 class TrustPoint {
@@ -157,7 +158,7 @@ class AppConfigRepository {
     Future<SharedPreferences> Function()? prefs,
     this.budget = const Duration(seconds: 2),
   })  : _dio = dio ??
-            Dio(BaseOptions(
+            (Dio(BaseOptions(
               baseUrl: Env.apiBase,
               headers: {
                 'Accept': 'application/json',
@@ -165,7 +166,8 @@ class AppConfigRepository {
                 'X-Client': 'native',
               },
               validateStatus: (_) => true,
-            )),
+            ))
+              ..interceptors.add(const RequestMetaInterceptor())),
         _prefs = prefs ?? SharedPreferences.getInstance;
 
   /// Cached config (or defaults), without touching the network.

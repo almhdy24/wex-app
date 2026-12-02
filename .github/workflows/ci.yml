@@ -113,6 +113,7 @@ jobs:
           COMMON=(--release --obfuscate --build-number="$BUILD_NUMBER"
                   --dart-define=ENV=production
                   --dart-define=APP_VERSION="$VERSION_NAME"
+                  --dart-define=APP_BUILD="$BUILD_NUMBER"
                   --dart-define=STORE_URL="$STORE_URL")
           # An unset repo variable arrives empty: omit the define so the app default applies.
           if [ -n "${API_BASE_URL:-}" ]; then COMMON+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../app/env.dart';
 import 'api_envelope.dart';
+import 'request_meta.dart';
 
 /// Static fallback files the server writes next to the API (no PHP, no database):
 /// `${origin}/snapshots/<name>.json`. Each is the exact JSON envelope of the matching endpoint
@@ -23,11 +24,12 @@ class SnapshotReader {
   SnapshotReader({Dio? dio, String? base})
       : base = base ?? '${Env.origin}/snapshots',
         _dio = dio ??
-            Dio(BaseOptions(
+            (Dio(BaseOptions(
                 connectTimeout: const Duration(seconds: 8),
                 receiveTimeout: const Duration(seconds: 10),
                 validateStatus: (_) => true,
-                headers: {'Accept': 'application/json'}));
+                headers: {'Accept': 'application/json'}))
+              ..interceptors.add(const RequestMetaInterceptor()));
 
   /// Which file answers [path] + [query], or null when no snapshot covers it.
   static String? nameFor(String path, Map<String, Object?>? query) {

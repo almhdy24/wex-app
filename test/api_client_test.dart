@@ -51,7 +51,8 @@ void main() {
     } on ApiException catch (e) {
       expect(e.failure, isA<ValidationFailure>());
       expect(e.fieldError('email'), 'بريد غير صحيح');
-      expect(e.failure.requestId, 'r-9');
+      // Ours wins over a different server id (the server row is keyed by the id we sent).
+      expect(e.failure.requestId, a.requests.single.headers['X-Request-Id']);
     }
   });
 
