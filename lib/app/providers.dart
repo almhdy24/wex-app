@@ -17,7 +17,6 @@ import '../data/models/promotion.dart';
 import '../data/models/shop.dart';
 import '../data/repositories/cart_repository.dart';
 import '../data/repositories/catalog_repository.dart';
-import '../data/repositories/content_repository.dart';
 import '../data/repositories/me_repository.dart';
 import '../data/repositories/notification_repository.dart';
 import '../data/repositories/order_repository.dart';
@@ -39,8 +38,6 @@ final productRepositoryProvider =
     Provider((ref) => ProductRepository(ref.read(serverTimeApiProvider)));
 final catalogRepositoryProvider =
     Provider((ref) => CatalogRepository(ref.read(serverTimeApiProvider)));
-final contentRepositoryProvider =
-    Provider((ref) => ContentRepository(ref.read(serverTimeApiProvider)));
 final orderRepositoryProvider =
     Provider((ref) => OrderRepository(ref.read(serverTimeApiProvider)));
 final zonesProvider =

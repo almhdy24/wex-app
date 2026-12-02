@@ -26,7 +26,7 @@ reaches 4.5:1 on bg or surface (icons 3:1). No missing dark tokens found; the da
 ## Endpoints the app calls vs wex-api Routes.php vs live server (GET, status only)
 All app endpoints exist in Routes.php. No missing or mismatched endpoint found.
 Public GET 200: /app-config /shop /categories /brands /spec-schema /promotions /products /products/facets /products/compare
-/search/suggestions /shipping-zones /hero-slides /home-sections /pages/{slug}?lang= (policy, FAQ, contact pages; sends If-None-Match, 304 = keep the saved copy) /pages/overrides (which pages are published); /health 204.
+/search/suggestions /shipping-zones /pages/{slug}?lang= (policy, FAQ, contact pages; sends If-None-Match, 304 = keep the saved copy) /pages/overrides (which pages are published); /health 204.
 Auth-only GET 401 without token (expected): /notifications /notifications/unread-count /me /orders /wishlist /alerts /push/preferences.
 Not probed (non-GET, never called by this hotfix): /auth/*, /orders (POST), /orders/{n}/cancel|reorder|payment-proof, /cart/quote,
 /coupons/validate, /wishlist (POST/DELETE), /alerts (POST/DELETE), /promotions/{id}/events, /push/subscriptions, /account/*,
