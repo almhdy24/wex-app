@@ -75,17 +75,19 @@ void main() {
             lessThanOrEqualTo(list.bottom));
       });
 
-      testWidgets('the button opens the request page, the logo the site',
+      testWidgets('the credit line opens the developer site, nothing else',
           (t) async {
         final opened = <String>[];
         await pumpScreen(t, const AccountScreen(),
             overrides: _overrides(opened, signedIn: signedIn));
         await t.pump(const Duration(milliseconds: 100));
         await _toEnd(t);
-        await t.tap(find.text(tr('about.dev.cta')));
-        expect(opened, ['https://almhdy24.com/request/']);
-        await t.tap(find.byKey(const ValueKey('dev-identity')));
-        expect(opened.last, 'https://almhdy24.com/');
+        // No card, no call-to-action button, no logo.
+        expect(find.text('اطلب نظامك'), findsNothing);
+        expect(find.byType(Image), findsNothing);
+        expect(find.byKey(const ValueKey('dev-credit')), findsOneWidget);
+        await t.tap(find.text(tr('about.dev.line')));
+        expect(opened, ['https://almhdy24.com/']);
       });
     });
   }
@@ -110,21 +112,7 @@ void main() {
     final line =
         t.renderObject<RenderParagraph>(find.text(tr('about.dev.line')));
     expect(line.didExceedMaxLines, isFalse);
-    for (final f in [
-      find.byKey(const ValueKey('dev-identity')),
-      find.widgetWithText(InkWell, tr('about.dev.cta')),
-    ]) {
-      expect(t.getSize(f.first).height, greaterThanOrEqualTo(44));
-    }
-  });
-
-  testWidgets('the logo has its semantics label', (t) async {
-    final h = t.ensureSemantics();
-    await pumpScreen(t, const Scaffold(body: DeveloperCredit()),
-        overrides: _overrides([]));
-    expect(
-        find.bySemanticsLabel(RegExp(RegExp.escape(tr('about.dev.logoAlt')))),
-        findsWidgets);
-    h.dispose();
+    final hit = find.byKey(const ValueKey('dev-credit'));
+    expect(t.getSize(hit).height, greaterThanOrEqualTo(44));
   });
 }
