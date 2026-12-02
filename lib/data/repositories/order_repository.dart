@@ -46,9 +46,14 @@ class OrderRepository {
     return Map<String, dynamic>.from(env.data as Map);
   }
 
-  /// Upload a receipt image (field name must be `proof_image`).
+  /// Upload a receipt image (field name must be `proof_image`). The caller's [idempotencyKey]
+  /// stays the same for every re-send of the same photo, so a retry after a lost answer can never
+  /// attach a second receipt.
   Future<void> uploadProof(String number, String filePath,
-      {String? senderName, String? reference}) async {
+      {required String idempotencyKey,
+      String? senderName,
+      String? reference,
+      ProgressCallback? onProgress}) async {
     final form = FormData.fromMap({
       'proof_image':
           await MultipartFile.fromFile(filePath, filename: 'proof.jpg'),
@@ -57,7 +62,10 @@ class OrderRepository {
       if (reference != null && reference.isNotEmpty)
         'reference_number': reference,
     });
-    await api.post('/orders/$number/payment-proof', body: form);
+    await api.post('/orders/$number/payment-proof',
+        body: form,
+        options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+        onSendProgress: onProgress);
   }
 
   /// Authenticated proof image bytes (private, no-store).

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,8 +33,10 @@ import '../../push/push_permission.dart';
 import '../../review/presentation/review_prompt.dart';
 import '../domain/order_summary.dart';
 import '../domain/order_timeline.dart';
+import '../domain/proof_upload.dart';
 import 'order_actions.dart';
 import 'orders_screen.dart' show statusKind, statusText;
+import 'upload_status.dart';
 
 /// Someone else's order, or one that no longer exists (an old notification): a short message
 /// instead of the error page.
@@ -54,8 +55,6 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
-  bool _uploading = false;
-
   @override
   void initState() {
     super.initState();
@@ -72,24 +71,29 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   Future<void> _upload() async {
     final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
+        source: ImageSource.gallery,
+        imageQuality: ProofImagePolicy.quality,
+        maxWidth: ProofImagePolicy.maxSide.toDouble(),
+        maxHeight: ProofImagePolicy.maxSide.toDouble());
     if (picked == null) return;
-    setState(() => _uploading = true);
-    try {
-      final out = '${picked.path}_c.jpg';
-      final compressed = await FlutterImageCompress.compressAndGetFile(
-          picked.path, out,
-          quality: 80, minWidth: 1600, minHeight: 1600);
-      await ref
-          .read(orderRepositoryProvider)
-          .uploadProof(widget.orderNumber, compressed?.path ?? picked.path);
-      ref.invalidate(orderDetailProvider(widget.orderNumber));
-      if (mounted) AppToast.success(context, 'تم رفع إشعار التحويل');
-    } on ApiException catch (e) {
-      if (mounted) AppToast.failure(context, e.failure, onRetry: _upload);
-    } finally {
-      if (mounted) setState(() => _uploading = false);
-    }
+    final ok = await ref
+        .read(proofUploadProvider(widget.orderNumber).notifier)
+        .start(picked.path);
+    _afterUpload(ok);
+  }
+
+  /// Same photo, same Idempotency-Key.
+  Future<void> _retryUpload() async {
+    final ok = await ref
+        .read(proofUploadProvider(widget.orderNumber).notifier)
+        .retry();
+    _afterUpload(ok);
+  }
+
+  void _afterUpload(bool ok) {
+    if (!ok) return; // the failure is shown inline, with its retry
+    ref.invalidate(orderDetailProvider(widget.orderNumber));
+    if (mounted) AppToast.success(context, Ar.proofUploaded);
   }
 
   Future<void> _reorder() async {
@@ -121,6 +125,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(orderDetailProvider(widget.orderNumber));
     final loaded = async.valueOrNull;
+    final upload = ref.watch(proofUploadProvider(widget.orderNumber));
     return AppScaffold(
       appBar: AppTopBar(title: Ar.orderDetails, actions: [
         if (loaded != null)
@@ -189,9 +194,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         ? 'إعادة رفع الإشعار'
                         : 'ارفع إشعار التحويل',
                     icon: LucideIcons.upload,
-                    loading: _uploading,
+                    loading: upload.busy,
                     onPressed: _upload,
                   ),
+                  UploadStatus(state: upload, onRetry: _retryUpload),
                   const SizedBox(height: 12),
                 ],
                 if (o.payment.state == PaymentState.underReview)

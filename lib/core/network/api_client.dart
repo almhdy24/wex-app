@@ -121,6 +121,7 @@ class ApiClient {
     Object? body,
     Options? options,
     bool refresh = false,
+    ProgressCallback? onSendProgress,
   }) async {
     var wasSlow = false;
     final slow = Timer(slowAfter, () {
@@ -133,7 +134,10 @@ class ApiClient {
         return await _swrGet(path, query, options, refresh);
       }
       return await _send(method, path,
-          query: query, body: body, options: options);
+          query: query,
+          body: body,
+          options: options,
+          onSendProgress: onSendProgress);
     } finally {
       slow.cancel();
       // The flag stays up while ANY request is still past 6 s; the last slow one to finish clears it.
@@ -196,6 +200,7 @@ class ApiClient {
     Map<String, Object?>? query,
     Object? body,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     final safe = method == 'GET' || method == 'HEAD';
     final keyed = options?.headers?.keys
@@ -213,7 +218,8 @@ class ApiClient {
             query: query,
             // A multipart body is single-use: every attempt gets its own copy.
             body: body is FormData ? body.clone() : body,
-            options: options);
+            options: options,
+            onSendProgress: onSendProgress);
       } on ApiException catch (e) {
         final f = e.failure;
         final transient = f is NetworkFailure ||
@@ -259,6 +265,7 @@ class ApiClient {
     Map<String, Object?>? query,
     Object? body,
     Options? options,
+    ProgressCallback? onSendProgress,
   }) async {
     final isAuthCall = path.startsWith('/auth/');
     var retried = false;
@@ -269,6 +276,7 @@ class ApiClient {
           path,
           queryParameters: query,
           data: body,
+          onSendProgress: onSendProgress,
           options: (options ?? Options()).copyWith(method: method),
         );
       } on DioException catch (e) {
@@ -331,8 +339,10 @@ class ApiClient {
           bool refresh = false,
           Options? options}) =>
       request('GET', path, query: query, refresh: refresh, options: options);
-  Future<ApiEnvelope> post(String path, {Object? body, Options? options}) =>
-      request('POST', path, body: body, options: options);
+  Future<ApiEnvelope> post(String path,
+          {Object? body, Options? options, ProgressCallback? onSendProgress}) =>
+      request('POST', path,
+          body: body, options: options, onSendProgress: onSendProgress);
   Future<ApiEnvelope> patch(String path, {Object? body}) =>
       request('PATCH', path, body: body);
   Future<ApiEnvelope> delete(String path, {Object? body}) =>

@@ -362,6 +362,11 @@ abstract final class Ar {
 
   // Theme setting
   static const appearance = 'المظهر';
+  static String get uploadPreparing => tr('upload.preparing');
+  static String uploadProgress(int percent) =>
+      tr('upload.progress', {'percent': percent});
+  static String get uploadRetry => tr('upload.retry');
+  static String get uploadKept => tr('upload.kept');
   static String get dataSaver => tr('account.dataSaver');
   static String get dataSaverHint => tr('account.dataSaver.hint');
   static const themeSystem = 'حسب النظام';
