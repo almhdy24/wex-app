@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/env.dart';
 import '../../app/providers.dart';
-import '../../core/network/net_diagnostics.dart';
-import '../../core/network/connectivity_service.dart';
 import '../../core/design/palette.dart';
+import '../../core/network/connectivity_service.dart';
+import '../../core/network/net_diagnostics.dart';
 import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../ui/app_banner.dart';
