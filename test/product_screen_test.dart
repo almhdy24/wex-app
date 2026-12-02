@@ -213,7 +213,7 @@ void main() {
         findsOneWidget);
     // One row of three equal chip-buttons.
     final a = t.getRect(find.text('تنبيه السعر').first);
-    final b = t.getRect(find.text('قارِن'));
+    final b = t.getRect(find.text('قارن'));
     final c = t.getRect(find.text('مشاركة'));
     expect((a.center.dy - b.center.dy).abs(), lessThan(1));
     expect((b.center.dy - c.center.dy).abs(), lessThan(1));

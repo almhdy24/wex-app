@@ -22,7 +22,7 @@ const Map<String, String> kStrings = {
   'product.addToCart': 'أضف إلى السلة',
   'product.alert': 'تنبيه السعر',
   'product.alert.on': 'سنُعلمك عند انخفاض السعر.',
-  'product.compare': 'قارِن',
+  'product.compare': 'قارن',
   'product.share': 'مشاركة',
   'product.ask': 'استفسر عبر واتساب',
   'product.priceNote':

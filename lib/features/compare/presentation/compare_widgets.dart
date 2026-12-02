@@ -27,7 +27,9 @@ class CompareButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!_compareOn(ref)) return const SizedBox.shrink();
+    if (!_compareOn(ref) || !isComparable(product)) {
+      return const SizedBox.shrink();
+    }
     final selected = ref.watch(compareControllerProvider
         .select((l) => l.any((p) => p.id == product.id)));
     void toggle() {

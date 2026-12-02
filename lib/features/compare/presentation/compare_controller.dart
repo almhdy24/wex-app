@@ -12,7 +12,11 @@ import '../domain/compare_table.dart';
 
 const compareMax = 3;
 
-enum CompareToggle { added, removed, full }
+enum CompareToggle { added, removed, full, unsupported }
+
+/// Only laptops are compared (the table is built from laptop specs). The product `type` the API
+/// sends on every item and detail decides.
+bool isComparable(ProductListItem p) => p.type == 'laptop';
 
 /// The products picked for comparison (max 3), kept on the device.
 class CompareController extends StateNotifier<List<ProductListItem>> {
@@ -30,13 +34,14 @@ class CompareController extends StateNotifier<List<ProductListItem>> {
       state = [
         for (final e in list.take(compareMax))
           if (e is Map) ProductListItem.fromJson(Map<String, Object?>.from(e))
-      ];
+      ].where(isComparable).toList();
     } catch (_) {}
   }
 
   bool contains(int id) => state.any((p) => p.id == id);
 
   CompareToggle toggle(ProductListItem p) {
+    if (!isComparable(p)) return CompareToggle.unsupported;
     if (contains(p.id)) {
       state = state.where((e) => e.id != p.id).toList();
       _save();

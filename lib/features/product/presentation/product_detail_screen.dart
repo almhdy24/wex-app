@@ -30,6 +30,7 @@ import '../../../ui/skeleton.dart';
 import '../../../ui/states.dart';
 import '../../../ui/tag.dart';
 import '../../cart/cart_controller.dart';
+import '../../compare/presentation/compare_controller.dart' show isComparable;
 import '../../compare/presentation/compare_widgets.dart';
 import '../../wishlist/presentation/wishlist_heart.dart';
 import '../domain/product_meta.dart';
@@ -153,7 +154,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final showAlert =
         ref.watch(appConfigProvider.select((s) => s.config.flag('alerts')));
     final showCompare =
-        ref.watch(appConfigProvider.select((s) => s.config.flag('compare')));
+        ref.watch(appConfigProvider.select((s) => s.config.flag('compare'))) &&
+            isComparable(p.toListItem());
 
     void onCta() {
       if (inCart) {
