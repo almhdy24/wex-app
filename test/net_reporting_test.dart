@@ -25,7 +25,7 @@ Future<void> _swallow(Future<Object?> f) async {
 
 void main() {
   group('ApiClient reachability: any HTTP response is online', () {
-    for (final s in [400, 401, 403, 404, 422, 429, 500, 502, 503]) {
+    for (final s in [400, 401, 403, 404, 422, 429, 500]) {
       test('$s reports a response, never a transport failure', () async {
         final seen = <bool>[];
         final c = _client(ScriptedAdapter((o, n) async =>
@@ -61,8 +61,6 @@ void main() {
 
     for (final t in [
       DioExceptionType.connectionError,
-      DioExceptionType.connectionTimeout,
-      DioExceptionType.receiveTimeout,
       DioExceptionType.badCertificate,
     ]) {
       test('${t.name} with no response is a transport failure', () async {
@@ -72,6 +70,24 @@ void main() {
           ..onReachability = seen.add;
         await _swallow(c.get('/orders'));
         expect(seen, [false]);
+      });
+    }
+
+    for (final t in [
+      DioExceptionType.connectionTimeout,
+      DioExceptionType.sendTimeout,
+      DioExceptionType.receiveTimeout,
+    ]) {
+      test('${t.name} is reported as a timeout, not as "offline"', () async {
+        final seen = <bool>[];
+        var timeouts = 0;
+        final c = _client(ScriptedAdapter((o, n) async =>
+            throw DioException(requestOptions: o, type: t, error: Object())))
+          ..onReachability = seen.add
+          ..onTimeout = () => timeouts++;
+        await _swallow(c.get('/orders'));
+        expect(seen, isEmpty);
+        expect(timeouts, 1);
       });
     }
 

@@ -21,6 +21,10 @@ enum NetStatus {
 
   /// No network interface at all (airplane mode, Wi-Fi and data off).
   offline,
+
+  /// A network interface exists and the API is not serving: it answered 502/503/504, or two
+  /// requests in a row timed out. We retry by ourselves; this is never "no internet".
+  serverBusy,
 }
 
 @immutable
@@ -31,9 +35,11 @@ class NetState {
   final bool slow;
   const NetState(this.status, {this.slow = false});
 
-  /// Banner wanted: no connection, a limited one, or a slow one.
+  /// The API is known not to be serving (no connection, limited, or busy).
   bool get degraded =>
-      status == NetStatus.offline || status == NetStatus.limited;
+      status == NetStatus.offline ||
+      status == NetStatus.limited ||
+      status == NetStatus.serverBusy;
 
   @override
   bool operator ==(Object other) =>
@@ -81,6 +87,13 @@ class ConnectivityService extends StateNotifier<NetState>
   /// and then fails is stale evidence: the answer wins.
   int _responses = 0;
 
+  /// Consecutive timeouts (real requests and probes) since the last answer.
+  int _timeouts = 0;
+
+  /// Gateway answers (502/503/504) noted while a probe was running.
+  int _busyNotes = 0;
+  bool _probeTimedOut = false;
+
   ConnectivityService(this._probe,
       {NetworkPresence? hasNetwork, math.Random? random, bool observe = true})
       : _hasNetwork = hasNetwork ?? defaultNetworkPresence,
@@ -111,9 +124,14 @@ class ConnectivityService extends StateNotifier<NetState>
     _retryTimer?.cancel();
     _retryTimer = null;
     var ok = false;
+    _probeTimedOut = false;
     final responsesAtStart = _responses;
+    final busyAtStart = _busyNotes;
     try {
-      ok = await _probe().timeout(probeTimeout, onTimeout: () => false);
+      ok = await _probe().timeout(probeTimeout, onTimeout: () {
+        _probeTimedOut = true;
+        return false;
+      });
     } catch (_) {
       ok = false;
     }
@@ -122,15 +140,63 @@ class ConnectivityService extends StateNotifier<NetState>
       // A real request was answered while the probe was waiting: the API is reachable.
       ok = true;
     }
+    if (ok && _busyNotes != busyAtStart && _responses == responsesAtStart) {
+      // The probe was answered with 502/503/504: reachable, but not serving.
+      _setBusy();
+      return;
+    }
     if (ok) {
       _attempt = 0;
+      _timeouts = 0;
       state = NetState(NetStatus.online, slow: state.slow);
       return;
     }
+    if (_probeTimedOut) {
+      _timeouts++;
+    } else {
+      _timeouts = 0;
+    }
     final present = await _hasNetwork();
     if (!mounted) return;
-    state = NetState(present ? NetStatus.limited : NetStatus.offline);
+    state = NetState(!present
+        ? NetStatus.offline
+        : _timeouts >= 2
+            ? NetStatus.serverBusy
+            : NetStatus.limited);
     _scheduleRetry();
+  }
+
+  /// The probe gave up on its own clock (called by [apiHealthProbe]).
+  void noteProbeTimeout() => _probeTimedOut = true;
+
+  void _setBusy() {
+    state = NetState(NetStatus.serverBusy, slow: state.slow);
+    _scheduleRetry();
+  }
+
+  /// The API answered 502/503/504 (after the request's own retries, or to the probe): a network
+  /// exists, the server is busy. Never "no internet".
+  void reportServerBusy() {
+    _busyNotes++;
+    if (_running != null) return; // the running probe decides with this note
+    _timeouts = 0;
+    if (state.status != NetStatus.serverBusy) _setBusy();
+  }
+
+  /// A real request ended on a timeout. The first one asks the probe; two in a row mean the
+  /// server (or the path to it) is too slow: serverBusy when a network interface exists.
+  void reportTimeout() {
+    _timeouts++;
+    if (_timeouts >= 2) {
+      unawaited(_busyIfNetwork());
+    } else {
+      reportTransportFailure();
+    }
+  }
+
+  Future<void> _busyIfNetwork() async {
+    if (!await _hasNetwork() || !mounted) return;
+    if (state.status != NetStatus.serverBusy) _setBusy();
   }
 
   void _scheduleRetry() {
@@ -148,6 +214,7 @@ class ConnectivityService extends StateNotifier<NetState>
   /// An HTTP response arrived from the API: it is reachable.
   void reportResponse() {
     _responses++;
+    _timeouts = 0;
     if (state.status != NetStatus.online) {
       _retryTimer?.cancel();
       _retryTimer = null;
@@ -249,6 +316,8 @@ ApiProbe apiHealthProbe(
   Dio? dio,
   Duration budget = ConnectivityService.probeTimeout,
   void Function(NetEvent)? onEvent,
+  void Function()? onBusy,
+  void Function()? onTimedOut,
 }) {
   final client = dio ??
       Dio(BaseOptions(
@@ -267,12 +336,18 @@ ApiProbe apiHealthProbe(
         onEvent?.call(NetEvent(path, status: s));
         // Older API without /health: ask a route that surely exists.
         if (s == 404 || s == 405) continue;
+        if (s == 502 || s == 503 || s == 504) onBusy?.call();
         return true;
       } on DioException catch (e) {
         if (e.response != null) {
           // A response arrived (e.g. undecodable body): the host answered.
           onEvent?.call(NetEvent(path, status: e.response!.statusCode));
           return true;
+        }
+        if (e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            e.type == DioExceptionType.receiveTimeout) {
+          onTimedOut?.call();
         }
         onEvent?.call(NetEvent(path, error: NetEvent.errorType(e)));
         return false;
@@ -287,6 +362,7 @@ ApiProbe apiHealthProbe(
     try {
       return await attempt(cancel).timeout(budget, onTimeout: () {
         cancel.cancel('probe budget');
+        onTimedOut?.call();
         onEvent?.call(const NetEvent('/health', error: 'timeout'));
         return false;
       });

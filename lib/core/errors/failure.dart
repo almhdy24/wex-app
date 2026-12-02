@@ -108,7 +108,10 @@ final class MailUnavailableFailure extends Failure {
 }
 
 final class ServerFailure extends Failure {
-  const ServerFailure(super.message, {super.statusCode, super.requestId});
+  /// `Retry-After` (seconds) the server sent with a 503/5xx; null when absent.
+  final Duration? retryAfter;
+  const ServerFailure(super.message,
+      {this.retryAfter, super.statusCode, super.requestId});
   @override
   bool get retryable => true;
   @override
@@ -179,7 +182,10 @@ Failure failureFromResponse(
           statusCode: s, requestId: rid);
     case 'SERVER_ERROR':
     case 'SCHEMA_OUTDATED':
-      return ServerFailure(msg(Ar.failServer), statusCode: s, requestId: rid);
+      return ServerFailure(msg(Ar.failServer),
+          retryAfter: _retryAfterSeconds(retryAfterHeader),
+          statusCode: s,
+          requestId: rid);
   }
   // No (known) code: classify by status, legacy envelopes included.
   if (s == 401) {
@@ -204,16 +210,28 @@ Failure failureFromResponse(
     return _rate(msg(Ar.failRate), retryAfterHeader, err, s, rid);
   }
   if (s == 503 && serverMsg != null) {
-    return ServerFailure(serverMsg, statusCode: s, requestId: rid);
+    return ServerFailure(serverMsg,
+        retryAfter: _retryAfterSeconds(retryAfterHeader),
+        statusCode: s,
+        requestId: rid);
   }
   if (s >= 500) {
-    return ServerFailure(Ar.failServer, statusCode: s, requestId: rid);
+    return ServerFailure(Ar.failServer,
+        retryAfter: _retryAfterSeconds(retryAfterHeader),
+        statusCode: s,
+        requestId: rid);
   }
   if (s >= 400) {
     return ValidationFailure(msg(Ar.failValidation),
         fields: fields, statusCode: s, requestId: rid);
   }
   return UnknownFailure(rid ?? newReference(), statusCode: s == 0 ? null : s);
+}
+
+/// Whole seconds from a `Retry-After` header; HTTP dates and junk are ignored.
+Duration? _retryAfterSeconds(String? header) {
+  final n = int.tryParse((header ?? '').trim());
+  return n == null || n < 0 ? null : Duration(seconds: n);
 }
 
 RateLimitedFailure _rate(String message, String? header,

@@ -91,6 +91,7 @@ const Map<String, String> kStrings = {
   'net.limited':
       'الشبكة متصلة لكن الإنترنت لا يعمل. جرّب بيانات الهاتف أو شبكة أخرى.',
   'net.slow': 'الاتصال بطيء. نواصل المحاولة.',
+  'net.serverBusy': 'الخادم مشغول حاليًا. نعيد المحاولة تلقائيًا.',
   'err.notFound.title': 'لم نجد هذه الصفحة',
   'err.notFound.body': 'قد يكون الرابط قديمًا أو غير صحيح.',
   'err.notFound.cta': 'الرئيسية',

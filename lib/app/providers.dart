@@ -57,13 +57,19 @@ final apiProbeProvider = Provider<ApiProbe?>((ref) => null);
 final connectivityProvider =
     StateNotifierProvider<ConnectivityService, NetState>((ref) {
   final diag = ref.read(netDiagnosticsProvider.notifier);
-  final n = ConnectivityService(ref.read(apiProbeProvider) ??
-      apiHealthProbe(Env.apiBase, onEvent: diag.record));
+  late final ConnectivityService n;
+  n = ConnectivityService(ref.read(apiProbeProvider) ??
+      apiHealthProbe(Env.apiBase,
+          onEvent: diag.record,
+          onBusy: () => n.reportServerBusy(),
+          onTimedOut: () => n.noteProbeTimeout()));
   final api = ref.read(serverTimeApiProvider);
   api.onNetEvent = diag.record;
   api.onReachability =
       (online) => online ? n.reportResponse() : n.reportTransportFailure();
   api.onSlow = n.reportSlow;
+  api.onServerBusy = n.reportServerBusy;
+  api.onTimeout = n.reportTimeout;
   Timer? pending;
   // Background revalidation replaced cached catalogue data: screens re-read the cache.
   api.onRevalidated = () {

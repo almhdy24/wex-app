@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import '../../app/env.dart';
@@ -32,34 +33,59 @@ class ApiClient {
   /// answered. Feeds the closed-testing diagnostics line; carries no tokens, bodies or queries.
   void Function(NetEvent event)? onNetEvent;
 
-  /// A request crossed 6 s (true) or a later one finished under it (false): "slow" banner.
+  /// True while at least one request has been running for more than 6 s: "slow" banner.
   void Function(bool slow)? onSlow;
+
+  /// A logical request ended (retries used up) on a 502/503/504: the API answered but is busy.
+  void Function()? onServerBusy;
+
+  /// A logical request ended on a timeout (connect, send or receive).
+  void Function()? onTimeout;
 
   /// A stale answer was replaced in the background: screens may refresh from the cache.
   void Function()? onRevalidated;
 
-  /// Idempotent GETs are repeated after these pauses (2 retries). POST/PUT/PATCH/DELETE never.
+  /// GET/HEAD are repeated after these pauses (3 retries, +-[jitter]). POST/PUT/PATCH/DELETE
+  /// never, except a request carrying an `Idempotency-Key` header: at most [keyedRetries] repeats
+  /// with the same key (the header travels with the options).
   final List<Duration> retryBackoff;
+  final double jitter;
+  final math.Random _random;
   static const slowAfter = Duration(seconds: 6);
+  static const defaultBackoff = [
+    Duration(seconds: 1),
+    Duration(seconds: 3),
+    Duration(seconds: 8),
+  ];
+  static const keyedRetries = 2;
+
+  /// Longest `Retry-After` we honour (503/429).
+  static const maxRetryAfter = Duration(seconds: 15);
+  static const connectTimeout = Duration(seconds: 15);
+  static const sendTimeout = Duration(seconds: 20);
+  static const receiveTimeout = Duration(seconds: 30);
 
   /// Stale-while-revalidate answers for public catalogue GETs (home, products, product details).
   final SwrCache cache;
 
-  ApiClient._(this.dio, this.serverTime, this.retryBackoff, this.cache);
+  ApiClient._(this.dio, this.serverTime, this.retryBackoff, this.cache,
+      this.jitter, this._random);
 
   factory ApiClient({
     ServerTime? serverTime,
     Dio? dio,
     List<Duration>? retryBackoff,
     SwrCache? cache,
+    double jitter = 0.2,
+    math.Random? random,
   }) {
     final st = serverTime ?? ServerTime();
     final d = dio ??
         Dio(BaseOptions(
           baseUrl: Env.apiBase,
-          connectTimeout: const Duration(seconds: 6),
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 15),
+          connectTimeout: connectTimeout,
+          sendTimeout: sendTimeout,
+          receiveTimeout: receiveTimeout,
           headers: {
             'Accept': 'application/json',
             'Accept-Language': 'ar',
@@ -78,12 +104,8 @@ class ApiClient {
         handler.next(resp);
       },
     ));
-    return ApiClient._(
-        d,
-        st,
-        retryBackoff ??
-            const [Duration(milliseconds: 400), Duration(milliseconds: 1200)],
-        cache ?? SwrCache());
+    return ApiClient._(d, st, retryBackoff ?? defaultBackoff,
+        cache ?? SwrCache(), jitter, random ?? math.Random());
   }
 
   Future<ApiEnvelope> request(
@@ -97,6 +119,7 @@ class ApiClient {
     var wasSlow = false;
     final slow = Timer(slowAfter, () {
       wasSlow = true;
+      _slowActive++;
       onSlow?.call(true);
     });
     try {
@@ -107,9 +130,13 @@ class ApiClient {
           query: query, body: body, options: options);
     } finally {
       slow.cancel();
-      if (!wasSlow) onSlow?.call(false);
+      // The flag stays up while ANY request is still past 6 s; the last slow one to finish clears it.
+      if (wasSlow) _slowActive--;
+      if (_slowActive == 0) onSlow?.call(false);
     }
   }
+
+  int _slowActive = 0;
 
   final _revalidating = <String>{};
 
@@ -138,7 +165,7 @@ class ApiClient {
     return env;
   }
 
-  /// Network layer: one logical request, with the GET retry policy.
+  /// Network layer: one logical request, with the retry policy.
   Future<ApiEnvelope> _send(
     String method,
     String path, {
@@ -146,29 +173,60 @@ class ApiClient {
     Object? body,
     Options? options,
   }) async {
-    final idempotent = method == 'GET' || method == 'HEAD';
+    final safe = method == 'GET' || method == 'HEAD';
+    final keyed = options?.headers?.keys
+            .any((k) => k.toLowerCase() == 'idempotency-key') ??
+        false;
+    final maxRetries = safe
+        ? retryBackoff.length
+        : keyed
+            ? math.min(keyedRetries, retryBackoff.length)
+            : 0;
     var attempt = 0;
     while (true) {
       try {
         return await _sendOnce(method, path,
-            query: query, body: body, options: options);
+            query: query,
+            // A multipart body is single-use: every attempt gets its own copy.
+            body: body is FormData ? body.clone() : body,
+            options: options);
       } on ApiException catch (e) {
         final f = e.failure;
         final transient = f is NetworkFailure ||
             f is TimeoutFailure ||
+            f is RateLimitedFailure ||
             (f is ServerFailure &&
                 const {502, 503, 504}.contains(f.statusCode));
-        if (!idempotent || !transient || attempt >= retryBackoff.length) {
+        if (!transient || attempt >= maxRetries) {
           // Reported once per logical request, not once per attempt.
-          if (f is NetworkFailure || f is TimeoutFailure) {
+          if (f is NetworkFailure) {
             onReachability?.call(false);
+          } else if (f is TimeoutFailure) {
+            onTimeout?.call();
+          } else if (f is ServerFailure &&
+              const {502, 503, 504}.contains(f.statusCode)) {
+            onServerBusy?.call();
           }
           rethrow;
         }
-        await Future<void>.delayed(retryBackoff[attempt]);
+        await Future<void>.delayed(_pause(f, attempt));
         attempt++;
       }
     }
+  }
+
+  Duration _pause(Failure f, int attempt) {
+    final asked = switch (f) {
+      ServerFailure(:final retryAfter) => retryAfter,
+      RateLimitedFailure(:final retryAfter) => retryAfter,
+      _ => null,
+    };
+    if (asked != null) {
+      return asked > maxRetryAfter ? maxRetryAfter : asked;
+    }
+    final base = retryBackoff[attempt].inMilliseconds;
+    final factor = 1 + jitter * (2 * _random.nextDouble() - 1);
+    return Duration(milliseconds: (base * factor).round());
   }
 
   Future<ApiEnvelope> _sendOnce(
@@ -194,20 +252,23 @@ class ApiClient {
         if (answered != null) {
           // The host answered (e.g. a body Dio could not decode): reachable, but the call failed.
           // It is an API error, never a "no internet" failure.
-          onReachability?.call(true);
+          if (!_gateway(answered.statusCode ?? 0)) onReachability?.call(true);
           onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
               status: answered.statusCode));
           throw ApiException(failureFromResponse(
               answered.statusCode ?? 0, answered.data,
-              headerRequestId: answered.headers.value('x-request-id')));
+              headerRequestId: answered.headers.value('x-request-id'),
+              retryAfterHeader: answered.headers.value('retry-after')));
         } else {
           onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
               error: NetEvent.errorType(e)));
         }
         throw ApiException(failureFromDio(e));
       }
-      onReachability?.call(true);
       final status = resp.statusCode ?? 0;
+      // 502/503/504: something answered, but the API is not serving. The end of the request
+      // reports "server busy"; it must not flash "online" between attempts.
+      if (!_gateway(status)) onReachability?.call(true);
       onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path), status: status));
       final raw = resp.data;
       if (status == 401 &&
@@ -253,6 +314,8 @@ class ApiClient {
   Future<ApiEnvelope> delete(String path, {Object? body}) =>
       request('DELETE', path, body: body);
 }
+
+bool _gateway(int status) => status == 502 || status == 503 || status == 504;
 
 DateTime? _parseHttpDate(String value) {
   try {

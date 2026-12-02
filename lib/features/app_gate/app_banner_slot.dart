@@ -91,21 +91,27 @@ class AppBannerSlot extends ConsumerWidget {
     final spec = pickBanner(
       isDismissed: dismissals.isDismissed,
       candidates: [
-        if (net.degraded)
+        if (net.status == NetStatus.offline ||
+            net.status == NetStatus.limited ||
+            net.status == NetStatus.serverBusy ||
+            net.slow)
+          // Priority: offline > limited > serverBusy > slow.
           BannerSpec(
-            tone: BannerTone.warning,
-            icon: LucideIcons.wifiOff,
-            title:
-                net.status == NetStatus.offline ? Ar.netOffline : Ar.netLimited,
-            actionLabel: Ar.offlineRetry,
-            onAction: () =>
-                unawaited(ref.read(connectivityProvider.notifier).check()),
-          )
-        else if (net.slow)
-          BannerSpec(
-            tone: BannerTone.info,
-            icon: LucideIcons.wifiLow,
-            title: Ar.netSlow,
+            tone: net.status == NetStatus.offline ||
+                    net.status == NetStatus.limited
+                ? BannerTone.warning
+                : BannerTone.info,
+            icon: switch (net.status) {
+              NetStatus.offline || NetStatus.limited => LucideIcons.wifiOff,
+              NetStatus.serverBusy => LucideIcons.serverCrash,
+              _ => LucideIcons.wifiLow,
+            },
+            title: switch (net.status) {
+              NetStatus.offline => Ar.netOffline,
+              NetStatus.limited => Ar.netLimited,
+              NetStatus.serverBusy => Ar.netServerBusy,
+              _ => Ar.netSlow,
+            },
             actionLabel: Ar.offlineRetry,
             onAction: () =>
                 unawaited(ref.read(connectivityProvider.notifier).check()),

@@ -318,6 +318,7 @@ abstract final class Ar {
   static String get netOffline => tr('net.offline');
   static String get netLimited => tr('net.limited');
   static String get netSlow => tr('net.slow');
+  static String get netServerBusy => tr('net.serverBusy');
   static String get orderUnavailable => tr('notify.orderUnavailable');
   static String get notFoundPageTitle => tr('err.notFound.title');
   static String get notFoundPageBody => tr('err.notFound.body');

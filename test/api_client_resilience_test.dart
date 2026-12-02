@@ -15,45 +15,56 @@ Object _ok(Object data) => {'success': true, 'message': '', 'data': data};
 DioException _down(RequestOptions o) =>
     DioException(requestOptions: o, type: DioExceptionType.connectionError);
 
-ApiClient _client(ScriptedAdapter a, {SwrCache? cache}) {
+ApiClient _client(ScriptedAdapter a,
+    {SwrCache? cache, List<Duration>? backoff}) {
   final dio = Dio(BaseOptions(
     baseUrl: 'https://example.test/api/v1',
     validateStatus: (_) => true,
   ))
     ..httpClientAdapter = a;
-  return ApiClient(dio: dio, cache: cache);
+  return ApiClient(
+      dio: dio, cache: cache, jitter: 0, retryBackoff: backoff ?? _fast);
 }
+
+const _fast = [
+  Duration(milliseconds: 1),
+  Duration(milliseconds: 1),
+  Duration(milliseconds: 1),
+];
 
 void main() {
   group('timeouts', () {
-    test('the default client uses 6 s connect, 10 s send, 15 s receive', () {
+    test('the default client uses 15 s connect, 20 s send, 30 s receive', () {
       final c = ApiClient();
-      expect(c.dio.options.connectTimeout, const Duration(seconds: 6));
-      expect(c.dio.options.sendTimeout, const Duration(seconds: 10));
-      expect(c.dio.options.receiveTimeout, const Duration(seconds: 15));
+      expect(c.dio.options.connectTimeout, const Duration(seconds: 15));
+      expect(c.dio.options.sendTimeout, const Duration(seconds: 20));
+      expect(c.dio.options.receiveTimeout, const Duration(seconds: 30));
     });
   });
 
   group('retry policy', () {
-    test('an idempotent GET is retried twice, with backoff, then fails', () {
+    test('an idempotent GET is retried 3 times at 1 s, 3 s, 8 s, then fails',
+        () {
       fakeAsync((fa) {
         final a = ScriptedAdapter((o, n) async => throw _down(o));
-        final c = _client(a);
+        final c = _client(a, backoff: ApiClient.defaultBackoff);
         Object? error;
         unawaited(c.get('/orders').then<void>((_) {}, onError: (Object e) {
           error = e;
         }));
         fa.elapse(const Duration(milliseconds: 50));
         expect(a.requests.length, 1);
-        fa.elapse(const Duration(milliseconds: 450));
+        fa.elapse(const Duration(milliseconds: 1000));
         expect(a.requests.length, 2);
-        fa.elapse(const Duration(milliseconds: 1250));
+        fa.elapse(const Duration(milliseconds: 3000));
         expect(a.requests.length, 3);
+        fa.elapse(const Duration(milliseconds: 8000));
+        expect(a.requests.length, 4);
         fa.elapse(const Duration(milliseconds: 50));
         expect(error, isA<ApiException>());
         expect((error! as ApiException).failure, isA<NetworkFailure>());
-        fa.elapse(const Duration(seconds: 10));
-        expect(a.requests.length, 3, reason: 'two retries only');
+        fa.elapse(const Duration(seconds: 30));
+        expect(a.requests.length, 4, reason: 'three retries only');
       });
     });
 
@@ -127,10 +138,7 @@ void main() {
         expect(flags, [true]);
         gate.complete(ScriptedAdapter.json(200, _ok(1)));
         fa.elapse(const Duration(milliseconds: 50));
-        // The slow one finished (over 6 s): the flag stays until a fast request.
-        expect(flags, [true]);
-        unawaited(c.get('/orders').then((_) {}));
-        fa.elapse(const Duration(milliseconds: 50));
+        // The slow one finished: the flag comes down with it.
         expect(flags, [true, false]);
       });
     });

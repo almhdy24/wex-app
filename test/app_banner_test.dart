@@ -200,6 +200,34 @@ void main() {
       expect(find.byType(AppBanner), findsNothing);
     });
 
+    for (final (status, shown, hidden) in [
+      (NetStatus.offline, 'net.offline', ['net.limited', 'net.serverBusy']),
+      (NetStatus.limited, 'net.limited', ['net.offline', 'net.serverBusy']),
+      (NetStatus.serverBusy, 'net.serverBusy', ['net.offline', 'net.limited']),
+    ]) {
+      testWidgets('$status with the slow flag up: one banner, priority wins',
+          (t) async {
+        await pumpSlot(t,
+            net: NetState(status, slow: true), store: MemoryKeyValueStore());
+        expect(find.byType(AppBanner), findsOneWidget);
+        expect(find.text(tr(shown)), findsOneWidget);
+        for (final h in [...hidden, 'net.slow']) {
+          expect(find.text(tr(h)), findsNothing, reason: h);
+        }
+      });
+    }
+
+    testWidgets('server busy: its own copy and a retry, not a no-internet one',
+        (t) async {
+      final net = _FixedNet(const NetState(NetStatus.serverBusy));
+      await pumpSlot(t, holder: net, store: MemoryKeyValueStore());
+      expect(find.text('الخادم مشغول حاليًا. نعيد المحاولة تلقائيًا.'),
+          findsOneWidget);
+      await t.tap(find.text(Ar.offlineRetry));
+      await t.pump();
+      expect(net.probes, 1);
+    });
+
     testWidgets('checking state shows no banner', (t) async {
       await pumpSlot(t,
           net: const NetState(NetStatus.checking),
