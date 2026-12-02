@@ -127,6 +127,9 @@ abstract final class Ar {
 
   // Common
   static String get retry => tr('err.retry');
+
+  /// Screen-level error states: the owner's wording.
+  static String get retryNow => tr('err.retryNow');
   static const loadError = 'تعذّر التحميل. حاول مرة أخرى.';
   static const loadErrorFull =
       'تعذّر التحميل. تحقّق من الاتصال وحاول مرة أخرى.';

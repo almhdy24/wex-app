@@ -14,8 +14,10 @@ class WexScaffoldShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = shell.currentIndex;
     return Scaffold(
-      body: Stack(children: [
-        Positioned.fill(child: _TabFade(index: current, child: shell)),
+      // StackFit.expand: the tabs fill the body. (With loose fit and only Positioned.fill content
+      // next to the zero-size prompt below, the Stack collapsed to 0x0 and every tab was blank.)
+      body: Stack(fit: StackFit.expand, children: [
+        _TabFade(index: current, child: shell),
         // Zero-size: asks for notification permission once, after the splash.
         const FirstLaunchPushPrompt(),
       ]),

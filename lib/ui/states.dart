@@ -88,7 +88,7 @@ class ErrorState extends StatelessWidget {
       icon: f is NetworkFailure ? LucideIcons.wifiOff : LucideIcons.circleAlert,
       title: title,
       body: detail,
-      actionLabel: Ar.retry,
+      actionLabel: Ar.retryNow,
       onAction: onRetry,
       extra: f?.reference == null ? null : _ReferenceChip(f!.reference!),
     );
@@ -126,7 +126,7 @@ class InlineRetry extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: onRetry,
-            child: Text(Ar.retry),
+            child: Text(Ar.retryNow),
           ),
         ]),
       );

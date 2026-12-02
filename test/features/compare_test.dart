@@ -267,9 +267,9 @@ void main() {
       final repo =
           FakeCompareRepository(error: const ApiException(ServerFailure('x')));
       await pumpCompare(t, 2, repo);
-      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      expect(find.text('أعد المحاولة'), findsOneWidget);
       repo.error = null;
-      await t.tap(find.text('إعادة المحاولة'));
+      await t.tap(find.text('أعد المحاولة'));
       await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('الرام'), findsOneWidget);
@@ -279,7 +279,7 @@ void main() {
       await pumpCompare(t, 3, FakeCompareRepository(gone: {2}));
       await t.pump(const Duration(milliseconds: 100));
       expect(pickedIds(), [1, 3]);
-      expect(find.text('إعادة المحاولة'), findsNothing);
+      expect(find.text('أعد المحاولة'), findsNothing);
       expect(find.text(item(2).title.full), findsNothing);
       expect(find.text(item(1).title.full), findsOneWidget);
       expect(find.text(item(3).title.full), findsOneWidget);
@@ -290,7 +290,7 @@ void main() {
       await pumpCompare(t, 2, FakeCompareRepository(gone: {1}));
       await t.pump(const Duration(milliseconds: 100));
       expect(pickedIds(), [2]);
-      expect(find.text('إعادة المحاولة'), findsNothing);
+      expect(find.text('أعد المحاولة'), findsNothing);
       expect(find.text('اختر جهازًا آخر للمقارنة'), findsOneWidget);
     });
 
