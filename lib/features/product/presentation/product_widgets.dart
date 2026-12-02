@@ -361,13 +361,12 @@ class RecentlyViewedRail extends ConsumerWidget {
       this.topGap = 0});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ProductRail(
-          title: Ar.recentlyViewed,
-          topGap: topGap,
-          items: recentlyViewedToShow(ref.watch(recentlyViewedProvider),
-              excludeIds: {...excludeIds, if (excludeId != null) excludeId!},
-              minItems: minItems));
+  Widget build(BuildContext context, WidgetRef ref) => ProductRail(
+      title: Ar.recentlyViewed,
+      topGap: topGap,
+      items: recentlyViewedToShow(ref.watch(recentlyViewedProvider),
+          excludeIds: {...excludeIds, if (excludeId != null) excludeId!},
+          minItems: minItems));
 }
 
 /// Titled horizontal rail of small product tiles (renders nothing when empty).

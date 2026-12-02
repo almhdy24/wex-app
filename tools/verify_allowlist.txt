@@ -13,6 +13,7 @@ lib/core/widgets/fly_to_cart.dart|palette|flying badge is a fixed navy dot with 
 lib/features/app_gate/app_gate.dart|scroll-inset|full-screen blocking screens sit above the navigator and own their SafeArea
 lib/features/catalog/presentation/filter_sheet.dart|scroll-inset|bottom-sheet content: showAppSheet owns the safe-area inset and the sheet pads the keyboard inset itself
 lib/features/product/presentation/product_widgets.dart|scroll-inset|horizontal rail and bottom-sheet list: no screen-level vertical scroll; the host screen owns the inset
+lib/features/product/presentation/product_gallery.dart|scroll-inset|horizontal thumbnail strip only: no vertical scroll, the host screen owns the inset
 lib/features/home/product_rail.dart|scroll-inset|horizontal rail only: no screen-level vertical scroll; the home screen owns the bottom inset
 lib/ui/splash_overlay.dart|palette|launch splash is fixed brand art on the navy hero (white W and wordmark in both modes)
 lib/ui/product_card.dart|bottom-positioned|add button sits on the bottom-end corner of the card's own image (inside the card, not screen-anchored)

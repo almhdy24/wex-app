@@ -23,9 +23,7 @@ import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_top_bar.dart';
 import '../../../ui/cart_action.dart';
 import '../../../ui/icons.dart';
-import '../../../ui/image_viewer.dart';
 import '../../../ui/money_text.dart';
-import '../../../ui/product_image.dart';
 import '../../../ui/skeleton.dart';
 import '../../../ui/states.dart';
 import '../../../ui/tag.dart';
@@ -34,6 +32,7 @@ import '../../compare/presentation/compare_controller.dart' show isComparable;
 import '../../compare/presentation/compare_widgets.dart';
 import '../../wishlist/presentation/wishlist_heart.dart';
 import '../domain/product_meta.dart';
+import 'product_gallery.dart';
 import 'product_providers.dart';
 import 'product_widgets.dart';
 import 'sticky_add_bar.dart';
@@ -61,8 +60,6 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
-  final _page = PageController();
-  int _index = 0;
   bool _allSpecs = false;
   final _addKey = GlobalKey();
   final _priceKey = GlobalKey();
@@ -95,7 +92,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   @override
   void dispose() {
-    _page.dispose();
     _scroll.dispose();
     _priceOut.dispose();
     super.dispose();
@@ -195,63 +191,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         controller: _scroll,
         padding: AppScaffold.listPadding(context, extra: 24),
         children: [
-          // 1. Gallery: 4:3 cover, dots, thumbnails, tap opens the pinch-zoom viewer.
-          if (urls.isEmpty)
-            const ProductPhoto(url: '', fit: BoxFit.cover, padding: 0)
-          else
-            Column(children: [
-              AspectRatio(
-                aspectRatio: 4 / 3,
-                child: PageView.builder(
-                  controller: _page,
-                  itemCount: urls.length,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => openImageViewer(context, fullUrls, i),
-                    child: ProductPhoto(
-                        url: urls[i],
-                        heroTag: i == 0 ? 'product-${p.id}' : null,
-                        memWidth: 900,
-                        fit: BoxFit.cover,
-                        padding: 0),
-                  ),
-                ),
-              ),
-              if (urls.length > 1) ...[
-                const SizedBox(height: 12),
-                _Segments(count: urls.length, index: _index),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 56,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: thumbs.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => GestureDetector(
-                      onTap: () => _page.animateToPage(i,
-                          duration: Motion.base, curve: Curves.easeOutCubic),
-                      child: Container(
-                        width: 56,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Radii.control),
-                          border: Border.all(
-                              color: i == _index
-                                  ? context.wex.text
-                                  : context.wex.line,
-                              width: i == _index ? 2 : 1),
-                        ),
-                        child: ProductPhoto(
-                            url: thumbs[i],
-                            aspectRatio: 1,
-                            fit: BoxFit.cover,
-                            padding: 0,
-                            memWidth: 160),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ]),
+          // 1. Gallery: 4:3 cover; thumbnails up to 5 photos, dots only above 5.
+          ProductGallery(
+              heroTag: 'product-${p.id}',
+              urls: urls,
+              fullUrls: fullUrls,
+              thumbUrls: thumbs),
           const SizedBox(height: 24),
           // 2. Brand, title, spec summary.
           if (t.brand.isNotEmpty)
@@ -431,28 +376,6 @@ class _SpecCell extends StatelessWidget {
         Text(label, style: context.wex.label),
         const SizedBox(height: 2),
         _value(value),
-      ]);
-}
-
-class _Segments extends StatelessWidget {
-  final int count;
-  final int index;
-  const _Segments({required this.count, required this.index});
-  @override
-  Widget build(BuildContext context) =>
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: Motion.base,
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            height: 3,
-            width: i == index ? 20 : 6,
-            decoration: BoxDecoration(
-              color: i == index ? context.wex.text : context.wex.line,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
       ]);
 }
 
