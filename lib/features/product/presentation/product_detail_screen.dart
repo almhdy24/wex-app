@@ -164,7 +164,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             : null,
       ),
       body: ListView(
-        padding: AppScaffold.listPadding(context, extra: 24),
+        // The sticky bar is the Scaffold's bottom bar (the list ends above it and the bar keeps the
+        // safe inset), so the list only needs a breath of its own.
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           // 1. Gallery: 4:3 cover; thumbnails up to 5 photos, dots only above 5.
           ProductGallery(
@@ -319,13 +321,21 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(line, style: WexText.body)),
           ],
+          // 11. Similar devices (same category, hidden when there are none).
+          Consumer(builder: (context, ref, _) {
+            final similar = ref
+                    .watch(similarProductsProvider(
+                        (categoryId: p.categoryId, excludeId: p.id)))
+                    .valueOrNull ??
+                const <ProductListItem>[];
+            return ProductRail(title: Ar.similar, topGap: 24, items: similar);
+          }),
           // 12. Related, then recently viewed.
           if (p.accessories.isNotEmpty) ...[
             const SizedBox(height: 24),
             ProductRail(title: Ar.sectionRelated, items: p.accessories),
           ],
-          const SizedBox(height: 24),
-          RecentlyViewedRail(excludeId: p.id),
+          RecentlyViewedRail(excludeId: p.id, topGap: 24),
         ],
       ),
     );

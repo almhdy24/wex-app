@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart' show productRepositoryProvider;
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/platform/share_service.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../data/models/product.dart';
+import '../../../data/repositories/product_repository.dart';
 import '../data/product_data.dart';
 import '../domain/product_alert.dart';
 import '../domain/product_meta.dart';
@@ -61,4 +63,34 @@ final recentlyViewedProvider =
   ref.watch(authControllerProvider.select((s) => s.user?.id));
   return RecentlyViewedController(
       RecentlyViewedStore(ref.read(keyValueStoreProvider)));
+});
+
+/// Most devices the "similar devices" rail shows.
+const similarMax = 6;
+
+/// Same-category devices without the current one, at most [max], in the server's order.
+List<ProductListItem> similarProducts(List<ProductListItem> all,
+        {required int excludeId, int max = similarMax}) =>
+    [
+      for (final p in all)
+        if (p.id != excludeId) p
+    ].take(max).toList();
+
+/// Devices of the same category as a product (`GET /products?category=<id>`, the API's own
+/// category filter): key = (category id, current product id). Any failure or no category gives an
+/// empty list, so the section is simply not drawn.
+final similarProductsProvider = FutureProvider.autoDispose
+    .family<List<ProductListItem>, ({int? categoryId, int excludeId})>(
+        (ref, key) async {
+  final cat = key.categoryId;
+  if (cat == null) return const [];
+  try {
+    // one more than needed: the current product may be among the answers
+    final page = await ref
+        .read(productRepositoryProvider)
+        .list(ProductQuery(category: '$cat', perPage: similarMax + 1));
+    return similarProducts(page.items, excludeId: key.excludeId);
+  } catch (_) {
+    return const [];
+  }
 });

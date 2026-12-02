@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/auth/auth_controller.dart';
+import 'package:wex_app/core/network/api_client.dart';
+import 'package:wex_app/core/network/api_envelope.dart';
 import 'package:wex_app/core/network/app_config.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/data/models/shop.dart';
+import 'package:wex_app/data/repositories/product_repository.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
 import 'package:wex_app/features/product/domain/product_alert.dart';
 import 'package:wex_app/features/product/domain/product_meta.dart';
@@ -86,4 +89,22 @@ Future<void> pumpDetail(WidgetTester t, ProductDetail p,
     ],
   );
   await t.pump(const Duration(milliseconds: 300));
+}
+
+/// Product repository stand-in: answers [list] with [items] (or throws), records every query.
+class FakeProductRepo extends ProductRepository {
+  final List<ProductListItem> items;
+  final bool fail;
+  final queries = <ProductQuery>[];
+  FakeProductRepo(this.items, {this.fail = false}) : super(ApiClient());
+
+  @override
+  Future<ProductPage> list(ProductQuery q) async {
+    queries.add(q);
+    if (fail) throw Exception('offline');
+    return ProductPage(
+        items,
+        PageMeta(
+            page: 1, perPage: q.perPage, total: items.length, totalPages: 1));
+  }
 }
