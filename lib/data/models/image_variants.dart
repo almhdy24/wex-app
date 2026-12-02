@@ -73,17 +73,26 @@ class ImageRef {
     return '';
   }
 
+  /// Data saver (Account setting, set by DataSaverController): every use asks for the smallest
+  /// variant the API has. Read at build time, so it applies to the next screen or reload.
+  static bool dataSaver = false;
+
+  String get _smallest => _first([variants.w480, thumbPath, cardPath, path]);
+
   /// 4:3 card crop.
-  String get card =>
-      _first([variants.cardWebp, cardPath, variants.w480, path, thumbPath]);
+  String get card => dataSaver
+      ? _smallest
+      : _first([variants.cardWebp, cardPath, variants.w480, path, thumbPath]);
 
   /// Small tile (thumbnails, cart lines).
   String get thumb => _first([variants.w480, thumbPath, path]);
 
   /// Gallery page.
-  String get display =>
-      _first([variants.w960, variants.w1600, path, thumbPath]);
+  String get display => dataSaver
+      ? _smallest
+      : _first([variants.w960, variants.w1600, path, thumbPath]);
 
   /// Full-screen viewer.
-  String get full => _first([variants.w1600, path, thumbPath]);
+  String get full =>
+      dataSaver ? _smallest : _first([variants.w1600, path, thumbPath]);
 }

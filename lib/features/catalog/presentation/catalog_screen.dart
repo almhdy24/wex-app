@@ -10,6 +10,7 @@ import '../../../core/design/spacing.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/plural.dart';
 import '../../../core/strings.dart';
+import '../../../core/widgets/stale_note.dart';
 import '../../../data/models/product.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_sheet.dart';
@@ -190,6 +191,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ),
           )
         else ...[
+          const StaleNote(),
           SizedBox(
             height: 44,
             child: EdgeFade(

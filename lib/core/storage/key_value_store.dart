@@ -61,6 +61,9 @@ abstract final class LocalKeys {
   static const cart = 'wex_cart_items';
   static const bannerDismissals = 'wex_banner_dismissals';
 
+  /// Device setting, not account data: it survives sign-out.
+  static const dataSaver = 'wex_data_saver';
+
   static const accountKeys = [
     wishlistGuest,
     recentSearches,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/design/theme.dart';
+import '../core/network/data_saver.dart';
 import '../core/strings.dart';
 import '../features/app_gate/app_gate.dart';
 import '../features/app_gate/session_gate.dart';
@@ -24,6 +25,8 @@ class WexApp extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     // Instantiate connectivity so the first probe runs and API outcomes feed the banner.
     ref.watch(connectivityProvider);
+    // Load the saved data-saver choice (it switches the image variant the models hand out).
+    ref.watch(dataSaverProvider);
     // Keep the wishlist alive so the guest list is merged right after sign-in, wherever it happens.
     ref.listen(wishlistProvider, (_, __) {});
     return MaterialApp.router(

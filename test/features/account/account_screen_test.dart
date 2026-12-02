@@ -93,6 +93,20 @@ void main() {
   headerTests();
   loggedInTests();
   policyRowTests();
+  group('data saver', () {
+    testWidgets('the Account screen has the switch, off by default', (t) async {
+      await pumpAccount(t);
+      await scrollTo(t, find.byKey(const Key('data-saver-switch')));
+      expect(find.text('توفير البيانات'), findsOneWidget);
+      expect(
+          t
+              .widget<SwitchListTile>(
+                  find.byKey(const Key('data-saver-switch')))
+              .value,
+          isFalse);
+    });
+  });
+
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {

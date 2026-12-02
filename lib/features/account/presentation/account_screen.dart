@@ -19,6 +19,7 @@ import '../../../ui/icons.dart';
 import '../../../ui/scroll_divider_bar.dart';
 import '../../policies/data/policy_repository.dart' show activePagesProvider;
 import 'account_widgets.dart';
+import 'data_saver_tile.dart';
 import 'developer_credit.dart';
 import 'theme_segmented.dart';
 
@@ -147,6 +148,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           const SizedBox(height: 24),
           const _GroupTitle(Ar.appearance),
           const ThemeSegmented(),
+          const DataSaverTile(),
           const SizedBox(height: 24),
           const _GroupTitle('الدعم والسياسات'),
           _Group(chevron: chevron, items: [

@@ -24,6 +24,7 @@ dependencies:
   # Storage
   flutter_secure_storage: ^9.2.4
   shared_preferences: ^2.3.4
+  path_provider: ^2.1.5
 
   # Motion
   flutter_animate: ^4.5.0

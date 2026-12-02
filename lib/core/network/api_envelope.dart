@@ -18,6 +18,14 @@ class ApiEnvelope {
   factory ApiEnvelope.notModified() => ApiEnvelope(
       success: true, message: '', meta: const {'not_modified': true});
 
+  Map<String, dynamic> toJson() => {
+        'success': success,
+        'message': message,
+        'data': data,
+        if (errors != null) 'errors': errors,
+        if (meta != null) 'meta': meta,
+      };
+
   bool get isNotModified => meta?['not_modified'] == true;
 
   factory ApiEnvelope.fromJson(Map<String, dynamic> json) => ApiEnvelope(

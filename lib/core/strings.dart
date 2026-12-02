@@ -1,4 +1,5 @@
 import '../l10n/tr.dart';
+import 'format/plural.dart' show ageLabel;
 import 'utils/formatters.dart';
 
 /// All user-facing Arabic copy, centralized. Modern Standard Arabic, warm,
@@ -318,6 +319,8 @@ abstract final class Ar {
   static String get netOffline => tr('net.offline');
   static String get netLimited => tr('net.limited');
   static String get netSlow => tr('net.slow');
+  static String lastUpdated(Duration age) =>
+      tr('net.lastUpdated', {'ago': ageLabel(age)});
   static String get netServerBusy => tr('net.serverBusy');
   static String get orderUnavailable => tr('notify.orderUnavailable');
   static String get notFoundPageTitle => tr('err.notFound.title');
@@ -359,6 +362,8 @@ abstract final class Ar {
 
   // Theme setting
   static const appearance = 'المظهر';
+  static String get dataSaver => tr('account.dataSaver');
+  static String get dataSaverHint => tr('account.dataSaver.hint');
   static const themeSystem = 'حسب النظام';
   static const themeLight = 'فاتح';
   static const themeDark = 'داكن';

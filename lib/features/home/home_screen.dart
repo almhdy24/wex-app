@@ -9,6 +9,7 @@ import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
 import '../../core/strings.dart';
+import '../../core/widgets/stale_note.dart';
 import '../../data/models/product.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../l10n/tr.dart';
@@ -108,6 +109,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const StaleNote(),
               const _Strip(),
               // Promo hero: only when active promotions exist (renders nothing otherwise).
               const PromoCarousel(),

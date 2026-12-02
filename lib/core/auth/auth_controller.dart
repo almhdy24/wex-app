@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:io' show Directory;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../app/env.dart';
 import '../../data/models/auth_tokens.dart';
 import '../../data/models/user.dart';
 import '../../data/repositories/me_repository.dart';
@@ -8,13 +13,19 @@ import '../errors/failure.dart';
 import '../logging/app_log.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
+import '../network/swr_cache.dart';
+import '../network/swr_disk.dart';
 import '../storage/key_value_store.dart';
 import '../storage/storage_providers.dart';
 import 'auth_repository.dart';
 import 'token_store.dart';
 
 /// Root providers.
-final serverTimeApiProvider = Provider<ApiClient>((ref) => ApiClient());
+final serverTimeApiProvider = Provider<ApiClient>((ref) => ApiClient(
+    cache: SwrCache(
+        version: '${Env.appVersion}+v$kDiskCacheFormat',
+        disk: FileSwrDisk(() async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/swr')))));
 
 /// This device's FCM token (set by the push service once known); sent with /auth/logout.
 final pushTokenProvider = StateProvider<String?>((ref) => null);

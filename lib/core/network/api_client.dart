@@ -45,6 +45,12 @@ class ApiClient {
   /// A stale answer was replaced in the background: screens may refresh from the cache.
   void Function()? onRevalidated;
 
+  /// A saved copy fetched at this time is being shown because the network did not deliver.
+  void Function(DateTime fetchedAt)? onStaleServed;
+
+  /// The network delivered fresh catalogue data: any "last updated" note can go.
+  void Function()? onFreshData;
+
   /// GET/HEAD are repeated after these pauses (3 retries, +-[jitter]). POST/PUT/PATCH/DELETE
   /// never, except a request carrying an `Idempotency-Key` header: at most [keyedRetries] repeats
   /// with the same key (the header travels with the options).
@@ -144,26 +150,44 @@ class ApiClient {
       Options? options, bool refresh) async {
     final key = cache.keyFor(path, query,
         authed: dio.options.headers.containsKey('Authorization'));
-    final hit =
-        refresh ? null : cache.read(key); // pull-to-refresh asks the network
+    final hit = refresh
+        ? null
+        : await cache.lookup(key); // pull-to-refresh asks the network
     if (hit != null && hit.fresh) return hit.value;
     if (hit != null) {
       // Stale: answer now, refresh behind the scenes.
       if (_revalidating.add(key)) {
-        unawaited(_send('GET', path, query: query, options: options)
-            .then((env) {
-              cache.write(key, env);
-              onRevalidated?.call();
-            })
-            .catchError((Object _) {})
-            .whenComplete(() => _revalidating.remove(key)));
+        unawaited(
+            _send('GET', path, query: query, options: options).then((env) {
+          cache.write(key, env);
+          onFreshData?.call();
+          onRevalidated?.call();
+        }).catchError((Object _) {
+          onStaleServed?.call(hit.fetchedAt);
+        }).whenComplete(() => _revalidating.remove(key)));
       }
       return hit.value;
     }
-    final env = await _send('GET', path, query: query, options: options);
-    cache.write(key, env);
-    return env;
+    try {
+      final env = await _send('GET', path, query: query, options: options);
+      cache.write(key, env);
+      onFreshData?.call();
+      return env;
+    } on ApiException catch (e) {
+      if (!_unavailable(e.failure)) rethrow;
+      // Nothing fresh could be had: an old saved copy beats an error screen.
+      final old = await cache.readOld(key);
+      if (old == null) rethrow;
+      onStaleServed?.call(old.fetchedAt);
+      return old.value;
+    }
   }
+
+  /// The API could not serve (no answer, timeout, 502/503/504): worth falling back to saved data.
+  static bool _unavailable(Failure f) =>
+      f is NetworkFailure ||
+      f is TimeoutFailure ||
+      (f is ServerFailure && const {502, 503, 504}.contains(f.statusCode));
 
   /// Network layer: one logical request, with the retry policy.
   Future<ApiEnvelope> _send(

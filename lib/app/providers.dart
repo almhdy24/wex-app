@@ -9,6 +9,7 @@ import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
 import '../core/network/connectivity_service.dart';
 import '../core/network/net_diagnostics.dart';
+import '../core/network/stale_data.dart';
 import '../data/models/cart_quote.dart';
 import '../data/models/order.dart' show OrderListItem;
 import '../data/models/product.dart';
@@ -69,6 +70,9 @@ final connectivityProvider =
       (online) => online ? n.reportResponse() : n.reportTransportFailure();
   api.onSlow = n.reportSlow;
   api.onServerBusy = n.reportServerBusy;
+  final stale = ref.read(staleSinceProvider.notifier);
+  api.onStaleServed = stale.served;
+  api.onFreshData = stale.fresh;
   api.onTimeout = n.reportTimeout;
   Timer? pending;
   // Background revalidation replaced cached catalogue data: screens re-read the cache.

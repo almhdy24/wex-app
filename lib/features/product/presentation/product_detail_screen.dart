@@ -15,6 +15,7 @@ import '../../../core/strings.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../core/utils/spec_normalizer.dart';
 import '../../../core/widgets/fly_to_cart.dart';
+import '../../../core/widgets/stale_note.dart';
 import '../../../data/models/product.dart';
 import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
@@ -168,6 +169,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         // safe inset), so the list only needs a breath of its own.
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
+          const StaleNote(),
           // 1. Gallery: 4:3 cover; thumbnails up to 5 photos, dots only above 5.
           ProductGallery(
               heroTag: 'product-${p.id}',

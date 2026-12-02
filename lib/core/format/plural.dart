@@ -85,3 +85,16 @@ String hoursLabel(int n) => countLabel(n, hourNoun);
 
 /// "لا دقائق" / "دقيقة واحدة" / "دقيقتان" / "3 دقائق" / "11 دقيقة"
 String minutesLabel(int n) => countLabel(n, minuteNoun);
+
+/// Age for "آخر تحديث قبل {ago}": minutes under an hour, hours under a day, days after.
+/// After "قبل" the dual takes the genitive ("دقيقتين"), the other forms are the shared ones.
+String ageLabel(Duration d) {
+  if (d.inMinutes < 60) {
+    final m = d.inMinutes < 1 ? 1 : d.inMinutes;
+    return m == 2 ? 'دقيقتين' : minutesLabel(m);
+  }
+  if (d.inHours < 24) {
+    return d.inHours == 2 ? 'ساعتين' : hoursLabel(d.inHours);
+  }
+  return d.inDays == 2 ? 'يومين' : daysLabel(d.inDays);
+}
