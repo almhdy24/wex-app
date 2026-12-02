@@ -456,8 +456,6 @@ abstract final class Ar {
   static String get sectionHowTo => tr('product.section.howto');
   static String get sectionPickup => tr('product.section.pickup');
   static const sectionRelated = 'منتجات ذات صلة';
-  static const priceNote =
-      'السعر قابل للتغيير حتى إتمام الطلب، ثم يُثبَّت لمدة';
   static String get saleNote => tr('product.saleNote');
   static String get returnNote => tr('product.returnNote');
   static String get returnWindow => tr('policy.returnWindow');

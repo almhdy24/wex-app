@@ -12,13 +12,12 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/money.dart';
 import '../../../core/format/plural.dart';
 import '../../../core/format/spec_summary.dart';
-import '../../../core/network/app_config.dart';
 import '../../../core/strings.dart';
-import '../../../core/utils/arabic_duration.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../core/utils/spec_normalizer.dart';
 import '../../../core/widgets/fly_to_cart.dart';
 import '../../../data/models/product.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_top_bar.dart';
 import '../../../ui/cart_action.dart';
@@ -132,8 +131,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     ];
     final inCart =
         ref.watch(cartControllerProvider).any((e) => e.productId == p.id);
-    final lockText =
-        formatHoursAr(shop?.lockHours ?? AppConfig.defaults.priceLockHours);
 
     final summary = specSummary(keySpecs.map((e) => e.$2));
     final condChips = <String>{
@@ -230,7 +227,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       kind: TagKind.sun),
               ]),
           const SizedBox(height: 4),
-          Text('${Ar.priceNote} $lockText.', style: context.wex.bodyS),
+          // One short line; the price-lock window is explained only in the how-to steps and at checkout.
+          Text(tr('product.priceNote.short'),
+              style: WexText.body.copyWith(
+                  fontSize: 14, height: 22 / 14, color: context.wex.muted)),
           const SizedBox(height: 12),
           // 4. Condition chips.
           Wrap(spacing: 8, runSpacing: 8, children: [

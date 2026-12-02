@@ -64,13 +64,15 @@ Future<void> pumpDetail(WidgetTester t, ProductDetail p,
     {Shop? shop,
     List<Override> extra = const [],
     double w = 360,
-    double h = 6000}) async {
+    double h = 6000,
+    Brightness brightness = Brightness.light}) async {
   t.view.physicalSize = Size(w, h);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   await pumpScreen(
     t,
     ProductDetailScreen(slug: p.slug),
+    brightness: brightness,
     overrides: [
       authControllerProvider.overrideWith((ref) => FakeAuth()),
       keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
