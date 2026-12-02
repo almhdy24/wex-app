@@ -27,3 +27,7 @@
 
 ## سياسة الإرجاع (قرار المالك، نهائي)
 لا إرجاع بعد الاستلام؛ يعاين العميل الجهاز عند الاستلام؛ العيب التقني الواضح غير المذكور في صفحة الجهاز يُرد عنه المبلغ كاملًا فورًا بالتحويل إلى حساب الدافع؛ لا مدد بالأيام. النصوص في `product.returnNote` و`policy.returnWindow` و`policy.refundMethod`. يفرضها `tools/lint_copy.py` (قواعد `returns-*`) ويثبتها `tools/prove_lint_returns.sh`. التفاصيل في `docs/RETURNS-SWEEP.md`.
+
+## Policy and information pages
+
+Policy wording (privacy, terms, returns, delivery, contact, FAQ, delete-account, about) is not in the app. It is stored in the database, edited in the admin, and served by `GET /pages/{slug}?lang=ar|en`. The app reader (`/policy/:slug`) keeps the last good copy per slug and language with its etag and shows the muted "نسخة محفوظة" note when it serves that copy because the network failed. Only generic labels (button names, `page.unavailable`, `page.cached`) live in the app. Body format: `## ` heading, `### ` sub-heading (an FAQ question), `- ` list item, blank line = paragraph, single newline = line break, a line that is exactly `{{delete_account_form}}` = the deletion entry.

@@ -26,12 +26,12 @@ reaches 4.5:1 on bg or surface (icons 3:1). No missing dark tokens found; the da
 ## Endpoints the app calls vs wex-api Routes.php vs live server (GET, status only)
 All app endpoints exist in Routes.php. No missing or mismatched endpoint found.
 Public GET 200: /app-config /shop /categories /brands /spec-schema /promotions /products /products/facets /products/compare
-/search/suggestions /shipping-zones /hero-slides /home-sections /faq /pages/{slug}; /health 204.
+/search/suggestions /shipping-zones /hero-slides /home-sections /pages/{slug}?lang= (policy, FAQ, contact pages; sends If-None-Match, 304 = keep the saved copy) /pages/overrides (which pages are published); /health 204.
 Auth-only GET 401 without token (expected): /notifications /notifications/unread-count /me /orders /wishlist /alerts /push/preferences.
 Not probed (non-GET, never called by this hotfix): /auth/*, /orders (POST), /orders/{n}/cancel|reorder|payment-proof, /cart/quote,
 /coupons/validate, /wishlist (POST/DELETE), /alerts (POST/DELETE), /promotions/{id}/events, /push/subscriptions, /account/*,
 /me (PATCH), /me/preferences (PATCH), /notifications/* (PATCH/POST/DELETE). All have matching route+verb in Routes.php.
-Policy links (/terms, /privacy-policy, /returns, /delivery) are web pages, not API.
+Policy, FAQ, delivery, contact and about pages are served from the API pages above (stored in the database, edited in the admin) and read in the app at /policy/:slug. The app holds no policy text.
 
 ## Diagnostics
 `--dart-define=SHOW_AUTH_DEBUG=true` (default false) shows a muted line under the banner: `path  status` or

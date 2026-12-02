@@ -86,3 +86,7 @@ CI runs `flutter test --exclude-tags golden` (pixel comparisons depend on the ho
 - API origin: `--dart-define=WEX_ORIGIN=https://wex-technology.com` (default baked in), `API_BASE_URL`, `ENV`, `APP_VERSION`, `STORE_URL` (see `lib/app/env.dart`).
 - Launcher icon: `assets/icon/app_icon.png`, navy adaptive background. Native splash: `wex_splash_bg` (#0A1A33 light, #070F1E dark), same colour as the Flutter splash's first frame.
 - Push: `docs/PUSH_SETUP.md`. App Links: `docs/APP-LINKS.md`.
+
+## Policy pages
+
+Policies are served from the API pages (`GET /pages/{slug}`, `GET /pages/overrides`), the same pages as the web; the static `/policies/<slug>.json` exports are gone. Before a release, check in the admin that the eight pages (privacy, terms, returns, delivery, contact, faq, delete-account, about) are published; an unpublished page disappears from the Account list and shows "الصفحة غير متاحة حاليًا" if opened.
