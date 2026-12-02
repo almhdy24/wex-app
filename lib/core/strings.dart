@@ -107,6 +107,10 @@ abstract final class Ar {
   static const privacy = 'سياسة الخصوصية';
   static const returns = 'سياسة المعاينة والاسترداد';
   static const contactUs = 'تواصل معنا';
+  static const policyFallbackTitle = 'الصفحة';
+  static const policyLoadFailed =
+      'تعذّر تحميل الصفحة. تحقق من الاتصال وحاول مرة أخرى.';
+  static const policyWhatsapp = 'تواصل عبر واتساب';
   static const logout = 'تسجيل الخروج';
   static const signedOut = 'سجّل الدخول للطلب والمتابعة';
   static const signIn = 'تسجيل الدخول';

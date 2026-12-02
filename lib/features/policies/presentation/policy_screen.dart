@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/typography.dart';
+import '../../../core/strings.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../data/models/shop.dart';
 import '../../../ui/app_scaffold.dart';
@@ -38,12 +39,13 @@ class PolicyScreen extends ConsumerWidget {
     final async = ref.watch(policyProvider(slug));
     final shop = ref.watch(shopProvider).valueOrNull;
     return AppScaffold(
-      appBar: AppTopBar(title: async.valueOrNull?.title ?? 'الصفحة'),
+      appBar:
+          AppTopBar(title: async.valueOrNull?.title ?? Ar.policyFallbackTitle),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorState(
             error: e,
-            message: 'تعذّر تحميل الصفحة. تحقق من الاتصال وحاول مرة أخرى.',
+            message: Ar.policyLoadFailed,
             onRetry: () => ref.invalidate(policyProvider(slug))),
         data: (doc) => _Body(doc: doc.resolve(tokens(shop)), shop: shop),
       ),
@@ -90,7 +92,8 @@ class _Body extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                            padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
+                            padding: const EdgeInsetsDirectional.only(
+                                top: 2, end: 8),
                             child: Text('•', style: context.wex.bodyS)),
                         Expanded(
                             child: Text(i,
@@ -118,7 +121,7 @@ class _Contact extends StatelessWidget {
           Text(s.workingHours, style: context.wex.bodyS),
         if (s.whatsapp.isNotEmpty) ...[
           const SizedBox(height: 8),
-          SecondaryButton('تواصل عبر واتساب',
+          SecondaryButton(Ar.policyWhatsapp,
               expand: false, onPressed: () => openWhatsApp(s.whatsapp)),
         ],
       ]),
