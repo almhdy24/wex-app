@@ -34,6 +34,10 @@ class AppBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final VoidCallback? onClose;
 
+  /// Slim progress line under the text (download): [progress] 0..1, null = indeterminate.
+  final bool showProgress;
+  final double? progress;
+
   /// Add the bottom safe-area inset (use when nothing sits below the banner).
   final bool safeBottom;
   const AppBanner({
@@ -45,6 +49,8 @@ class AppBanner extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.onClose,
+    this.showProgress = false,
+    this.progress,
     this.safeBottom = false,
   });
 
@@ -93,6 +99,16 @@ class AppBanner extends StatelessWidget {
                         if (hasText(body))
                           Text(body!.trim(),
                               style: WexText.bodyS.copyWith(color: fg)),
+                        if (showProgress)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: LinearProgressIndicator(
+                                key: const Key('banner-progress'),
+                                value: progress,
+                                minHeight: 3,
+                                color: fg,
+                                backgroundColor: fg.withValues(alpha: 0.2)),
+                          ),
                       ]),
                 ),
                 if (hasAction)

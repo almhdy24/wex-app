@@ -354,9 +354,19 @@ abstract final class Ar {
   static const updateRequiredTitle = 'يلزم تحديث التطبيق';
   static const updateRequiredBody =
       'هذا الإصدار لم يعد مدعومًا. حدّث التطبيق للمتابعة.';
-  static const updateNow = 'تحديث الآن';
-  static const updateAvailable = 'يتوفر إصدار أحدث من التطبيق';
-  static const updateAction = 'تحديث';
+  static String get updateNow => tr('update.now');
+  static String get updateSheetTitle => tr('update.sheet.title');
+  static String get updateSheetBody => tr('update.sheet.body');
+  static String get updateSheetBodyStrong => tr('update.sheet.bodyStrong');
+  static String get updateDownloading => tr('update.downloading');
+  static String updateDownloadingPct(int percent) =>
+      tr('update.downloadingPct', {'percent': percent});
+  static String get updateDownloaded => tr('update.downloaded');
+  static String get updateRestart => tr('update.restart');
+  static String get updateCheck => tr('update.check');
+  static String get updateChecking => tr('update.checking');
+  static String get updateUpToDate => tr('update.upToDate');
+  static String get updateFailed => tr('update.failed');
   static const maintenanceTitle = 'المتجر في صيانة';
   static String get maintenanceRetry => tr('err.retry');
 

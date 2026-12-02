@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/env.dart';
 import '../../core/network/app_config.dart';
+import '../app_update/domain/update_policy.dart';
 
 class AppConfigState {
   final AppConfig config;
@@ -14,14 +15,10 @@ class AppConfigState {
   bool get forceUpdate =>
       compareVersions(Env.appVersion, config.minSupportedVersion) < 0;
 
-  /// A newer release exists but the installed one is still supported.
-  bool get flexibleUpdate =>
-      !forceUpdate && compareVersions(Env.appVersion, config.latestVersion) < 0;
-
   bool get maintenance => config.maintenanceEnabled;
 
-  String get updateUrl =>
-      config.storeUrl.isNotEmpty ? config.storeUrl : Env.storeUrl;
+  /// Store page of the update flow: store_url, then the STORE_URL define, then the Play listing.
+  String get updateUrl => resolveUpdateStoreUrl(config.storeUrl, Env.storeUrl);
 }
 
 /// Loads /app-config at launch without ever holding the app for more than [launchBudget].

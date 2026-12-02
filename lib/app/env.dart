@@ -22,6 +22,11 @@ abstract final class Env {
       String.fromEnvironment('APP_VERSION', defaultValue: '1.3.0');
   static const storeUrl = String.fromEnvironment('STORE_URL');
 
+  /// Last-resort target of the UPDATE flow only (the rating prompt keeps requiring a
+  /// configured store_url: the listing may not be public yet during closed testing).
+  static const playListingUrl =
+      'https://play.google.com/store/apps/details?id=com.wextechnology.wex_app';
+
   static bool get isProduction => name == 'production';
 
   static String get apiBase => resolveApiBase(_apiBaseOverride, origin);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/app_gate/app_banner_slot.dart';
+import '../../features/app_update/presentation/update_prompt_host.dart';
 import '../../features/compare/presentation/compare_widgets.dart';
 import '../../features/push/first_launch_prompt.dart';
 import '../../ui/bottom_nav.dart';
@@ -20,6 +21,8 @@ class WexScaffoldShell extends StatelessWidget {
         _TabFade(index: current, child: shell),
         // Zero-size: asks for notification permission once, after the splash.
         const FirstLaunchPushPrompt(),
+        // Zero-size: the optional-update sheet (home only, never over checkout).
+        const UpdatePromptHost(),
       ]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         const CompareTray(),

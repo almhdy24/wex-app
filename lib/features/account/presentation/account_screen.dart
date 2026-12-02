@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/env.dart';
 import '../../../app/providers.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/palette.dart';
@@ -17,6 +16,7 @@ import '../../../ui/app_sheet.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/scroll_divider_bar.dart';
+import '../../app_update/presentation/version_check_tile.dart';
 import '../../policies/data/policy_repository.dart' show activePagesProvider;
 import 'account_widgets.dart';
 import 'data_saver_tile.dart';
@@ -192,9 +192,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ]),
           ],
           const SizedBox(height: 24),
-          Center(
-              child: Text('ويكس تكنولوجي · الإصدار ${Env.appVersion}',
-                  style: context.wex.label)),
+          const VersionCheckTile(),
           const SizedBox(height: 24),
           const DeveloperCredit(),
         ],

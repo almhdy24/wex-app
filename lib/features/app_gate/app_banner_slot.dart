@@ -9,9 +9,10 @@ import '../../core/design/palette.dart';
 import '../../core/network/connectivity_service.dart';
 import '../../core/network/net_diagnostics.dart';
 import '../../core/strings.dart';
-import '../../core/utils/launchers.dart';
 import '../../ui/app_banner.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/icons.dart';
+import '../app_update/presentation/update_controller.dart';
 import 'banner_dismissals.dart';
 
 /// What the slot shows. [id] keys the persisted dismissal; null id = not dismissible.
@@ -24,6 +25,8 @@ class BannerSpec {
   final String? actionLabel;
   final VoidCallback? onAction;
   final Duration ttl;
+  final bool showProgress;
+  final double? progress;
   const BannerSpec({
     this.id,
     required this.tone,
@@ -33,6 +36,8 @@ class BannerSpec {
     this.actionLabel,
     this.onAction,
     this.ttl = const Duration(days: 3),
+    this.showProgress = false,
+    this.progress,
   });
 }
 
@@ -82,9 +87,46 @@ class AppBannerSlot extends ConsumerWidget {
     ]);
   }
 
+  /// Flexible-update download: a slim progress line, then the restart prompt. Neither can be
+  /// dismissed (a downloaded update keeps reminding on every app start).
+  List<BannerSpec> _updateCandidates(BuildContext context, WidgetRef ref) {
+    final u = ref.watch(updateControllerProvider);
+    switch (u.phase) {
+      case UpdatePhase.idle:
+        return const [];
+      case UpdatePhase.downloading:
+        final p = u.percent;
+        return [
+          BannerSpec(
+            tone: BannerTone.info,
+            icon: LucideIcons.download,
+            title:
+                p == null ? Ar.updateDownloading : Ar.updateDownloadingPct(p),
+            progress: p == null ? null : p / 100,
+            showProgress: true,
+          ),
+        ];
+      case UpdatePhase.downloaded:
+        return [
+          BannerSpec(
+            tone: BannerTone.success,
+            icon: LucideIcons.circleCheck,
+            title: Ar.updateDownloaded,
+            actionLabel: Ar.updateRestart,
+            onAction: () => unawaited(() async {
+              final ok =
+                  await ref.read(updateControllerProvider.notifier).restart();
+              if (!ok && context.mounted) {
+                AppToast.error(context, Ar.updateFailed);
+              }
+            }()),
+          ),
+        ];
+    }
+  }
+
   Widget _banner(BuildContext context, WidgetRef ref) {
     final net = ref.watch(connectivityProvider);
-    final cfg = ref.watch(appConfigProvider);
     final dismissals = ref.watch(bannerDismissalsProvider.notifier);
     ref.watch(bannerDismissalsProvider); // rebuild when a dismissal is added
 
@@ -116,15 +158,7 @@ class AppBannerSlot extends ConsumerWidget {
             onAction: () =>
                 unawaited(ref.read(connectivityProvider.notifier).check()),
           ),
-        if (cfg.flexibleUpdate)
-          BannerSpec(
-            id: 'update-${cfg.config.latestVersion}',
-            tone: BannerTone.info,
-            icon: LucideIcons.download,
-            title: Ar.updateAvailable,
-            actionLabel: Ar.updateAction,
-            onAction: () => unawaited(openUrl(cfg.updateUrl)),
-          ),
+        ..._updateCandidates(context, ref),
       ],
     );
     if (spec == null) return const SizedBox.shrink();
@@ -135,6 +169,8 @@ class AppBannerSlot extends ConsumerWidget {
       body: spec.body,
       actionLabel: spec.actionLabel,
       onAction: spec.onAction,
+      showProgress: spec.showProgress,
+      progress: spec.progress,
       onClose: spec.id == null
           ? null
           : () => unawaited(ref

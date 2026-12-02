@@ -262,23 +262,6 @@ void main() {
       expect(taps, 1, reason: 'content stays usable under the banner');
     });
 
-    testWidgets('update banner closes with X and stays closed (persisted)',
-        (t) async {
-      final store = MemoryKeyValueStore();
-      await pumpSlot(t, online: true, latest: '99.0.0', store: store);
-      expect(find.text('يتوفر إصدار أحدث من التطبيق'), findsOneWidget);
-      await t.tap(find.byIcon(LucideIcons.x));
-      await t.pump(const Duration(milliseconds: 50));
-      expect(find.byType(AppBanner), findsNothing);
-      expect(store.data[LocalKeys.bannerDismissals], contains('update-99.0.0'));
-
-      // New session with the same store: still closed.
-      await t.pumpWidget(const SizedBox());
-      await pumpSlot(t, online: true, latest: '99.0.0', store: store);
-      await t.pump(const Duration(milliseconds: 50));
-      expect(find.byType(AppBanner), findsNothing);
-    });
-
     testWidgets('nothing to show: the slot takes no height', (t) async {
       await pumpSlot(t, online: true, store: MemoryKeyValueStore());
       expect(t.getSize(find.byType(AppBannerSlot)).height, 0);

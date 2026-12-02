@@ -127,6 +127,21 @@ const Map<String, String> kStrings = {
   'about.dev.cta': 'اطلب نظامك',
   'about.dev.logoAlt': 'شعار Elmahdi Dev',
   'about.dev.line': 'تطوير: Elmahdi Dev، تطبيقات وأنظمة للمتاجر',
+  'update.sheet.title': 'تحديث جديد متاح',
+  'update.sheet.body':
+      'يتوفر إصدار أحدث من التطبيق بتحسينات وإصلاحات. يمكنك متابعة التصفح أثناء تنزيله.',
+  'update.sheet.bodyStrong':
+      'مضى وقت على صدور هذا التحديث. ننصح بتثبيته للحصول على آخر الإصلاحات.',
+  'update.now': 'حدّث الآن',
+  'update.later': 'لاحقًا',
+  'update.downloading': 'جارٍ تنزيل التحديث…',
+  'update.downloadingPct': 'جارٍ تنزيل التحديث… {percent}٪',
+  'update.downloaded': 'اكتمل التنزيل',
+  'update.restart': 'أعد التشغيل للتثبيت',
+  'update.check': 'التحقق من التحديثات',
+  'update.checking': 'جارٍ التحقق من التحديثات…',
+  'update.upToDate': 'تطبيقك على أحدث إصدار.',
+  'update.failed': 'تعذّر بدء التحديث. تحقق من اتصالك ثم أعد المحاولة.',
 };
 
 const Map<String, Map<String, String>> kPluralNouns = {

@@ -5,10 +5,10 @@ import '../../app/providers.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/typography.dart';
 import '../../core/strings.dart';
-import '../../core/utils/launchers.dart';
 import '../../core/utils/ttl_cache.dart';
 import '../../ui/buttons.dart';
 import '../../ui/icons.dart';
+import '../app_update/presentation/update_controller.dart';
 
 /// Wraps the whole app: launch gate (force update / maintenance). The flexible-update and
 /// offline banners are not here any more: they are AppBanner instances in the tab shell.
@@ -37,14 +37,19 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _resumeGate.allow()) {
+    if (state != AppLifecycleState.resumed) return;
+    if (_resumeGate.allow()) {
       unawaited(ref.read(appConfigProvider.notifier).refresh());
     }
+    // Local Play check (no network from us): resume an immediate update, show a finished download.
+    unawaited(ref.read(updateControllerProvider.notifier).onResume());
   }
 
   @override
   Widget build(BuildContext context) {
     final cfg = ref.watch(appConfigProvider);
+    ref.watch(
+        updateControllerProvider); // starts the Play check once the config is ready
     // Offline and update banners live in the tab shell (AppBannerSlot, above the bottom nav).
     final body = widget.child;
 
@@ -52,7 +57,7 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
       Positioned.fill(child: body),
       if (!cfg.ready) const Positioned.fill(child: _LaunchCover()),
       if (cfg.ready && cfg.forceUpdate)
-        Positioned.fill(child: _ForceUpdateScreen(url: cfg.updateUrl)),
+        const Positioned.fill(child: _ForceUpdateScreen()),
       if (cfg.ready && !cfg.forceUpdate && cfg.maintenance)
         Positioned.fill(
           child: _MaintenanceScreen(
@@ -78,12 +83,14 @@ class _BlockingScreen extends StatelessWidget {
   final String body;
   final String actionLabel;
   final VoidCallback onAction;
+  final bool loading;
   const _BlockingScreen({
     required this.icon,
     required this.title,
     required this.body,
     required this.actionLabel,
     required this.onAction,
+    this.loading = false,
   });
 
   @override
@@ -105,7 +112,8 @@ class _BlockingScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: context.wex.bodyS.copyWith(fontSize: 15)),
                   const SizedBox(height: 24),
-                  PrimaryButton(actionLabel, onPressed: onAction),
+                  PrimaryButton(actionLabel,
+                      onPressed: onAction, loading: loading),
                 ]),
               ),
             ),
@@ -114,16 +122,43 @@ class _BlockingScreen extends StatelessWidget {
       );
 }
 
-class _ForceUpdateScreen extends StatelessWidget {
-  final String url;
-  const _ForceUpdateScreen({required this.url});
+/// Force update: no dismiss. The button runs the immediate Play flow when allowed, otherwise
+/// opens the store. One attempt per tap: when nothing can be started the error stays with the
+/// same button as retry (no automatic loop).
+class _ForceUpdateScreen extends ConsumerStatefulWidget {
+  const _ForceUpdateScreen();
+  @override
+  ConsumerState<_ForceUpdateScreen> createState() => _ForceUpdateScreenState();
+}
+
+class _ForceUpdateScreenState extends ConsumerState<_ForceUpdateScreen> {
+  bool _busy = false;
+  bool _failed = false;
+
+  Future<void> _go() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final r = await ref.read(updateControllerProvider.notifier).startForce();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _failed = r == ForceResult.failed;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => _BlockingScreen(
         icon: LucideIcons.download,
         title: Ar.updateRequiredTitle,
-        body: Ar.updateRequiredBody,
-        actionLabel: Ar.updateNow,
-        onAction: () => unawaited(openUrl(url)),
+        body: _failed
+            ? '${Ar.updateRequiredBody}\n${Ar.updateFailed}'
+            : Ar.updateRequiredBody,
+        actionLabel: _failed ? Ar.maintenanceRetry : Ar.updateNow,
+        loading: _busy,
+        onAction: () => unawaited(_go()),
       );
 }
 
