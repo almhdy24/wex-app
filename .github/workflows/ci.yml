@@ -113,8 +113,9 @@ jobs:
           COMMON=(--release --obfuscate --build-number="$BUILD_NUMBER"
                   --dart-define=ENV=production
                   --dart-define=APP_VERSION="$VERSION_NAME"
-                  --dart-define=API_BASE_URL="$API_BASE_URL"
                   --dart-define=STORE_URL="$STORE_URL")
+          # An unset repo variable arrives empty: omit the define so the app default applies.
+          if [ -n "${API_BASE_URL:-}" ]; then COMMON+=(--dart-define=API_BASE_URL="$API_BASE_URL"); fi
           mkdir -p build/symbols/apk build/symbols/aab build/mapping
           flutter build apk "${COMMON[@]}" --split-debug-info=build/symbols/apk
           cp build/app/outputs/mapping/release/mapping.txt build/mapping/mapping-apk.txt
