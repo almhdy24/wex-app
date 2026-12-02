@@ -48,6 +48,23 @@ const _item = ProductListItem(
     priceSdg: 1474400,
     stockStatus: StockStatus.inStock);
 
+const _v1 = ProductListItem(
+    id: 2,
+    slug: 'dell',
+    type: 'laptop',
+    name: 'Dell Latitude 5420',
+    condition: 'new',
+    priceSdg: 1000,
+    stockStatus: StockStatus.inStock);
+const _v2 = ProductListItem(
+    id: 3,
+    slug: 'lenovo',
+    type: 'laptop',
+    name: 'Lenovo ThinkPad T14',
+    condition: 'new',
+    priceSdg: 1000,
+    stockStatus: StockStatus.inStock);
+
 const _promo = Promotion(id: 1, placement: 'home_hero', title: 'عرض الأسبوع');
 
 Future<void> _pump(WidgetTester t,
@@ -77,7 +94,7 @@ Future<void> _pump(WidgetTester t,
       recentlyViewedProvider.overrideWith((ref) {
         final c = RecentlyViewedController(
             RecentlyViewedStore(MemoryKeyValueStore()));
-        if (viewed) c.state = [_item];
+        if (viewed) c.state = [_item, _v1, _v2];
         return c;
       }),
     ],

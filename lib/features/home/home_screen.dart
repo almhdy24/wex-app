@@ -147,10 +147,18 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 HomeProductRail(items: deals),
               ],
-              // Recently viewed: only with at least one item.
-              const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: RecentlyViewedRail(topGap: 24)),
+              // Recently viewed: never repeats the new arrivals above, needs two left.
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: RecentlyViewedRail(
+                      topGap: 24,
+                      minItems: 2,
+                      excludeIds: {
+                        for (final p
+                            in featured.valueOrNull?.items ??
+                                const <ProductListItem>[])
+                          p.id
+                      })),
               if (shop != null) ...[
                 const SizedBox(height: 24),
                 _StoreCard(shop: shop)

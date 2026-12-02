@@ -329,20 +329,45 @@ class _AlertButtonState extends ConsumerState<AlertButton> {
   }
 }
 
+/// The recently viewed products that may be shown: [all] (most recent first) without the products
+/// in [excludeIds] (already on screen, or the current product). Empty when fewer than [minItems]
+/// remain, so a section never shows a lone leftover.
+List<ProductListItem> recentlyViewedToShow(List<ProductListItem> all,
+    {Set<int> excludeIds = const {}, int minItems = 1}) {
+  final list = [
+    for (final p in all)
+      if (!excludeIds.contains(p.id)) p
+  ];
+  return list.length < minItems ? const [] : list;
+}
+
 /// Horizontal rail of the products viewed lately (device only, 12 at most).
 class RecentlyViewedRail extends ConsumerWidget {
   final int? excludeId;
 
+  /// Products already visible elsewhere on the screen (home: the new arrivals).
+  final Set<int> excludeIds;
+
+  /// The rail is hidden when fewer products than this remain (home: 2).
+  final int minItems;
+
   /// Space above the title, drawn only when the rail has items.
   final double topGap;
-  const RecentlyViewedRail({super.key, this.excludeId, this.topGap = 0});
+  const RecentlyViewedRail(
+      {super.key,
+      this.excludeId,
+      this.excludeIds = const {},
+      this.minItems = 1,
+      this.topGap = 0});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      ProductRail(title: Ar.recentlyViewed, topGap: topGap, items: [
-        for (final p in ref.watch(recentlyViewedProvider))
-          if (p.id != excludeId) p
-      ]);
+      ProductRail(
+          title: Ar.recentlyViewed,
+          topGap: topGap,
+          items: recentlyViewedToShow(ref.watch(recentlyViewedProvider),
+              excludeIds: {...excludeIds, if (excludeId != null) excludeId!},
+              minItems: minItems));
 }
 
 /// Titled horizontal rail of small product tiles (renders nothing when empty).
