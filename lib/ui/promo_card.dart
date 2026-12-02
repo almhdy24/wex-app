@@ -30,7 +30,7 @@ double promoContentMin(BuildContext context, Promotion p) {
       (p.badgeText != null ? (22 + 8) * s : 0) +
       2 * 28 * s +
       (p.subtitle != null ? 4 + 2 * 20 * s : 0) +
-      (p.ctaLabel != null ? 12 + 40 : 0) +
+      (p.ctaLabel != null ? kPromoButtonGap + 40 : 0) +
       kPromoBottomPad;
 }
 
@@ -43,6 +43,9 @@ double promoHeightFor(BuildContext context, Promotion p, double width) {
 
 const double kPromoTopPad = 16;
 const double kPromoBottomPad = 16;
+
+/// Space between the text block and the button (the button follows the text, it is not pinned down).
+const double kPromoButtonGap = 16;
 
 /// Banner: 172px (2:1 at 360), radius 20, padding 20. Themes: ink | navy | sun | paper.
 /// Layouts: text | image (scrim on the text side) | split (text 60% / image 40%).
@@ -135,15 +138,16 @@ class _PromoCardState extends ConsumerState<PromoCard> {
             badgeFg: WexColors.surface,
             border: false
           ),
+        // Solid brand surface (light navy tint), not the grey "sunken" well.
         PromoTheme.paper => (
-            bg: WexColors.sunken,
+            bg: WexColors.navy100,
             fg: WexColors.ink900,
-            sub: WexColors.muted,
+            sub: WexColors.ink800,
             ctaBg: WexColors.navy600,
             ctaFg: WexColors.surface,
             badgeBg: WexColors.sun500,
             badgeFg: WexColors.ink900,
-            border: true
+            border: false
           ),
       };
 
@@ -181,8 +185,7 @@ class _PromoCardState extends ConsumerState<PromoCard> {
               overflow: TextOverflow.ellipsis,
               style: WexText.bodyS.copyWith(color: c.sub)),
         ],
-        const Spacer(),
-        if (p.ctaLabel != null) const SizedBox(height: 12),
+        if (p.ctaLabel != null) const SizedBox(height: kPromoButtonGap),
         Row(children: [
           if (p.ctaLabel != null)
             Container(
@@ -306,7 +309,7 @@ class PromoCompact extends StatelessWidget {
       PromoTheme.ink => WexColors.ink900,
       PromoTheme.navy => WexColors.navy700,
       PromoTheme.sun => WexColors.sun500,
-      PromoTheme.paper => WexColors.sunken,
+      PromoTheme.paper => WexColors.navy100,
     };
     final fg = dark ? WexColors.surface : WexColors.ink900;
     return Semantics(

@@ -10,10 +10,41 @@ import '../../data/models/promotion.dart';
 import '../../ui/promo_card.dart';
 import 'promo_actions.dart';
 
-/// The next slide peeks 8% of the width.
-const double _kViewport = 0.92;
+/// Margin between the screen edge and the first card (start side, right in RTL).
+const double kCarouselMargin = 16;
 
-/// home_hero carousel: 2.4:1 slides, viewportFraction .92 (next slide peeks, colour/image only), 5s autoplay that pauses on touch
+/// Gap between two cards.
+const double kCarouselGap = 8;
+
+/// Width of the next card that shows at the end edge (left in RTL).
+const double kCarouselPeek = 24;
+
+/// The pager is inset by margin - gap on the start side; every page then pads its card by [kCarouselGap]
+/// on the start side, so the first card sits exactly on the margin and neighbours are a gap apart.
+const double kCarouselInset = kCarouselMargin - kCarouselGap;
+
+/// Pager width for a [screen]-wide carousel.
+double carouselPagerWidth(double screen) => screen - kCarouselInset;
+
+/// Card width: the pager minus both gaps and the peek of the next card.
+double carouselCardWidth(double screen) =>
+    carouselPagerWidth(screen) - 2 * kCarouselGap - kCarouselPeek;
+
+/// A page is the card plus the gap on its start side.
+double carouselPageWidth(double screen) =>
+    carouselCardWidth(screen) + kCarouselGap;
+
+double carouselViewport(double screen) =>
+    carouselPageWidth(screen) / carouselPagerWidth(screen);
+
+/// The home hero shows promotions only: the WhatsApp call-out lives in the store card, so a
+/// WhatsApp-action promotion is dropped here. The server's order is kept (main promo first).
+List<Promotion> homeHeroPromos(List<Promotion> all) => [
+      for (final p in all)
+        if (p.actionType != PromoAction.whatsapp) p
+    ];
+
+/// home_hero carousel: 2.4:1 slides, first card on the 16 dp margin and the next card peeking 24 dp at the end edge (the left in RTL), 5s autoplay that pauses on touch
 /// and when the app is backgrounded, segmented indicator. Nothing renders when there are no promos.
 class PromoCarousel extends ConsumerStatefulWidget {
   final String placement;
@@ -24,7 +55,20 @@ class PromoCarousel extends ConsumerStatefulWidget {
 
 class _PromoCarouselState extends ConsumerState<PromoCarousel>
     with WidgetsBindingObserver {
-  final _ctrl = PageController(viewportFraction: _kViewport);
+  PageController? _ctrl;
+  double _fraction = 0;
+
+  /// One controller per viewport fraction (the fraction depends on the screen width).
+  PageController _controllerFor(double width) {
+    final f = carouselViewport(width);
+    if (_ctrl == null || (_fraction - f).abs() > 1e-6) {
+      _ctrl?.dispose();
+      _fraction = f;
+      _ctrl = PageController(viewportFraction: f, initialPage: _index);
+    }
+    return _ctrl!;
+  }
+
   Timer? _auto;
   Timer? _viewTimer;
   int _index = 0;
@@ -44,7 +88,7 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
     WidgetsBinding.instance.removeObserver(this);
     _auto?.cancel();
     _viewTimer?.cancel();
-    _ctrl.dispose();
+    _ctrl?.dispose();
     super.dispose();
   }
 
@@ -57,12 +101,13 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
         _touching ||
         !_foreground ||
         _count < 2 ||
-        !_ctrl.hasClients) {
+        _ctrl == null ||
+        !_ctrl!.hasClients) {
       return;
     }
     if (MediaQuery.of(context).disableAnimations) return;
     final n = (_index + 1) % _count;
-    _ctrl.animateToPage(n, duration: Motion.slow, curve: Curves.easeOutCubic);
+    _ctrl!.animateToPage(n, duration: Motion.slow, curve: Curves.easeOutCubic);
   }
 
   void _scheduleView(Promotion p) {
@@ -79,7 +124,9 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
       // While loading (or on error) nothing is reserved: no dead gap under the search field.
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
-      data: (list) {
+      data: (all) {
+        final list =
+            widget.placement == 'home_hero' ? homeHeroPromos(all) : all;
         if (list.isEmpty) return const SizedBox.shrink();
         _count = list.length;
         if (_index == 0) _scheduleView(list.first);
@@ -98,30 +145,68 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
               child: LayoutBuilder(builder: (context, box) {
                 final h = [
                   for (final p in list)
-                    promoHeightFor(context, p, box.maxWidth * _kViewport - 20)
+                    promoHeightFor(context, p, carouselCardWidth(box.maxWidth))
                 ].reduce((a, b) => a > b ? a : b);
                 return SizedBox(
                   height: h,
-                  child: Listener(
-                    onPointerDown: (_) => _touching = true,
-                    onPointerUp: (_) => _touching = false,
-                    onPointerCancel: (_) => _touching = false,
-                    child: PageView.builder(
-                      controller: _ctrl,
-                      padEnds: false,
-                      itemCount: list.length,
-                      onPageChanged: (i) {
-                        setState(() => _index = i);
-                        _scheduleView(list[i]);
-                      },
-                      itemBuilder: (_, i) => Padding(
-                        padding:
-                            const EdgeInsetsDirectional.only(start: 16, end: 4),
-                        child: PromoCard(
-                            promo: list[i],
-                            fixedHeight: h,
-                            peek: i != _index,
-                            onTap: () => handlePromoTap(context, ref, list[i])),
+                  child: Padding(
+                    padding:
+                        const EdgeInsetsDirectional.only(start: kCarouselInset),
+                    child: Listener(
+                      onPointerDown: (_) => _touching = true,
+                      onPointerUp: (_) => _touching = false,
+                      onPointerCancel: (_) => _touching = false,
+                      child: PageView.builder(
+                        controller: _controllerFor(box.maxWidth),
+                        padEnds: false,
+                        itemCount: list.length,
+                        onPageChanged: (i) {
+                          setState(() => _index = i);
+                          _scheduleView(list[i]);
+                        },
+                        itemBuilder: (_, i) {
+                          final card = Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                                start: kCarouselGap),
+                            child: PromoCard(
+                                promo: list[i],
+                                fixedHeight: h,
+                                peek: i != _index,
+                                onTap: () =>
+                                    handlePromoTap(context, ref, list[i])),
+                          );
+                          // The last page cannot scroll to the start edge, so while it
+                          // arrives its card slides back onto the same 16 dp margin.
+                          if (i != list.length - 1) return card;
+                          final ctrl = _controllerFor(box.maxWidth);
+                          final dir =
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? 1.0
+                                  : -1.0;
+                          return AnimatedBuilder(
+                              animation: ctrl,
+                              child: card,
+                              builder: (_, child) {
+                                final page = ctrl.hasClients &&
+                                        ctrl.position.haveDimensions
+                                    ? ctrl.page!
+                                    : _index.toDouble();
+                                final span = 2 - 1 / ctrl.viewportFraction;
+                                final f = span <= 0
+                                    ? 1.0
+                                    : ((page - (list.length - 2)) / span)
+                                        .clamp(0.0, 1.0);
+                                return Transform.translate(
+                                    offset: Offset(
+                                        dir *
+                                            (carouselPagerWidth(box.maxWidth) -
+                                                carouselPageWidth(
+                                                    box.maxWidth)) *
+                                            f,
+                                        0),
+                                    child: child);
+                              });
+                        },
                       ),
                     ),
                   ),
