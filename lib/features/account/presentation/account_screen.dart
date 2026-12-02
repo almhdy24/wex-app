@@ -97,23 +97,24 @@ class AccountScreen extends ConsumerWidget {
                   ]),
             ),
           const SizedBox(height: 24),
-          const _GroupTitle('طلباتي'),
+          const _GroupTitle('نشاطي'),
           _Group(chevron: chevron, items: [
             (LucideIcons.package, 'طلباتي', () => context.go('/orders')),
             if (ref.watch(
                 appConfigProvider.select((s) => s.config.flag('wishlist'))))
               (LucideIcons.heart, Ar.wishlist, () => context.push('/wishlist')),
-            (
-              LucideIcons.bell,
-              'الإشعارات',
-              () => context.push('/notifications')
-            ),
-            if (auth.isAuthenticated)
+            if (auth.isAuthenticated) ...[
+              (
+                LucideIcons.bell,
+                'الإشعارات',
+                () => context.push('/notifications')
+              ),
               (
                 LucideIcons.bellRing,
                 'إعدادات الإشعارات',
                 () => context.push('/push-preferences')
               ),
+            ],
           ]),
           const SizedBox(height: 24),
           const _GroupTitle(Ar.appearance),
