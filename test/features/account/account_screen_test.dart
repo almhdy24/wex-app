@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/network/app_config.dart';
@@ -66,12 +68,12 @@ Future<void> pumpAccount(WidgetTester t,
 }
 
 Future<void> scrollTo(WidgetTester t, Finder f) async {
-  await t.scrollUntilVisible(f, 200,
-      scrollable: find.byType(Scrollable).first);
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
   await t.pumpAndSettle();
 }
 
 void main() {
+  themeTests();
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {
@@ -91,6 +93,73 @@ void main() {
       expect(find.text('المفضلة'), findsOneWidget);
       expect(find.text('الإشعارات'), findsNothing);
       expect(find.text('إعدادات الإشعارات'), findsNothing);
+    });
+  });
+}
+
+void themeTests() {
+  group('area 2: theme segmented control', () {
+    Finder seg(String mode) => find.byKey(ValueKey('theme-$mode'));
+
+    testWidgets('three equal full-width 44 dp segments, system selected',
+        (t) async {
+      await pumpAccount(t);
+      await scrollTo(t, find.text('المظهر'));
+      final bar = find.byKey(const ValueKey('theme-segmented'));
+      expect(bar, findsOneWidget);
+      expect(t.getSize(bar).height, 44);
+      final list = t.getRect(find.byType(ListView));
+      // full width of the content column (16 dp padding each side)
+      expect(t.getSize(bar).width, list.width - 32);
+      final w = [
+        for (final m in ['system', 'light', 'dark']) t.getSize(seg(m)).width
+      ];
+      expect(w[0], closeTo(w[1], 0.5));
+      expect(w[1], closeTo(w[2], 0.5));
+      for (final m in ['system', 'light', 'dark']) {
+        expect(t.getSize(seg(m)).height, 44);
+      }
+      expect(find.text('حسب النظام'), findsOneWidget);
+      expect(find.text('فاتح'), findsOneWidget);
+      expect(find.text('داكن'), findsOneWidget);
+    });
+
+    Color? fill(WidgetTester t, String mode) {
+      final box = t.widget<DecoratedBox>(find
+          .descendant(of: seg(mode), matching: find.byType(DecoratedBox))
+          .first);
+      return (box.decoration as BoxDecoration).color;
+    }
+
+    testWidgets(
+        'selected segment is navy with white text; tap applies and persists',
+        (t) async {
+      await pumpAccount(t);
+      await scrollTo(t, find.text('المظهر'));
+      final primary = Theme.of(t.element(find.byType(AccountScreen)))
+          .extension<WexPalette>()!
+          .primary;
+      expect(fill(t, 'system'), primary);
+      expect(fill(t, 'dark'), isNot(primary));
+      final label = t.widget<Text>(find.text('حسب النظام'));
+      expect(label.style!.color, const Color(0xFFFFFFFF));
+
+      await t.tap(seg('dark'));
+      await t.pumpAndSettle();
+      expect(fill(t, 'dark'), primary);
+      expect(fill(t, 'system'), isNot(primary));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('wex_theme_mode'), 'dark');
+    });
+
+    testWidgets('a saved choice is restored', (t) async {
+      await pumpAccount(t, prefs: {'wex_theme_mode': 'light'});
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('المظهر'));
+      final primary = Theme.of(t.element(find.byType(AccountScreen)))
+          .extension<WexPalette>()!
+          .primary;
+      expect(fill(t, 'light'), primary);
     });
   });
 }

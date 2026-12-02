@@ -18,6 +18,7 @@ import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import 'account_widgets.dart';
 import 'developer_credit.dart';
+import 'theme_segmented.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -118,7 +119,7 @@ class AccountScreen extends ConsumerWidget {
           ]),
           const SizedBox(height: 24),
           const _GroupTitle(Ar.appearance),
-          const _ThemeModePicker(),
+          const ThemeSegmented(),
           const SizedBox(height: 24),
           const _GroupTitle('الدعم والسياسات'),
           _Group(chevron: chevron, items: [
@@ -238,30 +239,4 @@ class _Group extends StatelessWidget {
           ]),
         ),
       );
-}
-
-/// System / light / dark, persisted locally.
-class _ThemeModePicker extends ConsumerWidget {
-  const _ThemeModePicker();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(themeModeProvider);
-    const options = [
-      (ThemeMode.system, Ar.themeSystem),
-      (ThemeMode.light, Ar.themeLight),
-      (ThemeMode.dark, Ar.themeDark),
-    ];
-    return Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final (m, label) in options)
-        ChoiceChip(
-          label: Text(label),
-          selected: mode == m,
-          labelStyle: WexText.body.copyWith(
-              color: mode == m ? context.wex.onInverse : context.wex.text,
-              fontWeight: FontWeight.w500),
-          onSelected: (_) => ref.read(themeModeProvider.notifier).set(m),
-        ),
-    ]);
-  }
 }
