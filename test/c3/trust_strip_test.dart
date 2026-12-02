@@ -99,7 +99,7 @@ void main() {
     for (final p in _api) {
       await t.tap(find.text(p.title));
     }
-    expect(opened, ['/returns', '/terms', '/delivery']);
+    expect(opened, ['/policy/returns', '/policy/terms', '/policy/delivery']);
   });
 
   testWidgets('without API points the owner defaults show', (t) async {

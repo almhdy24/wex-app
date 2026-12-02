@@ -11,8 +11,6 @@ import '../features/cart/cart_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
 import '../features/checkout/presentation/checkout_screen.dart';
 import '../features/compare/presentation/compare_screen.dart';
-import '../features/content/content_page_screen.dart';
-import '../features/content/faq_screen.dart';
 import '../features/errors/not_found_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/notifications/notifications_screen.dart';
@@ -154,13 +152,7 @@ List<RouteBase> _appRoutes() => [
       GoRoute(
           path: '/faq',
           parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (c, s) => _push(s, const FaqScreen())),
-      GoRoute(
-        path: '/pages/:slug',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (c, s) =>
-            _push(s, ContentPageScreen(slug: s.pathParameters['slug']!)),
-      ),
+          pageBuilder: (c, s) => _push(s, const PolicyScreen(slug: 'faq'))),
       GoRoute(
           path: '/login',
           parentNavigatorKey: rootNavigatorKey,

@@ -7,7 +7,8 @@ import '../../core/design/spacing.dart';
 import '../../core/network/app_config.dart';
 import '../../l10n/tr.dart';
 import '../../ui/icons.dart';
-import '../account/presentation/account_widgets.dart' show openPolicy;
+import '../account/presentation/account_widgets.dart'
+    show openPolicyRoute, policyRouteOf;
 
 /// Policy page a trust point opens when the server sent no `target`: returns, payment terms,
 /// delivery, in the order of the three default points.
@@ -25,9 +26,9 @@ List<TrustPoint> defaultTrustPoints() => [
 /// address, never an ellipsis). Each point opens its policy page (the URL comes from
 /// `policy_urls`); a cell is at least 44 dp tall.
 class TrustStrip extends ConsumerWidget {
-  /// Opens a policy URL (path or https link); tests replace it.
-  final void Function(String url) onOpen;
-  const TrustStrip({super.key, this.onOpen = openPolicy});
+  /// Opens a route (`/policy/<slug>`, the in-app reader) or an https link; tests replace it.
+  final void Function(String route)? onOpen;
+  const TrustStrip({super.key, this.onOpen});
 
   static IconData _icon(String key, int i) => switch (key) {
         'lock' || 'price_lock' => LucideIcons.lock,
@@ -66,10 +67,18 @@ class TrustStrip extends ConsumerWidget {
                   label: points[i].title,
                   excludeSemantics: true,
                   child: InkWell(
-                    onTap: () => onOpen(config.policyUrl(
-                        points[i].target.isEmpty
-                            ? _fallbackTargets[i % 3]
-                            : points[i].target)),
+                    onTap: () {
+                      final route = policyRouteOf(
+                          config,
+                          points[i].target.isEmpty
+                              ? _fallbackTargets[i % 3]
+                              : points[i].target);
+                      if (route == null) return;
+                      final custom = onOpen;
+                      custom != null
+                          ? custom(route)
+                          : openPolicyRoute(context, ref, route);
+                    },
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 44),
                       child: Padding(

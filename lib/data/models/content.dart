@@ -48,29 +48,3 @@ class HomeSection {
         limit: ((j['limit'] ?? 10) as num).round(),
       );
 }
-
-class FaqItem {
-  final int id;
-  final String question;
-  final String answer;
-  const FaqItem(
-      {required this.id, required this.question, required this.answer});
-  factory FaqItem.fromJson(Map<String, dynamic> j) => FaqItem(
-        id: (j['id'] ?? 0) as int,
-        question: (j['question'] ?? '').toString(),
-        answer: (j['answer'] ?? '').toString(),
-      );
-}
-
-class ContentPage {
-  final String slug;
-  final String title;
-  final String body;
-  const ContentPage(
-      {required this.slug, required this.title, required this.body});
-  factory ContentPage.fromJson(Map<String, dynamic> j) => ContentPage(
-        slug: (j['slug'] ?? '').toString(),
-        title: (j['title'] ?? '').toString(),
-        body: (j['body'] ?? '').toString(),
-      );
-}

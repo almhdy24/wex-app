@@ -12,8 +12,8 @@ import '../../../core/design/spacing.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/app_config.dart';
 import '../../../core/strings.dart';
-import '../../../core/utils/launchers.dart';
 import '../../../ui/app_sheet.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/buttons.dart';
@@ -24,11 +24,16 @@ import '../../product/presentation/product_providers.dart'
 import 'account_controllers.dart';
 import 'developer_credit.dart' show externalLinkOpenerProvider;
 
-/// Policies shown in the account list: icon, label, key in `policy_urls`.
+/// Pages shown in the Support list: icon, label, page slug. A row is hidden when `/pages/overrides`
+/// says its page is not published (see [activePagesProvider]).
 const policies = <(IconData, String, String)>[
+  (LucideIcons.circleHelp, Ar.faq, 'faq'),
+  (LucideIcons.truck, Ar.deliveryPage, 'delivery'),
+  (LucideIcons.undo2, Ar.returns, 'returns'),
   (LucideIcons.fileText, Ar.terms, 'terms'),
   (LucideIcons.shieldCheck, Ar.privacy, 'privacy'),
-  (LucideIcons.undo2, Ar.returns, 'returns'),
+  (LucideIcons.phone, Ar.contactUs, 'contact'),
+  (LucideIcons.info, Ar.aboutPage, 'about'),
 ];
 
 /// A policy URL from /app-config: a path (`/terms`) on the store site or a full https link.
@@ -40,22 +45,28 @@ String? resolvePolicyUrl(String raw, {String origin = Env.origin}) {
   return null;
 }
 
-/// Browser path (home trust strip, links to other sites).
-void openPolicy(String raw) {
-  final url = resolvePolicyUrl(raw);
-  if (url != null) unawaited(openUrl(url));
+/// Page slug for [kind] (a page slug, or a `policy_urls` key whose link points at one).
+String? policySlugOf(AppConfig config, String kind) =>
+    policySlugs.contains(kind)
+        ? kind
+        : policySlugFor(config.policyUrl(kind), origin: Env.origin);
+
+/// Where tapping [kind] goes: `/policy/<slug>` (the in-app reader), or the https link from
+/// /app-config when it points at another site; null when there is nowhere to go.
+String? policyRouteOf(AppConfig config, String kind) {
+  final slug = policySlugOf(config, kind);
+  if (slug != null) return '/policy/$slug';
+  return resolvePolicyUrl(config.policyUrl(kind));
 }
 
-/// Account rows: a policy on the store site opens in the in-app reader (cached copy, works
-/// offline once opened); a link to another site opens in the browser.
-void openPolicyPage(BuildContext context, WidgetRef ref, String raw) {
-  final slug = policySlugFor(raw, origin: Env.origin);
-  if (slug != null) {
-    unawaited(context.push('/policy/$slug'));
-    return;
+/// Opens [route] from [policyRouteOf]: the reader in the app, other sites in the browser.
+void openPolicyRoute(BuildContext context, WidgetRef ref, String? route) {
+  if (route == null) return;
+  if (route.startsWith('/')) {
+    unawaited(context.push(route));
+  } else {
+    unawaited(ref.read(externalLinkOpenerProvider)(route));
   }
-  final url = resolvePolicyUrl(raw);
-  if (url != null) unawaited(ref.read(externalLinkOpenerProvider)(url));
 }
 
 /// Shown while the account waits for deletion; one tap cancels it.

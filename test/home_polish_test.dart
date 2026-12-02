@@ -304,7 +304,8 @@ void main() {
       await t.tap(find.text(points[0].title));
       await t.tap(find.text(points[1].title));
       await t.tap(find.text(points[2].title));
-      expect(opened, ['/returns', '/terms', 'https://example.com/delivery']);
+      // every point opens the in-app reader; policy_urls only decides the slug
+      expect(opened, ['/policy/returns', '/policy/terms', '/policy/delivery']);
     });
 
     test('app-config parsing keeps the target and the sub line', () {

@@ -156,10 +156,6 @@ final cartQuoteProvider =
     return null;
   }
 });
-final faqProvider = FutureProvider.autoDispose(
-    (ref) => ref.read(contentRepositoryProvider).faq());
-final pageProvider = FutureProvider.autoDispose.family(
-    (ref, String slug) => ref.read(contentRepositoryProvider).page(slug));
 
 final pushRepositoryProvider =
     Provider((ref) => PushRepository(ref.read(serverTimeApiProvider)));

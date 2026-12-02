@@ -17,12 +17,16 @@ import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/features/account/presentation/account_screen.dart';
 import 'package:wex_app/features/account/presentation/developer_credit.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
+import 'package:wex_app/features/policies/data/policy_repository.dart';
 
 import 'package:wex_app/ui/icons.dart';
 
 import '../../support/harness.dart';
 
 AppConfig _config = const AppConfig();
+
+/// What `/pages/overrides` answers (null = unknown / offline).
+Set<String>? _active;
 
 class _ConfigRepo extends AppConfigRepository {
   @override
@@ -58,6 +62,7 @@ List<Override> overrides({
         opened?.add(url);
       }),
       shopProvider.overrideWith((ref) => Future<Shop>.error('no shop')),
+      activePagesProvider.overrideWith((ref) async => _active),
       appConfigProvider
           .overrideWith((ref) => AppConfigController(_ConfigRepo())),
       authControllerProvider.overrideWith((ref) =>
@@ -269,7 +274,7 @@ void headerTests() {
 
 /// Like [pumpAccount] but with the routes the rows push to; they render a marker text.
 Future<GoRouter> pumpRouted(WidgetTester t,
-    {bool signedIn = false, RecordingAuth? auth}) async {
+    {bool signedIn = false, RecordingAuth? auth, List<String>? opened}) async {
   SharedPreferences.setMockInitialValues({});
   Widget marker(String name) => Scaffold(body: Text('route:$name'));
   final router = GoRouter(routes: [
@@ -282,11 +287,15 @@ Future<GoRouter> pumpRouted(WidgetTester t,
       '/policy/terms',
       '/policy/privacy',
       '/policy/returns',
+      '/policy/faq',
+      '/policy/delivery',
+      '/policy/contact',
+      '/policy/about',
     ])
       GoRoute(path: r, builder: (c, s) => marker(r)),
   ]);
   await t.pumpWidget(ProviderScope(
-    overrides: overrides(signedIn: signedIn, auth: auth),
+    overrides: overrides(signedIn: signedIn, auth: auth, opened: opened),
     child: MaterialApp.router(
       routerConfig: router,
       theme: buildWexTheme(brightness: Brightness.light),
@@ -369,17 +378,49 @@ void loggedInTests() {
 
 void policyRowTests() {
   group('area 7: policy rows', () {
-    testWidgets('a policy link to another site still opens the browser',
+    testWidgets('the stored page wins over a policy_urls link to another site',
         (t) async {
       _config = const AppConfig(policyUrls: {'terms': 'https://example.org/t'});
       addTearDown(() => _config = const AppConfig());
       final opened = <String>[];
-      await pumpAccount(t, opened: opened);
-      await t.pumpAndSettle();
+      await pumpRouted(t, opened: opened);
       await scrollTo(t, find.text(Ar.terms));
       await t.tap(find.text(Ar.terms));
       await t.pumpAndSettle();
-      expect(opened, ['https://example.org/t']);
+      expect(find.text('route:/policy/terms'), findsOneWidget);
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('all seven page rows show while /pages/overrides is unknown',
+        (t) async {
+      _active = null;
+      await pumpRouted(t);
+      for (final l in [
+        Ar.faq,
+        Ar.deliveryPage,
+        Ar.returns,
+        Ar.terms,
+        Ar.privacy,
+        Ar.contactUs,
+        Ar.aboutPage,
+      ]) {
+        await scrollTo(t, find.text(l));
+        expect(find.text(l), findsOneWidget, reason: l);
+      }
+    });
+
+    testWidgets('a row whose page is not published is hidden', (t) async {
+      _active = {'terms', 'privacy', 'faq'};
+      addTearDown(() => _active = null);
+      await pumpRouted(t);
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text(Ar.terms));
+      expect(find.text(Ar.terms), findsOneWidget);
+      expect(find.text(Ar.privacy), findsOneWidget);
+      expect(find.text(Ar.faq), findsOneWidget);
+      expect(find.text(Ar.returns), findsNothing);
+      expect(find.text(Ar.deliveryPage), findsNothing);
+      expect(find.text(Ar.aboutPage), findsNothing);
     });
 
     for (final (row, slug) in [

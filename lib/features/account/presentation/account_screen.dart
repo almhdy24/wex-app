@@ -17,6 +17,7 @@ import '../../../ui/app_sheet.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/scroll_divider_bar.dart';
+import '../../policies/data/policy_repository.dart' show activePagesProvider;
 import 'account_widgets.dart';
 import 'developer_credit.dart';
 import 'theme_segmented.dart';
@@ -51,6 +52,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final auth = ref.watch(authControllerProvider);
     final shop = ref.watch(shopProvider).valueOrNull;
     final config = ref.watch(appConfigProvider.select((s) => s.config));
+    final activePages = ref.watch(activePagesProvider).valueOrNull;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final chevron = rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight;
 
@@ -154,17 +156,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 'تواصل معنا عبر واتساب',
                 () => openWhatsApp(shop!.whatsapp)
               ),
-            (
-              LucideIcons.circleHelp,
-              'الأسئلة الشائعة',
-              () => context.push('/faq')
-            ),
             for (final p in policies)
-              (
-                p.$1,
-                p.$2,
-                () => openPolicyPage(context, ref, config.policyUrl(p.$3))
-              ),
+              if (activePages == null || activePages.contains(p.$3))
+                (
+                  p.$1,
+                  p.$2,
+                  () =>
+                      openPolicyRoute(context, ref, policyRouteOf(config, p.$3))
+                ),
           ]),
           if (auth.isAuthenticated) ...[
             const SizedBox(height: 24),
