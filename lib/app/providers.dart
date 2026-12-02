@@ -8,6 +8,7 @@ import '../core/design/theme_mode_controller.dart';
 import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
 import '../core/network/connectivity_service.dart';
+import '../core/network/net_diagnostics.dart';
 import '../data/models/cart_quote.dart';
 import '../data/models/order.dart' show OrderListItem;
 import '../data/models/product.dart';
@@ -48,12 +49,18 @@ final zonesProvider =
 final crashReporterProvider =
     Provider<CrashReporter>((ref) => const NoopCrashReporter());
 
+/// Test seam: a stand-in for the reachability probe (null = the real GET /health probe).
+final apiProbeProvider = Provider<ApiProbe?>((ref) => null);
+
 /// checking / online / limited / offline, probed against our own API (GET /health), plus the
 /// slow flag. Fed by every API call; the first probe runs at start and never blocks the UI.
 final connectivityProvider =
     StateNotifierProvider<ConnectivityService, NetState>((ref) {
-  final n = ConnectivityService(apiHealthProbe(Env.apiBase));
+  final diag = ref.read(netDiagnosticsProvider.notifier);
+  final n = ConnectivityService(ref.read(apiProbeProvider) ??
+      apiHealthProbe(Env.apiBase, onEvent: diag.record));
   final api = ref.read(serverTimeApiProvider);
+  api.onNetEvent = diag.record;
   api.onReachability =
       (online) => online ? n.reportResponse() : n.reportTransportFailure();
   api.onSlow = n.reportSlow;

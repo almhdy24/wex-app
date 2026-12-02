@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/env.dart';
 import '../../app/providers.dart';
+import '../../core/network/net_diagnostics.dart';
 import '../../core/network/connectivity_service.dart';
+import '../../core/design/palette.dart';
 import '../../core/strings.dart';
 import '../../core/utils/launchers.dart';
 import '../../ui/app_banner.dart';
@@ -49,11 +52,37 @@ BannerSpec? pickBanner({
 
 /// The banner slot of the tab shell: a plain layout child directly above the bottom nav
 /// (no overlay, no Positioned). Renders nothing, and takes no height, when no banner applies.
+/// Closed-testing switch (`--dart-define=SHOW_AUTH_DEBUG=true`); off in production. Test seam.
+final showNetDebugProvider = Provider<bool>((ref) => Env.showAuthDebug);
+
 class AppBannerSlot extends ConsumerWidget {
   const AppBannerSlot({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final banner = _banner(context, ref);
+    if (!ref.watch(showNetDebugProvider)) return banner;
+    final diag = ref.watch(netDiagnosticsProvider);
+    if (diag == null) return banner;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      banner,
+      Container(
+        width: double.infinity,
+        color: context.wex.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(diag.line,
+              key: const Key('net-debug-line'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.wex.label),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _banner(BuildContext context, WidgetRef ref) {
     final net = ref.watch(connectivityProvider);
     final cfg = ref.watch(appConfigProvider);
     final dismissals = ref.watch(bannerDismissalsProvider.notifier);
