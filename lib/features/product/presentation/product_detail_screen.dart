@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/env.dart';
 import '../../../app/providers.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/spacing.dart';
@@ -31,6 +30,7 @@ import '../../compare/presentation/compare_controller.dart' show isComparable;
 import '../../compare/presentation/compare_widgets.dart';
 import '../../wishlist/presentation/wishlist_heart.dart';
 import '../domain/product_meta.dart';
+import '../domain/product_share.dart';
 import 'product_gallery.dart';
 import 'product_providers.dart';
 import 'product_widgets.dart';
@@ -61,24 +61,10 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _allSpecs = false;
   final _addKey = GlobalKey();
-  final _priceKey = GlobalKey();
-  final _scroll = ScrollController();
-
-  /// True once the main price has scrolled out of view (the sticky bar then shows it).
-  final _priceOut = ValueNotifier<bool>(false);
-
-  void _onScroll() {
-    final box = _priceKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached) return;
-    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    _priceOut.value = bottom < top;
-  }
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
     // Recently viewed: remember the product once it is loaded (device only).
     ref.listenManual(productDetailProvider(widget.slug), (_, next) {
       final p = next.valueOrNull;
@@ -91,8 +77,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   @override
   void dispose() {
-    _scroll.dispose();
-    _priceOut.dispose();
     super.dispose();
   }
 
@@ -164,28 +148,22 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         WishlistHeart(product: p.toListItem(), onImage: false),
         const CartAction(),
       ]),
-      bottomBar: ValueListenableBuilder<bool>(
-        valueListenable: _priceOut,
-        builder: (context, out, _) => StickyAddBar(
-          ctaKey: _addKey,
-          label: p.isOutOfStock
-              ? 'غير متوفر'
-              : (inCart ? 'تمت الإضافة · عرض السلة' : Ar.addToCart),
-          icon: p.isOutOfStock
-              ? null
-              : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
-          onPressed: p.isOutOfStock ? null : onCta,
-          price: p.priceSdg,
-          showPrice: out,
-          onWhatsApp: shop != null && shop.whatsapp.isNotEmpty
-              ? () => openWhatsApp(shop.whatsapp,
-                  text:
-                      'مرحبًا، أريد الاستفسار عن: ${t.full}\n${Env.origin}/products/${p.slug}')
-              : null,
-        ),
+      bottomBar: StickyAddBar(
+        ctaKey: _addKey,
+        label: p.isOutOfStock
+            ? 'غير متوفر'
+            : (inCart ? 'تمت الإضافة · عرض السلة' : Ar.addToCart),
+        icon: p.isOutOfStock
+            ? null
+            : (inCart ? LucideIcons.arrowLeft : LucideIcons.shoppingBag),
+        onPressed: p.isOutOfStock ? null : onCta,
+        price: p.priceSdg,
+        onWhatsApp: shop != null && shop.whatsapp.isNotEmpty
+            ? () => openWhatsApp(shop.whatsapp,
+                text: productInquiryText(t.full, p.slug))
+            : null,
       ),
       body: ListView(
-        controller: _scroll,
         padding: AppScaffold.listPadding(context, extra: 24),
         children: [
           // 1. Gallery: 4:3 cover; thumbnails up to 5 photos, dots only above 5.
@@ -213,7 +191,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           const SizedBox(height: 12),
           // 3. Price + price note. The sticky bar shows the price once this scrolls away.
           Wrap(
-              key: _priceKey,
               spacing: 8,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,

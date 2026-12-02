@@ -27,6 +27,8 @@ const Map<String, String> kStrings = {
   'product.ask': 'استفسر عبر واتساب',
   'product.priceNote':
       'السعر قابل للتغيير حتى إتمام الطلب، ثم يُثبَّت لمدة {duration}.',
+  'product.askDevice': 'اسأل عن الجهاز',
+  'product.askMessage': 'مرحبًا، أريد الاستفسار عن: {name}',
   'product.priceNote.short': 'السعر قابل للتغيير حتى إتمام الطلب.',
   'product.section.condition': 'حالة الجهاز',
   'product.section.specs': 'المواصفات',

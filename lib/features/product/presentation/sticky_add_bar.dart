@@ -9,21 +9,22 @@ import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../../../ui/money_text.dart';
 
-/// Minimum CTA width (dp); the price is dropped before the CTA gets narrower.
-const double kCtaMinWidth = 160;
+/// Width of the price slot (dp). The price scales down inside it, so a long price never moves
+/// the other controls.
+const double kPriceSlotWidth = 92;
 
-/// Sticky bottom bar of the product screen:
-/// [48 px WhatsApp icon button][price, only once the main price scrolled out of view][CTA].
-/// The CTA label is one line scaled down (never cut). Enabled = primary fill with its own
-/// contrast text (ink on the light-blue primary in dark mode); disabled = surface2 fill with
-/// muted text, visibly different from enabled in both modes.
+/// Sticky bottom bar of the product screen, one fixed layout:
+/// [48 dp WhatsApp button (only with a shop number)][price, small][CTA].
+/// Nothing depends on the length of the price or on the scroll position: the price slot has a fixed
+/// width (the price scales down inside it) and the CTA takes the rest. The CTA label is one line
+/// scaled down (never cut). Enabled = primary fill with its own contrast text; disabled = surface2
+/// fill with muted text, visibly different from enabled in both modes.
 class StickyAddBar extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
   final VoidCallback? onWhatsApp;
-  final int? price;
-  final bool showPrice;
+  final int price;
   final Key? ctaKey;
   const StickyAddBar({
     super.key,
@@ -31,49 +32,38 @@ class StickyAddBar extends StatelessWidget {
     this.icon,
     this.onPressed,
     this.onWhatsApp,
-    this.price,
-    this.showPrice = false,
+    required this.price,
     this.ctaKey,
   });
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
-        const gap = 12.0;
-        final wa = onWhatsApp != null ? 48 + gap : 0.0;
-        // Room left for a price once the CTA keeps its minimum width.
-        final room = c.maxWidth - wa - kCtaMinWidth - gap;
-        final withPrice = showPrice && price != null && room >= 88;
-        return Row(children: [
-          if (onWhatsApp != null) ...[
-            IconSquareButton(
-              icon: LucideIcons.messageCircle,
-              semanticLabel: tr('product.ask'),
-              size: 48,
-              iconColor: WexColors.whatsapp,
-              onPressed: onWhatsApp,
-            ),
-            const SizedBox(width: gap),
-          ],
-          if (withPrice) ...[
-            Flexible(
-                flex: 2,
-                child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: MoneyText(price!,
-                        style: WexText.body
-                            .copyWith(fontWeight: FontWeight.w700)))),
-            const SizedBox(width: gap),
-          ],
-          Expanded(
-            flex: 3,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: kCtaMinWidth),
-              child: StickyCta(
-                  key: ctaKey, label: label, icon: icon, onPressed: onPressed),
-            ),
-          ),
-        ]);
-      });
+  Widget build(BuildContext context) {
+    const gap = 12.0;
+    return Row(children: [
+      if (onWhatsApp != null) ...[
+        IconSquareButton(
+          icon: LucideIcons.messageCircle,
+          semanticLabel: tr('product.askDevice'),
+          size: 48,
+          iconColor: WexColors.whatsapp,
+          onPressed: onWhatsApp,
+        ),
+        const SizedBox(width: gap),
+      ],
+      SizedBox(
+        width: kPriceSlotWidth,
+        child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: MoneyText(price,
+                style: WexText.priceM.copyWith(fontSize: 14, height: 20 / 14))),
+      ),
+      const SizedBox(width: gap),
+      Expanded(
+        child: StickyCta(
+            key: ctaKey, label: label, icon: icon, onPressed: onPressed),
+      ),
+    ]);
+  }
 }
 
 /// The CTA button itself: 52 px, label scaled to fit on one line.

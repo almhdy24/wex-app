@@ -30,7 +30,6 @@ class _Repo extends AppConfigRepository {
 Future<void> _pumpBar(WidgetTester t,
     {required Brightness brightness,
     VoidCallback? onPressed,
-    bool showPrice = false,
     double scale = 2.0,
     double width = 320}) async {
   t.view.physicalSize = Size(width, 640);
@@ -51,7 +50,6 @@ Future<void> _pumpBar(WidgetTester t,
           onPressed: onPressed,
           onWhatsApp: () {},
           price: 99999999,
-          showPrice: showPrice,
         ),
       ),
     ),
@@ -64,8 +62,7 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       testWidgets('CTA label fully visible at 320dp, scale $scale, ${b.name}',
           (t) async {
-        await _pumpBar(t,
-            brightness: b, scale: scale, onPressed: () {}, showPrice: true);
+        await _pumpBar(t, brightness: b, scale: scale, onPressed: () {});
         expect(t.takeException(), isNull);
         final label = find.text('أضف إلى السلة');
         expect(label, findsOneWidget);
@@ -73,7 +70,7 @@ void main() {
         expect(w.maxLines, 1);
         expect(w.overflow, isNot(TextOverflow.ellipsis));
         final cta = t.getRect(find.byType(StickyCta));
-        expect(cta.width, greaterThanOrEqualTo(kCtaMinWidth));
+        expect(cta.width, greaterThanOrEqualTo(110));
         final text = t.getRect(label);
         expect(text.left, greaterThanOrEqualTo(cta.left));
         expect(text.right, lessThanOrEqualTo(cta.right));
@@ -123,17 +120,10 @@ void main() {
     expect(fill(), WexColors.sunken);
   });
 
-  testWidgets('price in the bar only when asked (main price scrolled out)',
+  testWidgets('the bar always shows the price, small, beside the CTA',
       (t) async {
     await _pumpBar(t,
         brightness: Brightness.light, scale: 1.0, onPressed: () {});
-    expect(find.textContaining('99,999,999', findRichText: true), findsNothing);
-    await _pumpBar(t,
-        brightness: Brightness.light,
-        scale: 1.0,
-        width: 400,
-        onPressed: () {},
-        showPrice: true);
     expect(
         find.textContaining('99,999,999', findRichText: true), findsOneWidget);
   });
