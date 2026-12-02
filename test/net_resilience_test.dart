@@ -105,18 +105,30 @@ void main() {
       });
     });
 
-    test('Retry-After on a 429 is honoured, and capped at 15 s', () {
+    test('Retry-After on a 429 within 15 s is honoured', () {
       fakeAsync((fa) {
         final a = ScriptedAdapter((o, n) async => n == 1
             ? _status(429, headers: {
-                'retry-after': ['120']
+                'retry-after': ['12']
               })
             : ScriptedAdapter.json(200, _ok(1)));
         final c = _client(a);
-        _run(fa, () => c.get('/orders'), const Duration(seconds: 14));
+        _run(fa, () => c.get('/orders'), const Duration(seconds: 11));
         expect(a.requests.length, 1);
         fa.elapse(const Duration(seconds: 2));
         expect(a.requests.length, 2);
+      });
+    });
+
+    test('Retry-After above 15 s is not retried (the wait is surfaced)', () {
+      fakeAsync((fa) {
+        final a = ScriptedAdapter((o, n) async => _status(503, headers: {
+              'retry-after': ['120']
+            }));
+        final c = _client(a);
+        final r = _run(fa, () => c.get('/orders'), const Duration(seconds: 60));
+        expect(a.requests.length, 1);
+        expect(r.error, isA<ApiException>());
       });
     });
 

@@ -244,7 +244,14 @@ class ApiClient {
             f is RateLimitedFailure ||
             (f is ServerFailure &&
                 const {502, 503, 504}.contains(f.statusCode));
-        if (!transient || attempt >= maxRetries) {
+        final asked = switch (f) {
+          ServerFailure(:final retryAfter) => retryAfter,
+          RateLimitedFailure(:final retryAfter) => retryAfter,
+          _ => null,
+        };
+        // A server that asks for more than 15 s is told "no": the caller shows the wait.
+        final tooLong = asked != null && asked > maxRetryAfter;
+        if (!transient || tooLong || attempt >= maxRetries) {
           // Reported once per logical request, not once per attempt.
           if (f is NetworkFailure) {
             onReachability?.call(false);
@@ -268,9 +275,7 @@ class ApiClient {
       RateLimitedFailure(:final retryAfter) => retryAfter,
       _ => null,
     };
-    if (asked != null) {
-      return asked > maxRetryAfter ? maxRetryAfter : asked;
-    }
+    if (asked != null) return asked;
     final base = retryBackoff[attempt].inMilliseconds;
     final factor = 1 + jitter * (2 * _random.nextDouble() - 1);
     return Duration(milliseconds: (base * factor).round());

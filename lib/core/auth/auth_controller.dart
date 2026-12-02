@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Directory;
+import 'dart:io' show Directory, Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -26,8 +26,11 @@ final serverTimeApiProvider = Provider<ApiClient>((ref) => ApiClient(
     snapshots: SnapshotReader(),
     cache: SwrCache(
         version: '${Env.appVersion}+v$kDiskCacheFormat',
-        disk: FileSwrDisk(() async => Directory(
-            '${(await getApplicationSupportDirectory()).path}/swr')))));
+        // Widget tests run in a fake-async zone where real file I/O never completes.
+        disk: Platform.environment.containsKey('FLUTTER_TEST')
+            ? null
+            : FileSwrDisk(() async => Directory(
+                '${(await getApplicationSupportDirectory()).path}/swr')))));
 
 /// This device's FCM token (set by the push service once known); sent with /auth/logout.
 final pushTokenProvider = StateProvider<String?>((ref) => null);

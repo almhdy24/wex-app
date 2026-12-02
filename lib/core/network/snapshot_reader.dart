@@ -12,8 +12,8 @@ import 'api_envelope.dart';
 ///  - brands.json      = GET /brands
 ///  - shop.json        = GET /shop
 ///  - products-top.json = GET /products?sort=newest&page=1 (first 12 items, default listing)
-///  - home.json        = `data: {home_hero: [...], home_strip: [...]}`, the GET /promotions
-///                       `data` per placement
+///  - home.json        = GET /home-sections as `data`, plus top-level `promotions`
+///                       (GET /promotions, items carry `placement`); the app reads `promotions`
 class SnapshotReader {
   static const supportedVersion = 1;
   static const maxTopItems = 12;
@@ -68,8 +68,13 @@ class SnapshotReader {
       if (at == null) return null;
       var data = j['data'];
       if (name == 'home') {
-        data = data is Map ? data['${query!['placement']}'] : null;
-        if (data == null) return null;
+        // Top-level `promotions` (GET /promotions, all placements); keep the asked placement.
+        final all = j['promotions'];
+        if (all is! List) return null;
+        data = [
+          for (final p in all)
+            if (p is Map && p['placement'] == query!['placement']) p
+        ];
       }
       if (name == 'products-top' && data is List) {
         final n = int.tryParse('${query?['per_page'] ?? maxTopItems}')!;

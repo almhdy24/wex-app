@@ -102,16 +102,45 @@ void main() {
       expect((env.data! as List).length, 8);
     });
 
-    test('promotions read their placement out of home.json', () async {
+    test('promotions come from home.json top-level promotions, by placement',
+        () async {
       final c = _client(_server(503, {
-        'home': _snap({
-          'home_hero': [1],
-          'home_strip': [2]
-        })
+        'home': {
+          ..._snap([]),
+          'promotions': [
+            {'id': 1, 'placement': 'home_hero'},
+            {'id': 2, 'placement': 'home_strip'},
+          ]
+        }
       }, []));
+      final env =
+          await c.get('/promotions', query: {'placement': 'home_strip'});
+      expect(env.data, [
+        {'id': 2, 'placement': 'home_strip'}
+      ]);
+    });
+
+    test(
+        'maintenance (503 SERVICE_UNAVAILABLE + Retry-After 60) reads the snapshot',
+        () async {
+      final a = ScriptedAdapter((o, n) async {
+        if (o.uri.path.startsWith('/snapshots/')) {
+          return ScriptedAdapter.json(200, _snap({'name': 'Wex'}));
+        }
+        return ScriptedAdapter.json(503, {
+          'success': false,
+          'error': {'code': 'SERVICE_UNAVAILABLE', 'message': 'x'}
+        }, headers: {
+          'retry-after': ['60']
+        });
+      });
+      var busy = 0;
+      final c = _client(a)..onServerBusy = () => busy++;
+      expect((await c.get('/shop')).data, {'name': 'Wex'});
+      expect(busy, 1, reason: 'the banner says server busy');
       expect(
-          (await c.get('/promotions', query: {'placement': 'home_strip'})).data,
-          [2]);
+          a.requests.where((r) => !r.uri.path.contains('snapshots')).length, 1,
+          reason: '60 s is above the 15 s cap: no retry loop');
     });
 
     test('a 4xx answer never reads a snapshot', () async {
