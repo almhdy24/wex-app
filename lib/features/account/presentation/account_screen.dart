@@ -179,7 +179,12 @@ class _GroupTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: context.wex.label),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 14,
+                height: 20 / 14,
+                fontWeight: FontWeight.w600,
+                color: context.wex.muted)),
       );
 }
 
@@ -202,14 +207,15 @@ class _Group extends StatelessWidget {
           color: context.wex.surface,
           child: Column(children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const Divider(indent: 68),
+              if (i > 0) const Divider(indent: 64),
               InkWell(
                 onTap: items[i].$3,
                 child: SizedBox(
-                  height: 56,
+                  height: 64,
                   child: Row(children: [
                     const SizedBox(width: 12),
                     Container(
+                      key: const ValueKey('row-icon'),
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(

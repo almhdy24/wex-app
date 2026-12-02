@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,8 @@ import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/features/account/presentation/account_screen.dart';
 import 'package:wex_app/features/account/presentation/developer_credit.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
+
+import 'package:wex_app/ui/icons.dart';
 
 import '../../support/harness.dart';
 
@@ -74,6 +78,7 @@ Future<void> scrollTo(WidgetTester t, Finder f) async {
 
 void main() {
   themeTests();
+  rowTests();
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {
@@ -161,5 +166,65 @@ void themeTests() {
           .primary;
       expect(fill(t, 'light'), primary);
     });
+  });
+}
+
+double _lum(Color c) {
+  double ch(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+
+double _contrast(Color a, Color b) {
+  final x = _lum(a), y = _lum(b);
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+}
+
+void rowTests() {
+  group('area 3: rows and section labels', () {
+    testWidgets('rows are 64 dp with a 40 dp icon container', (t) async {
+      await pumpAccount(t, signedIn: true);
+      for (final label in ['طلباتي', 'المفضلة', 'الإشعارات']) {
+        final row =
+            find.ancestor(of: find.text(label), matching: find.byType(InkWell));
+        expect(t.getSize(row.first).height, 64, reason: label);
+      }
+      final icons = find.byKey(const ValueKey('row-icon'));
+      expect(icons, findsWidgets);
+      for (final e in icons.evaluate()) {
+        expect(t.getSize(find.byWidget(e.widget)), const Size(40, 40));
+      }
+    });
+
+    testWidgets('the chevron sits on the end side (left in RTL)', (t) async {
+      await pumpAccount(t, signedIn: true);
+      final row = find
+          .ancestor(of: find.text('طلباتي'), matching: find.byType(InkWell))
+          .first;
+      final chevron = find.descendant(
+          of: row, matching: find.byIcon(LucideIcons.chevronLeft));
+      expect(chevron, findsOneWidget);
+      expect(
+          find.descendant(
+              of: row, matching: find.byIcon(LucideIcons.chevronRight)),
+          findsNothing);
+      expect(t.getCenter(chevron).dx,
+          lessThan(t.getCenter(find.text('طلباتي')).dx));
+    });
+
+    for (final b in [Brightness.light, Brightness.dark]) {
+      testWidgets('section labels: 14 sp semibold, contrast >= 4.5 ($b)',
+          (t) async {
+        await pumpScreen(t, const AccountScreen(),
+            overrides: overrides(), brightness: b);
+        await t.pump(const Duration(milliseconds: 100));
+        final style = t.widget<Text>(find.text('نشاطي')).style!;
+        expect(style.fontSize, 14);
+        expect(style.fontWeight, FontWeight.w600);
+        final p = Theme.of(t.element(find.byType(AccountScreen)))
+            .extension<WexPalette>()!;
+        expect(_contrast(style.color!, p.bg), greaterThanOrEqualTo(4.5));
+      });
+    }
   });
 }
