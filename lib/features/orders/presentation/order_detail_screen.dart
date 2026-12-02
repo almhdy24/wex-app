@@ -35,7 +35,7 @@ import '../domain/order_summary.dart';
 import '../domain/order_timeline.dart';
 import '../domain/proof_upload.dart';
 import 'order_actions.dart';
-import 'orders_screen.dart' show statusKind, statusText;
+import 'orders_screen.dart' show statusKind;
 import 'upload_status.dart';
 
 /// Someone else's order, or one that no longer exists (an old notification): a short message
@@ -301,10 +301,7 @@ class _Header extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Row(children: [
-          StatusPill(
-              order.statusLabel.isEmpty
-                  ? statusText(order.status)
-                  : order.statusLabel,
+          StatusPill(resolveStatusLabel(order.statusLabel, order.status),
               kind: statusKind(order.status)),
           const SizedBox(width: 12),
           if (date != null) Flexible(child: DateText(date)),
@@ -518,6 +515,7 @@ class _Timeline extends StatelessWidget {
       deliveryType: order.deliveryType,
       paymentState: order.payment.state,
       events: order.timeline,
+      statusLabel: order.statusLabel,
     );
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

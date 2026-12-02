@@ -65,8 +65,6 @@ StatusKind statusKind(OrderStatus s) => switch (s) {
       _ => StatusKind.neutral,
     };
 
-String statusText(OrderStatus s) => orderStatusLabel(s);
-
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
   @override
@@ -223,9 +221,7 @@ class _OrderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lines = order.linesCount > 0 ? order.linesCount : order.itemsCount;
     final others = lines - 1;
-    final label = order.statusLabel.isEmpty
-        ? statusText(order.status)
-        : order.statusLabel;
+    final label = resolveStatusLabel(order.statusLabel, order.status);
     final expired = order.status == OrderStatus.expired ||
         order.status == OrderStatus.cancelled;
 

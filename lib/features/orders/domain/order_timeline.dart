@@ -12,7 +12,8 @@ class TimelineStep {
   const TimelineStep(this.key, this.label, this.state, {this.at, this.note});
 }
 
-/// Status wording shared by the pill and the timeline (one list for app, web and API).
+/// The ONE fallback table for status wording (equal to docs/contracts/order-statuses.json of
+/// wex-api; pinned by test). Used only when the API sent no `status_label`.
 String orderStatusLabel(OrderStatus s) => switch (s) {
       OrderStatus.pendingPayment => tr('order.status.awaiting_payment'),
       OrderStatus.paymentReview => tr('order.status.receipt_submitted'),
@@ -24,6 +25,10 @@ String orderStatusLabel(OrderStatus s) => switch (s) {
       OrderStatus.expired => tr('order.status.expired'),
       OrderStatus.unknown => '—',
     };
+
+/// The label to show: the API's `status_label` when present, otherwise the fallback table.
+String resolveStatusLabel(String? apiLabel, OrderStatus s) =>
+    (apiLabel ?? '').trim().isEmpty ? orderStatusLabel(s) : apiLabel!.trim();
 
 const _created = 'تم استلام الطلب';
 const _rejectedNote = 'تم رفض الإشعار. ارفع إشعارًا جديدًا قبل انتهاء المهلة.';
@@ -41,7 +46,12 @@ List<TimelineStep> buildOrderTimeline({
   required String deliveryType,
   required PaymentState paymentState,
   required List<TimelineEvent> events,
+  String? statusLabel,
 }) {
+  // The API's wording wins for the step that is the order's current status.
+  String lab(OrderStatus s) =>
+      s == status ? resolveStatusLabel(statusLabel, s) : orderStatusLabel(s);
+
   final first = events.isEmpty ? null : events.first;
   final last = events.isEmpty ? null : events.last;
   final created = TimelineStep('created', _created, TimelineState.done,
@@ -50,7 +60,7 @@ List<TimelineStep> buildOrderTimeline({
   if (status == OrderStatus.cancelled || status == OrderStatus.expired) {
     return [
       created,
-      TimelineStep(status.name, orderStatusLabel(status), TimelineState.failed,
+      TimelineStep(status.name, lab(status), TimelineState.failed,
           at: last?.createdAt,
           note: (last?.note ?? '').isEmpty ? null : last!.note),
     ];
@@ -64,14 +74,14 @@ List<TimelineStep> buildOrderTimeline({
 
   final TimelineStep payment;
   if (paid) {
-    payment = TimelineStep(
-        'payment', orderStatusLabel(OrderStatus.confirmed), TimelineState.done);
+    payment =
+        TimelineStep('payment', lab(OrderStatus.confirmed), TimelineState.done);
   } else if (status == OrderStatus.paymentReview) {
-    payment = TimelineStep('payment',
-        orderStatusLabel(OrderStatus.paymentReview), TimelineState.current);
+    payment = TimelineStep(
+        'payment', lab(OrderStatus.paymentReview), TimelineState.current);
   } else {
-    payment = TimelineStep('payment',
-        orderStatusLabel(OrderStatus.pendingPayment), TimelineState.current,
+    payment = TimelineStep(
+        'payment', lab(OrderStatus.pendingPayment), TimelineState.current,
         note: paymentState == PaymentState.rejected ? _rejectedNote : null);
   }
 
@@ -84,12 +94,11 @@ List<TimelineStep> buildOrderTimeline({
       TimelineState.current,
     _ => TimelineState.upcoming,
   };
-  final fulfil =
-      TimelineStep('fulfilment', orderStatusLabel(fulfilStatus), fulfilState);
+  final fulfil = TimelineStep('fulfilment', lab(fulfilStatus), fulfilState);
 
   final done = TimelineStep(
       'completed',
-      orderStatusLabel(OrderStatus.completed),
+      lab(OrderStatus.completed),
       status == OrderStatus.completed
           ? TimelineState.done
           : TimelineState.upcoming,
