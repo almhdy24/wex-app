@@ -104,20 +104,14 @@ class AppConfig {
     if (raw is! List) return const [];
     final out = <TrustPoint>[];
     for (final e in raw) {
-      if (e is String && e.trim().isNotEmpty) {
-        out.add(TrustPoint(e.trim(), '', ''));
-      } else if (e is Map) {
-        final title =
-            (e['title'] ?? e['title_ar'] ?? e['label'] ?? '').toString().trim();
-        if (title.isEmpty) continue;
-        out.add(TrustPoint(
-            title,
-            (e['body'] ?? e['sub'] ?? e['body_ar'] ?? e['text'] ?? '')
-                .toString()
-                .trim(),
-            (e['icon'] ?? '').toString().trim(),
-            (e['target'] ?? '').toString().trim()));
-      }
+      if (e is! Map || e['active'] == false) continue;
+      final title = (e['title'] ?? '').toString().trim();
+      if (title.isEmpty) continue;
+      out.add(TrustPoint(
+          title,
+          (e['sub'] ?? '').toString().trim(),
+          (e['icon'] ?? '').toString().trim(),
+          (e['target'] ?? '').toString().trim()));
     }
     return out.take(3).toList();
   }

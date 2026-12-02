@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
-import '../../core/network/app_config.dart';
-import '../../l10n/tr.dart';
 import '../../ui/icons.dart';
 import '../account/presentation/account_widgets.dart'
     show openPolicyRoute, policyRouteOf;
@@ -14,14 +12,7 @@ import '../account/presentation/account_widgets.dart'
 /// delivery, in the order of the three default points.
 const _fallbackTargets = ['returns', 'terms', 'delivery'];
 
-/// The owner's three points, used when `/app-config` sends none: returns, payment, delivery.
-List<TrustPoint> defaultTrustPoints() => [
-      TrustPoint(tr('trust.returns'), '', 'shield-check', 'returns'),
-      TrustPoint(tr('trust.payment'), '', 'landmark', 'terms'),
-      TrustPoint(tr('trust.delivery'), '', 'truck', 'delivery'),
-    ];
-
-/// 3-up trust strip from `/app-config` `trust_points` (the owner's defaults when it sends none).
+/// 3-up trust strip from `/app-config` `trust_points`. Renders nothing (no gap) when the server sends none.
 /// Three equal-height cells: icon and the TITLE only, on one line scaled to fit (no subtitle, no
 /// address, never an ellipsis). Each point opens its policy page (the URL comes from
 /// `policy_urls`); a cell is at least 44 dp tall.
@@ -46,8 +37,8 @@ class TrustStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(appConfigProvider.select((s) => s.config));
-    final points =
-        config.trustPoints.isEmpty ? defaultTrustPoints() : config.trustPoints;
+    final points = config.trustPoints;
+    if (points.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       child: Container(

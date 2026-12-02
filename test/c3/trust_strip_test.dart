@@ -102,10 +102,23 @@ void main() {
     expect(opened, ['/policy/returns', '/policy/terms', '/policy/delivery']);
   });
 
-  testWidgets('without API points the owner defaults show', (t) async {
+  testWidgets('without API points nothing renders and no gap is left',
+      (t) async {
     await _pump(t, const AppConfig());
-    expect(find.text('عاين الجهاز عند الاستلام'), findsOneWidget);
-    expect(find.text('الدفع بالتحويل البنكي'), findsOneWidget);
-    expect(find.text('استلام من المحل أو توصيل'), findsOneWidget);
+    expect(find.text('عاين الجهاز عند الاستلام'), findsNothing);
+    expect(find.text('الدفع بالتحويل البنكي'), findsNothing);
+    expect(find.text('استلام من المحل أو توصيل'), findsNothing);
+    expect(find.byType(InkWell), findsNothing);
+    expect(t.getSize(find.byType(TrustStrip)), Size.zero);
+  });
+
+  test('inactive points are dropped by the parser', () {
+    final c = AppConfig.fromJson({
+      'trust_points': [
+        {'icon': 'truck', 'title': 'a', 'active': false},
+        {'icon': 'truck', 'title': 'b', 'active': true},
+      ]
+    });
+    expect(c.trustPoints.map((p) => p.title), ['b']);
   });
 }
