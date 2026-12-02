@@ -13,6 +13,11 @@ const Map<String, String> kStrings = {
   'home.request.title': 'لم تجد الجهاز الذي تريده؟',
   'home.request.body':
       'أخبرنا بمواصفاتك وميزانيتك عبر واتساب، ونعرض عليك ما يتوفر.',
+  'home.store.title': 'المتجر',
+  'home.store.call': 'اتصل',
+  'home.store.whatsapp': 'واتساب',
+  'home.store.map': 'الخريطة',
+  'home.store.request': 'لم تجد جهازك؟ اطلبه عبر واتساب.',
   'home.request.cta': 'تواصل عبر واتساب',
   'product.addToCart': 'أضف إلى السلة',
   'product.alert': 'تنبيه السعر',

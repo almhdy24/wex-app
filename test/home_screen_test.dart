@@ -14,6 +14,7 @@ import 'package:wex_app/features/app_gate/app_config_controller.dart';
 import 'package:wex_app/features/home/home_screen.dart';
 import 'package:wex_app/features/product/data/product_data.dart';
 import 'package:wex_app/features/product/presentation/product_providers.dart';
+import 'package:wex_app/ui/icons.dart';
 
 import 'support/harness.dart';
 
@@ -111,7 +112,8 @@ void main() {
     expect(find.text('الأقسام'), findsNothing); // only one category qualifies
     expect(find.text('ما شاهدته مؤخرًا'), findsNothing);
     expect(find.text('وصل حديثًا'), findsOneWidget);
-    expect(find.text('لم تجد الجهاز الذي تريده؟'), findsOneWidget);
+    expect(find.text('لم تجد جهازك؟ اطلبه عبر واتساب.'), findsOneWidget);
+    expect(find.text('لم تجد الجهاز الذي تريده؟'), findsNothing);
   });
 
   testWidgets('full home: order and plural sublabels', (t) async {
@@ -133,7 +135,7 @@ void main() {
       y('أجهزة مستوردة'),
       y('وصل حديثًا'),
       y('ما شاهدته مؤخرًا'),
-      y('لم تجد الجهاز الذي تريده؟'),
+      y('لم تجد جهازك؟ اطلبه عبر واتساب.'),
     ];
     for (var i = 1; i < order.length; i++) {
       expect(order[i], greaterThan(order[i - 1]), reason: 'section $i');
@@ -148,5 +150,24 @@ void main() {
     await _pump(t, counts: {'laptop': 1, 'phone': 1});
     expect(find.text('أجهزة مستوردة'), findsNothing);
     expect(find.text('الأقسام'), findsOneWidget);
+  });
+
+  testWidgets('WhatsApp appears once on the home screen: the store card',
+      (t) async {
+    await _pump(t, counts: {
+      'laptop': 1,
+      'phone': 1
+    }, promos: const [
+      _promo,
+      Promotion(
+          id: 2,
+          placement: 'home_hero',
+          title: 'لم تجد ما تبحث عنه؟',
+          actionType: PromoAction.whatsapp)
+    ]);
+    expect(find.byIcon(LucideIcons.messageCircle), findsOneWidget);
+    expect(find.text('واتساب'), findsOneWidget);
+    expect(find.text('لم تجد ما تبحث عنه؟'), findsNothing);
+    expect(find.text('لم تجد الجهاز الذي تريده؟'), findsNothing);
   });
 }

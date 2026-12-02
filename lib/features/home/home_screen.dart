@@ -4,32 +4,27 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart' show serverTimeApiProvider;
-import '../../core/design/colors.g.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
 import '../../core/design/typography.dart';
 import '../../core/format/plural.dart';
-import '../../core/format/store_status.dart';
 import '../../core/strings.dart';
-import '../../core/utils/launchers.dart';
 import '../../data/models/product.dart';
-import '../../data/models/shop.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../l10n/tr.dart';
 import '../../ui/app_scaffold.dart';
 import '../../ui/brand_logo.dart';
-import '../../ui/buttons.dart';
 import '../../ui/cart_action.dart';
 import '../../ui/icons.dart';
 import '../../ui/notif_action.dart';
 import '../../ui/section_header.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/states.dart';
-import '../../ui/tag.dart';
 import '../product/presentation/product_widgets.dart';
 import '../promotions/promo_actions.dart';
 import '../promotions/promo_carousel.dart';
 import 'product_rail.dart';
+import 'store_card.dart';
 import 'trust_strip.dart';
 
 final featuredProvider = FutureProvider.autoDispose((ref) => ref
@@ -154,19 +149,14 @@ class HomeScreen extends ConsumerWidget {
                       topGap: 24,
                       minItems: 2,
                       excludeIds: {
-                        for (final p
-                            in featured.valueOrNull?.items ??
-                                const <ProductListItem>[])
+                        for (final p in featured.valueOrNull?.items ??
+                            const <ProductListItem>[])
                           p.id
                       })),
+              // The store card is last and the only WhatsApp entry on the home screen.
               if (shop != null) ...[
                 const SizedBox(height: 24),
-                _StoreCard(shop: shop)
-              ],
-              // Request-a-device card: always last.
-              if (shop != null && shop.whatsapp.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                _HelpRow(whatsapp: shop.whatsapp),
+                StoreCard(shop: shop)
               ],
             ],
           ),
@@ -317,115 +307,4 @@ class _RailSkeleton extends StatelessWidget {
           Expanded(child: SkeletonBox(height: 260, radius: Radii.card)),
         ]),
       );
-}
-
-class _HelpRow extends StatelessWidget {
-  final String whatsapp;
-  const _HelpRow({required this.whatsapp});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Material(
-          color: context.wex.surface,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.card),
-              side: BorderSide(color: context.wex.line)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.card),
-            onTap: () => openWhatsApp(whatsapp, text: 'مرحبًا، أبحث عن جهاز.'),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                const Icon(LucideIcons.messageCircle,
-                    size: 28, color: WexColors.whatsapp),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(Ar.homeRequestTitle,
-                            style: WexText.body
-                                .copyWith(fontWeight: FontWeight.w600)),
-                        Text(Ar.homeRequestBody, style: context.wex.bodyS),
-                      ]),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      );
-}
-
-class _StoreCard extends StatelessWidget {
-  final Shop shop;
-  const _StoreCard({required this.shop});
-  @override
-  Widget build(BuildContext context) {
-    final hours = shop.storeHours;
-    final status =
-        hours == null ? null : storeStatus(DateTime.now().toUtc(), hours);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.wex.surface,
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: context.wex.line),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('المتجر', style: WexText.titleM),
-          if (shop.address.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(LucideIcons.mapPin, size: 20, color: context.wex.muted),
-              const SizedBox(width: 8),
-              Expanded(child: Text(shop.address, style: WexText.body)),
-            ]),
-          ],
-          if (shop.workingHours.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(LucideIcons.clock, size: 20, color: context.wex.muted),
-              const SizedBox(width: 8),
-              Expanded(child: Text(shop.workingHours, style: WexText.body)),
-            ]),
-          ],
-          if (status != null) ...[
-            const SizedBox(height: 12),
-            AppTag(status.text,
-                kind: status.isOpen ? TagKind.success : TagKind.neutral),
-          ],
-          const SizedBox(height: 16),
-          Row(children: [
-            if (shop.phone.isNotEmpty)
-              Expanded(
-                  child: SecondaryButton('اتصل بالمحل',
-                      icon: LucideIcons.phone,
-                      compact: true,
-                      onPressed: () => openDialer(shop.phone))),
-            if (shop.phone.isNotEmpty && shop.whatsapp.isNotEmpty)
-              const SizedBox(width: 8),
-            if (shop.whatsapp.isNotEmpty)
-              Expanded(
-                  child: SecondaryButton('واتساب',
-                      icon: LucideIcons.messageCircle,
-                      compact: true,
-                      onPressed: () => openWhatsApp(shop.whatsapp))),
-            if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty)
-              const SizedBox(width: 8),
-            if (shop.address.isNotEmpty || shop.shopMapLink.isNotEmpty)
-              Expanded(
-                child: SecondaryButton('الخريطة',
-                    icon: LucideIcons.map,
-                    compact: true,
-                    onPressed: () => shop.shopMapLink.isNotEmpty
-                        ? openUrl(shop.shopMapLink)
-                        : openMaps(shop.address)),
-              ),
-          ]),
-        ]),
-      ),
-    );
-  }
 }
