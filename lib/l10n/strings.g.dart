@@ -6,6 +6,9 @@ const Map<String, String> kStrings = {
   'home.sections.categories': 'الأقسام',
   'home.sections.latest': 'وصل حديثًا',
   'home.sections.recent': 'ما شاهدته مؤخرًا',
+  'trust.returns': 'عاين الجهاز عند الاستلام',
+  'trust.payment': 'الدفع بالتحويل البنكي',
+  'trust.delivery': 'استلام من المحل أو توصيل',
   'common.viewAll': 'عرض الكل',
   'home.request.title': 'لم تجد الجهاز الذي تريده؟',
   'home.request.body':

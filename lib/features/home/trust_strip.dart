@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
+import '../../core/network/app_config.dart';
+import '../../l10n/tr.dart';
 import '../../ui/icons.dart';
 import '../account/presentation/account_widgets.dart' show openPolicy;
 
@@ -11,8 +13,17 @@ import '../account/presentation/account_widgets.dart' show openPolicy;
 /// delivery, in the order of the three default points.
 const _fallbackTargets = ['returns', 'terms', 'delivery'];
 
-/// 3-up trust strip from `/app-config` `trust_points`. Each point opens its policy page (the
-/// URL comes from `policy_urls`); a point is at least 44 dp tall. Nothing is drawn without points.
+/// The owner's three points, used when `/app-config` sends none: returns, payment, delivery.
+List<TrustPoint> defaultTrustPoints() => [
+      TrustPoint(tr('trust.returns'), '', 'shield-check', 'returns'),
+      TrustPoint(tr('trust.payment'), '', 'landmark', 'terms'),
+      TrustPoint(tr('trust.delivery'), '', 'truck', 'delivery'),
+    ];
+
+/// 3-up trust strip from `/app-config` `trust_points` (the owner's defaults when it sends none).
+/// Three equal-height cells: icon and the TITLE only, on one line scaled to fit (no subtitle, no
+/// address, never an ellipsis). Each point opens its policy page (the URL comes from
+/// `policy_urls`); a cell is at least 44 dp tall.
 class TrustStrip extends ConsumerWidget {
   /// Opens a policy URL (path or https link); tests replace it.
   final void Function(String url) onOpen;
@@ -34,8 +45,8 @@ class TrustStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(appConfigProvider.select((s) => s.config));
-    final points = config.trustPoints;
-    if (points.isEmpty) return const SizedBox.shrink();
+    final points =
+        config.trustPoints.isEmpty ? defaultTrustPoints() : config.trustPoints;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       child: Container(
@@ -52,9 +63,7 @@ class TrustStrip extends ConsumerWidget {
               Expanded(
                 child: Semantics(
                   button: true,
-                  label: [points[i].title, points[i].body]
-                      .where((e) => e.isNotEmpty)
-                      .join('\u060C '),
+                  label: points[i].title,
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: () => onOpen(config.policyUrl(
@@ -65,21 +74,25 @@ class TrustStrip extends ConsumerWidget {
                       constraints: const BoxConstraints(minHeight: 44),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 12),
+                            horizontal: 4, vertical: 12),
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(_icon(points[i].icon, i),
                                   size: 22, color: context.wex.primary),
                               const SizedBox(height: 8),
-                              Text(points[i].title,
-                                  textAlign: TextAlign.center,
-                                  style: context.wex.label
-                                      .copyWith(color: context.wex.text)),
-                              if (points[i].body.isNotEmpty)
-                                Text(points[i].body,
-                                    textAlign: TextAlign.center,
-                                    style: context.wex.label),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(points[i].title,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      textAlign: TextAlign.center,
+                                      style: context.wex.label
+                                          .copyWith(color: context.wex.text)),
+                                ),
+                              ),
                             ]),
                       ),
                     ),
