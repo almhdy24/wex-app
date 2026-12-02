@@ -362,6 +362,8 @@ abstract final class Ar {
 
   // Theme setting
   static const appearance = 'المظهر';
+  static String get whatsappFallback => tr('checkout.whatsappFallback');
+  static String get whatsappHint => tr('checkout.whatsappHint');
   static String get uploadPreparing => tr('upload.preparing');
   static String uploadProgress(int percent) =>
       tr('upload.progress', {'percent': percent});

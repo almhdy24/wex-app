@@ -22,6 +22,7 @@ import '../../../core/utils/sudan_phone.dart';
 import '../../../data/models/cart_item.dart';
 import '../../../data/models/cart_quote.dart';
 import '../../../data/models/catalog_meta.dart';
+import '../../../data/models/shop.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/app_top_bar.dart';
@@ -33,6 +34,7 @@ import '../../../ui/states.dart';
 import '../../../ui/tag.dart';
 import '../../cart/cart_controller.dart';
 import '../domain/checkout_rules.dart';
+import '../domain/whatsapp_order.dart';
 import 'checkout_controller.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -52,6 +54,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _notesFocus = FocusNode();
   String? _phoneError, _addressError, _zoneError, _notesError;
   bool _summaryOpen = false;
+
+  /// The last order attempt could not reach the API: offer the WhatsApp fallback.
+  bool _unreachable = false;
 
   final _coupon = TextEditingController();
   final _couponFocus = FocusNode();
@@ -100,8 +105,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         .toList();
     if (items.isEmpty) return;
 
-    setState(
-        () => _phoneError = _addressError = _zoneError = _notesError = null);
+    setState(() {
+      _phoneError = _addressError = _zoneError = _notesError = null;
+      _unreachable = false;
+    });
     final ctrl = ref.read(checkoutControllerProvider.notifier);
     final result = await ctrl.submit(OrderRequest(
       orderType: _type,
@@ -119,6 +126,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return;
     }
     final f = result.failure!;
+    if (isUnreachable(f)) setState(() => _unreachable = true);
     final phoneErr = f.fieldError('contact_phone');
     final addrErr = f.fieldError('delivery_address');
     final zoneErr = f.fieldError('shipping_zone_id');
@@ -147,6 +155,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     } else {
       AppToast.failure(context, f, onRetry: _placeOrder);
     }
+  }
+
+  /// Opens WhatsApp with the order written out (shop number from the saved shop settings).
+  Future<void> _orderViaWhatsApp(
+      Shop shop, List<CartItem> cart, int total) async {
+    final text = whatsAppOrderMessage(
+        storeName: shop.name, items: cart, total: total, phone: _phone.text);
+    await ref.read(whatsAppOpenerProvider)(shop.whatsapp, text: text);
   }
 
   @override
@@ -199,6 +215,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           MoneyText.large(t.total, flex: true),
         ]),
         const SizedBox(height: 12),
+        if (_unreachable &&
+            shop != null &&
+            shop.whatsapp.trim().isNotEmpty) ...[
+          Text(Ar.whatsappHint,
+              key: const Key('whatsapp-fallback-hint'),
+              style: context.wex.bodyS),
+          const SizedBox(height: 8),
+          SecondaryButton(Ar.whatsappFallback,
+              key: const Key('whatsapp-fallback'),
+              icon: LucideIcons.messageCircle,
+              onPressed: () =>
+                  unawaited(_orderViaWhatsApp(shop, cart, t.total))),
+          const SizedBox(height: 8),
+        ],
         PrimaryButton(
           _type == 'delivery' ? Ar.confirmDelivery : Ar.confirmOrder,
           icon: LucideIcons.check,

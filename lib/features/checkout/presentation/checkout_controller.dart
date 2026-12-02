@@ -8,6 +8,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/strings.dart';
+import '../../../core/utils/launchers.dart';
 import '../../../data/models/cart_quote.dart';
 import '../../cart/cart_controller.dart';
 import '../domain/checkout_rules.dart';
@@ -181,3 +182,8 @@ final checkoutControllerProvider =
     StateNotifierProvider.autoDispose<CheckoutController, CheckoutState>(
         (ref) =>
             CheckoutController(ref, ref.watch(idempotencyAttemptProvider)));
+
+/// Opens WhatsApp with a prefilled text (test seam; the real one is the url_launcher helper).
+final whatsAppOpenerProvider =
+    Provider<Future<void> Function(String number, {String? text})>(
+        (ref) => openWhatsApp);
