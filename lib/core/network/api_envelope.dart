@@ -14,6 +14,12 @@ class ApiEnvelope {
     this.meta,
   });
 
+  /// A 304 answer to a conditional GET: keep the copy you sent the validator for.
+  factory ApiEnvelope.notModified() => ApiEnvelope(
+      success: true, message: '', meta: const {'not_modified': true});
+
+  bool get isNotModified => meta?['not_modified'] == true;
+
   factory ApiEnvelope.fromJson(Map<String, dynamic> json) => ApiEnvelope(
         success: json['success'] == true,
         message: (json['message'] ?? '').toString(),

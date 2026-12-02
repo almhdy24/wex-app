@@ -1,141 +1,154 @@
 import 'dart:convert';
 
-/// A policy page as exported by the web store at `/policies/<slug>.json` (Arabic only here).
+/// A stored page as the API serves it: `GET /pages/{slug}?lang=ar|en`. The text is written in the
+/// admin; nothing of it lives in the app.
+class PolicyDocument {
+  final String slug;
+  final String title;
+  final String body;
+  final String effectiveDate;
+  final String updatedAt;
+  final String etag;
+
+  /// Language actually served (an English request may come back as 'ar').
+  final String lang;
+  const PolicyDocument({
+    required this.slug,
+    required this.title,
+    required this.body,
+    this.effectiveDate = '',
+    this.updatedAt = '',
+    this.etag = '',
+    this.lang = 'ar',
+  });
+
+  /// Throws [FormatException] when [data] is not a page.
+  factory PolicyDocument.fromJson(Object? data) {
+    if (data is! Map || data['body'] is! String || data['title'] is! String) {
+      throw const FormatException('not a page');
+    }
+    String s(String k) => data[k] is String ? data[k] as String : '';
+    return PolicyDocument(
+      slug: s('slug'),
+      title: s('title'),
+      body: s('body'),
+      effectiveDate: s('effective_date'),
+      updatedAt: s('updated_at'),
+      etag: s('etag'),
+      lang: s('lang') == 'en' ? 'en' : 'ar',
+    );
+  }
+
+  factory PolicyDocument.decode(String raw) =>
+      PolicyDocument.fromJson(jsonDecode(raw));
+
+  String encode() => jsonEncode({
+        'slug': slug,
+        'title': title,
+        'body': body,
+        'effective_date': effectiveDate,
+        'updated_at': updatedAt,
+        'etag': etag,
+        'lang': lang,
+      });
+
+  List<PolicyBlock> get blocks => parsePolicyBody(body);
+}
+
 sealed class PolicyBlock {
   const PolicyBlock();
 }
 
-final class PolicyParagraph extends PolicyBlock {
+/// `## text`
+final class PolicyHeading extends PolicyBlock {
   final String text;
-  const PolicyParagraph(this.text);
+  const PolicyHeading(this.text);
 }
 
+/// `### text` (an FAQ question)
+final class PolicySubheading extends PolicyBlock {
+  final String text;
+  const PolicySubheading(this.text);
+}
+
+/// Consecutive plain lines; a single newline is a line break.
+final class PolicyParagraph extends PolicyBlock {
+  final List<String> lines;
+  const PolicyParagraph(this.lines);
+  String get text => lines.join('\n');
+}
+
+/// Consecutive `- ` lines.
 final class PolicyList extends PolicyBlock {
   final List<String> items;
   const PolicyList(this.items);
 }
 
-/// Shop contact details (phone, WhatsApp, address, hours) filled from the shop profile.
-final class PolicyContact extends PolicyBlock {
-  const PolicyContact();
+/// A line that is exactly `{{delete_account_form}}`.
+final class PolicyDeleteForm extends PolicyBlock {
+  const PolicyDeleteForm();
 }
 
-class PolicySection {
-  final String heading;
-  final List<PolicyBlock> blocks;
-  const PolicySection(this.heading, this.blocks);
-}
+const deleteFormToken = '{{delete_account_form}}';
 
-class PolicyDocument {
-  final String slug;
-  final String title;
-  final String intro;
-  final String version;
-  final List<PolicySection> sections;
-  const PolicyDocument({
-    required this.slug,
-    required this.title,
-    required this.intro,
-    required this.version,
-    required this.sections,
-  });
-
-  /// Throws [FormatException] when [raw] is not a policy export.
-  factory PolicyDocument.parse(String raw) {
-    final j = jsonDecode(raw);
-    if (j is! Map || j['sections'] is! List || j['title'] is! Map) {
-      throw const FormatException('not a policy document');
-    }
-    String ar(Object? v) =>
-        v is Map && v['ar'] is String ? v['ar'] as String : '';
-    final sections = <PolicySection>[];
-    for (final s in (j['sections'] as List)) {
-      if (s is! Map) continue;
-      final blocks = <PolicyBlock>[];
-      for (final b in (s['blocks'] is List ? s['blocks'] as List : const [])) {
-        if (b is! Map) continue;
-        switch (b['type']) {
-          case 'p':
-            final t = ar(b['text']);
-            if (t.isNotEmpty) blocks.add(PolicyParagraph(t));
-          case 'list':
-            final items = [
-              for (final i
-                  in (b['items'] is List ? b['items'] as List : const []))
-                if (ar(i).isNotEmpty) ar(i)
-            ];
-            if (items.isNotEmpty) blocks.add(PolicyList(items));
-          case 'contact':
-            blocks.add(const PolicyContact());
-        }
-      }
-      sections.add(PolicySection(ar(s['heading']), blocks));
-    }
-    return PolicyDocument(
-      slug: j['slug'] is String ? j['slug'] as String : '',
-      title: ar(j['title']),
-      intro: ar(j['intro']),
-      version: j['version'] is String ? j['version'] as String : '',
-      sections: sections,
-    );
+/// Body format: `## ` heading, `### ` sub-heading, `- ` list item, blank line = new paragraph,
+/// single newline = line break, [deleteFormToken] alone on a line = the deletion entry.
+List<PolicyBlock> parsePolicyBody(String body) {
+  final out = <PolicyBlock>[];
+  var para = <String>[];
+  var items = <String>[];
+  void flush() {
+    if (para.isNotEmpty) out.add(PolicyParagraph(para));
+    if (items.isNotEmpty) out.add(PolicyList(items));
+    para = [];
+    items = [];
   }
 
-  /// Replaces `{{token}}` with [values]. A paragraph or list item that still has an unknown token
-  /// is left out rather than shown half-empty.
-  PolicyDocument resolve(Map<String, String> values) {
-    final re = RegExp(r'\{\{([a-z_]+)\}\}');
-    String? fill(String t) {
-      var ok = true;
-      final out = t.replaceAllMapped(re, (m) {
-        final v = values[m[1]];
-        if (v == null || v.trim().isEmpty) ok = false;
-        return v ?? '';
-      });
-      return ok ? out : null;
-    }
-
-    final out = <PolicySection>[];
-    for (final s in sections) {
-      final blocks = <PolicyBlock>[];
-      for (final b in s.blocks) {
-        switch (b) {
-          case PolicyParagraph():
-            final t = fill(b.text);
-            if (t != null) blocks.add(PolicyParagraph(t));
-          case PolicyList():
-            final items = <String>[];
-            for (final i in b.items) {
-              final t = fill(i);
-              if (t != null) items.add(t);
-            }
-            if (items.isNotEmpty) blocks.add(PolicyList(items));
-          case PolicyContact():
-            blocks.add(b);
-        }
+  for (final raw in body.replaceAll('\r\n', '\n').split('\n')) {
+    final line = raw.trimRight();
+    final t = line.trim();
+    if (t.isEmpty) {
+      flush();
+    } else if (t == deleteFormToken) {
+      flush();
+      out.add(const PolicyDeleteForm());
+    } else if (t.startsWith('### ')) {
+      flush();
+      out.add(PolicySubheading(t.substring(4).trim()));
+    } else if (t.startsWith('## ')) {
+      flush();
+      out.add(PolicyHeading(t.substring(3).trim()));
+    } else if (t.startsWith('- ')) {
+      if (para.isNotEmpty) {
+        out.add(PolicyParagraph(para));
+        para = [];
       }
-      out.add(PolicySection(s.heading, blocks));
+      items.add(t.substring(2).trim());
+    } else {
+      if (items.isNotEmpty) {
+        out.add(PolicyList(items));
+        items = [];
+      }
+      para.add(t);
     }
-    return PolicyDocument(
-      slug: slug,
-      title: title,
-      intro: fill(intro) ?? '',
-      version: version,
-      sections: out,
-    );
   }
+  flush();
+  return out;
 }
 
-/// Slugs the web exports at `/policies/<slug>.json`.
+/// The eight stored pages.
 const policySlugs = {
   'privacy',
   'terms',
   'returns',
   'delivery',
   'contact',
+  'faq',
   'delete-account',
+  'about',
 };
 
-/// `/terms`, `/privacy-policy` or a full link on [origin] -> export slug; null for anything else
+/// `/terms`, `/privacy-policy` or a full link on [origin] -> page slug; null for anything else
 /// (the caller then opens the link in the browser).
 String? policySlugFor(String raw, {required String origin}) {
   final u = raw.trim();

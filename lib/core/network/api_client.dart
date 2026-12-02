@@ -218,6 +218,7 @@ class ApiClient {
         final ok = await (refreshSession?.call() ?? Future.value(false));
         if (ok) continue;
       }
+      if (status == 304) return ApiEnvelope.notModified();
       final isJson = raw is Map;
       if (status < 200 || status >= 300 || !isJson) {
         throw ApiException(failureFromResponse(
@@ -241,8 +242,10 @@ class ApiClient {
 
   /// [refresh]: skip the stale-while-revalidate copy and ask the network (pull-to-refresh).
   Future<ApiEnvelope> get(String path,
-          {Map<String, Object?>? query, bool refresh = false}) =>
-      request('GET', path, query: query, refresh: refresh);
+          {Map<String, Object?>? query,
+          bool refresh = false,
+          Options? options}) =>
+      request('GET', path, query: query, refresh: refresh, options: options);
   Future<ApiEnvelope> post(String path, {Object? body, Options? options}) =>
       request('POST', path, body: body, options: options);
   Future<ApiEnvelope> patch(String path, {Object? body}) =>

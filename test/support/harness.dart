@@ -32,9 +32,11 @@ Future<void> pumpScreen(
   List<Override> overrides = const [],
   Brightness brightness = Brightness.light,
   Map<String, Object> prefs = const {},
+  List<RouteBase> routes = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final router = GoRouter(routes: [
+    ...routes,
     GoRoute(path: '/', builder: (c, s) => screen),
     GoRoute(
         path: '/login', builder: (c, s) => const Scaffold(body: Text('login'))),
