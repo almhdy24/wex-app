@@ -87,7 +87,7 @@ abstract final class AppToast {
   /// otherwise "التفاصيل" (a sheet with the copyable id) when the server gave a reference.
   static void failure(BuildContext? context, Failure failure,
       {VoidCallback? onRetry}) {
-    final ref = failure.reference;
+    final ref = failure.reference ?? failure.requestId;
     ToastAction? action;
     if (onRetry != null && failure.retryable) {
       action = ToastAction(Ar.retry, onRetry);

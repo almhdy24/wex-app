@@ -51,8 +51,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       case GoogleOutcome.cancelled:
         break;
       case GoogleOutcome.failed:
-        final f = auth.lastGoogleFailure;
-        AppToast.error(context, f?.message ?? Ar.googleFailed);
+        // Google itself did not give us an account or a token.
+        AppToast.error(context, Ar.googleFailed);
+      case GoogleOutcome.apiFailed:
+        // Google was fine; OUR API refused or was unreachable: its message, and the request
+        // id behind "التفاصيل" when it sent one.
+        AppToast.failure(
+            context, auth.lastGoogleFailure ?? const NetworkFailure(),
+            onRetry: () => unawaited(_google()));
     }
   }
 

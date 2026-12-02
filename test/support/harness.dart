@@ -81,8 +81,11 @@ class FakeAuth extends StateNotifier<AuthState> implements AuthController {
     if (verifyFailure != null) throw ApiException(verifyFailure!);
   }
 
+  /// What [signInWithGoogle] ends with (and [lastGoogleFailure] for [GoogleOutcome.apiFailed]).
+  GoogleOutcome googleOutcome = GoogleOutcome.cancelled;
+
   @override
-  Future<GoogleOutcome> signInWithGoogle() async => GoogleOutcome.cancelled;
+  Future<GoogleOutcome> signInWithGoogle() async => googleOutcome;
 
   @override
   Failure? lastGoogleFailure;

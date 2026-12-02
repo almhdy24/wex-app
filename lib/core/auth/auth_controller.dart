@@ -29,7 +29,43 @@ const googleServerClientId = String.fromEnvironment(
       '106015853692-ktr3bm0f597u8b7ad5dfimrps8ljna0t.apps.googleusercontent.com',
 );
 
-enum GoogleOutcome { ok, cancelled, failed }
+/// ok: signed in. cancelled: the customer closed the Google dialog. failed: GOOGLE side (no
+/// account, no ID token, plugin error): Google copy. apiFailed: Google gave a token but OUR API
+/// refused or could not be reached: the API's own message ([AuthController.lastGoogleFailure]).
+enum GoogleOutcome { ok, cancelled, failed, apiFailed }
+
+/// What the Google dialog produced.
+class GoogleToken {
+  final String? idToken;
+  final bool cancelled;
+  const GoogleToken.ok(String this.idToken) : cancelled = false;
+  const GoogleToken.cancelled()
+      : idToken = null,
+        cancelled = true;
+
+  /// Signed in on Google's side but no ID token came back.
+  const GoogleToken.none()
+      : idToken = null,
+        cancelled = false;
+}
+
+/// Gets an ID token from Google (platform plugin). Throws on a Google-side error.
+typedef GoogleTokenSource = Future<GoogleToken> Function();
+
+Future<GoogleToken> platformGoogleToken() async {
+  final google = GoogleSignIn(
+    serverClientId: googleServerClientId,
+    scopes: const ['email', 'profile'],
+  );
+  final account = await google.signIn();
+  if (account == null) return const GoogleToken.cancelled();
+  final id = (await account.authentication).idToken;
+  return id == null ? const GoogleToken.none() : GoogleToken.ok(id);
+}
+
+/// Test seam: the Google dialog.
+final googleTokenSourceProvider =
+    Provider<GoogleTokenSource>((ref) => platformGoogleToken);
 
 class AuthState {
   final User? user;
@@ -178,28 +214,36 @@ class AuthController extends StateNotifier<AuthState> {
   /// Failure of the last [signInWithGoogle] that ended in [GoogleOutcome.failed].
   Failure? lastGoogleFailure;
 
-  /// Native Google sign-in: obtains an ID token for the backend's web client.
+  /// Native Google sign-in in two separate steps, so the customer sees the right message:
+  ///  1. Google gives an ID token (any failure here is [GoogleOutcome.failed]);
+  ///  2. our API accepts it (any failure here is [GoogleOutcome.apiFailed], with
+  ///     [lastGoogleFailure] holding the API's own message and request id).
   Future<GoogleOutcome> signInWithGoogle() async {
     lastGoogleFailure = null;
-    final google = GoogleSignIn(
-      serverClientId: googleServerClientId,
-      scopes: const ['email', 'profile'],
-    );
+    final GoogleToken token;
     try {
-      final account = await google.signIn();
-      if (account == null) return GoogleOutcome.cancelled;
-      final auth = await account.authentication;
-      final idToken = auth.idToken;
-      if (idToken == null) return GoogleOutcome.failed;
-      await googleSignIn(idToken);
-      return state.isAuthenticated ? GoogleOutcome.ok : GoogleOutcome.failed;
-    } on ApiException catch (e) {
-      lastGoogleFailure = e.failure;
-      return GoogleOutcome.failed;
+      token = await _ref.read(googleTokenSourceProvider)();
     } catch (e, st) {
-      AppLog.w('google sign-in failed', e, st);
+      AppLog.w('google sign-in failed (Google side)', e, st);
       return GoogleOutcome.failed;
     }
+    if (token.cancelled) return GoogleOutcome.cancelled;
+    final idToken = token.idToken;
+    if (idToken == null) return GoogleOutcome.failed;
+    try {
+      await googleSignIn(idToken);
+    } on ApiException catch (e) {
+      lastGoogleFailure = e.failure;
+      return GoogleOutcome.apiFailed;
+    } catch (e, st) {
+      // The API answered with something we could not use (token was obtained: not a Google error).
+      AppLog.w('google sign-in failed (API side)', e, st);
+      lastGoogleFailure = UnknownFailure(newReference());
+      return GoogleOutcome.apiFailed;
+    }
+    if (state.isAuthenticated) return GoogleOutcome.ok;
+    lastGoogleFailure = UnknownFailure(newReference());
+    return GoogleOutcome.apiFailed;
   }
 
   /// Fresh Google ID token for re-authentication (account deletion), without signing in again.
