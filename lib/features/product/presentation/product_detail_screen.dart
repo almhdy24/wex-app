@@ -307,21 +307,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           _Step(2, Ar.howTo2),
           _Step(3, Ar.howTo3),
           _Step(4, Ar.howTo4, last: true),
-          // 10. Pickup and delivery.
+          // 10. Pickup and delivery: the return + sale callout sits directly under the heading.
+          const SizedBox(height: 24),
+          Text(Ar.sectionPickup, style: WexText.titleM),
+          const SizedBox(height: 8),
+          const ReturnCallout(),
           if (pickup.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Text(Ar.sectionPickup, style: WexText.titleM),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             for (final line in pickup)
               Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(line, style: WexText.body)),
           ],
-          // 11. Sale note.
-          const SizedBox(height: 16),
-          Text(Ar.saleNote, style: context.wex.bodyS),
-          const SizedBox(height: 8),
-          Text(Ar.returnNote, style: context.wex.bodyS),
           // 12. Related, then recently viewed.
           if (p.accessories.isNotEmpty) ...[
             const SizedBox(height: 24),

@@ -187,16 +187,14 @@ void main() {
     for (var i = 1; i < order.length; i++) {
       expect(order[i], greaterThan(order[i - 1]), reason: 'section $i order');
     }
-    // Returns policy: the return note sits directly under the sale note, and
-    // the how-to ends with inspection at receipt (no return window anywhere).
+    // Returns policy: the return note and the sale note share ONE callout under the pickup heading
+    // (own tests in test/c3/return_callout_test.dart), return rule first.
     final saleNote = find.text(Ar.saleNote, skipOffstage: false);
     final returnNote = find.text(Ar.returnNote, skipOffstage: false);
     expect(saleNote, findsOneWidget);
     expect(returnNote, findsOneWidget);
     expect(
-        t.getTopLeft(returnNote).dy, greaterThan(t.getBottomLeft(saleNote).dy));
-    expect(t.getTopLeft(returnNote).dy - t.getBottomLeft(saleNote).dy,
-        lessThan(24));
+        t.getTopLeft(saleNote).dy, greaterThan(t.getBottomLeft(returnNote).dy));
     expect(Ar.returnNote,
         'عاين الجهاز عند الاستلام. إذا ظهر فيه عيب تقني واضح يُرد إليك المبلغ فورًا، ولا إرجاع بعد الاستلام.');
     expect(find.text('عاين جهازك عند الاستلام من المحل أو عبر التوصيل.'),

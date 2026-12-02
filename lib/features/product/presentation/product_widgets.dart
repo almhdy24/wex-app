@@ -435,3 +435,43 @@ class _RailItem extends StatelessWidget {
     );
   }
 }
+
+/// ONE callout for the return rule and the sale note: shield icon, brand-tint card, two short
+/// lines in a strong text colour at 14 sp (the owner's texts, unchanged).
+class ReturnCallout extends StatelessWidget {
+  const ReturnCallout({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final wex = context.wex;
+    final style = WexText.body.copyWith(
+        fontSize: 14,
+        height: 22 / 14,
+        color: wex.isDark ? wex.onPrimarySoft : wex.text);
+    return Container(
+      key: const ValueKey('return-callout'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: wex.primarySoft,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: wex.primaryLine),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(LucideIcons.shieldCheck, size: 22, color: wex.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(Ar.returnNote, style: style),
+            const SizedBox(height: 8),
+            Text(Ar.saleNote, style: style),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
