@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/env.dart';
 import '../../../core/auth/auth_controller.dart';
@@ -17,9 +18,11 @@ import '../../../ui/app_sheet.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
+import '../../policies/domain/policy_document.dart';
 import '../../product/presentation/product_providers.dart'
     show shareServiceProvider;
 import 'account_controllers.dart';
+import 'developer_credit.dart' show externalLinkOpenerProvider;
 
 /// Policies shown in the account list: icon, label, key in `policy_urls`.
 const policies = <(IconData, String, String)>[
@@ -37,9 +40,22 @@ String? resolvePolicyUrl(String raw, {String origin = Env.origin}) {
   return null;
 }
 
+/// Browser path (home trust strip, links to other sites).
 void openPolicy(String raw) {
   final url = resolvePolicyUrl(raw);
   if (url != null) unawaited(openUrl(url));
+}
+
+/// Account rows: a policy on the store site opens in the in-app reader (cached copy, works
+/// offline once opened); a link to another site opens in the browser.
+void openPolicyPage(BuildContext context, WidgetRef ref, String raw) {
+  final slug = policySlugFor(raw, origin: Env.origin);
+  if (slug != null) {
+    unawaited(context.push('/policy/$slug'));
+    return;
+  }
+  final url = resolvePolicyUrl(raw);
+  if (url != null) unawaited(ref.read(externalLinkOpenerProvider)(url));
 }
 
 /// Shown while the account waits for deletion; one tap cancels it.

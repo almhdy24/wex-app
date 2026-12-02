@@ -18,6 +18,7 @@ import '../features/home/home_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
+import '../features/policies/presentation/policy_screen.dart';
 import '../features/product/presentation/product_detail_screen.dart';
 import '../features/wishlist/presentation/wishlist_screen.dart';
 
@@ -145,6 +146,11 @@ List<RouteBase> _appRoutes() => [
           path: '/push-preferences',
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => _push(s, const PushPreferencesScreen())),
+      GoRoute(
+          path: '/policy/:slug',
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (c, s) =>
+              _push(s, PolicyScreen(slug: s.pathParameters['slug'] ?? ''))),
       GoRoute(
           path: '/faq',
           parentNavigatorKey: rootNavigatorKey,

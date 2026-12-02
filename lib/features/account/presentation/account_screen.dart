@@ -160,7 +160,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               () => context.push('/faq')
             ),
             for (final p in policies)
-              (p.$1, p.$2, () => openPolicy(config.policyUrl(p.$3))),
+              (
+                p.$1,
+                p.$2,
+                () => openPolicyPage(context, ref, config.policyUrl(p.$3))
+              ),
           ]),
           if (auth.isAuthenticated) ...[
             const SizedBox(height: 24),

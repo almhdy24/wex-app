@@ -11,6 +11,7 @@ import 'package:wex_app/core/auth/auth_controller.dart';
 import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/core/design/theme.dart';
 import 'package:wex_app/core/network/app_config.dart';
+import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/features/account/presentation/account_screen.dart';
@@ -21,11 +22,13 @@ import 'package:wex_app/ui/icons.dart';
 
 import '../../support/harness.dart';
 
+AppConfig _config = const AppConfig();
+
 class _ConfigRepo extends AppConfigRepository {
   @override
-  Future<AppConfig> cached() async => const AppConfig();
+  Future<AppConfig> cached() async => _config;
   @override
-  Future<AppConfig> load() async => const AppConfig();
+  Future<AppConfig> load() async => _config;
 }
 
 const _user = User(
@@ -84,6 +87,7 @@ void main() {
   rowTests();
   headerTests();
   loggedInTests();
+  policyRowTests();
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {
@@ -270,7 +274,15 @@ Future<GoRouter> pumpRouted(WidgetTester t,
   Widget marker(String name) => Scaffold(body: Text('route:$name'));
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (c, s) => const AccountScreen()),
-    for (final r in ['/account/delete', '/login', '/orders', '/wishlist'])
+    for (final r in [
+      '/account/delete',
+      '/login',
+      '/orders',
+      '/wishlist',
+      '/policy/terms',
+      '/policy/privacy',
+      '/policy/returns',
+    ])
       GoRoute(path: r, builder: (c, s) => marker(r)),
   ]);
   await t.pumpWidget(ProviderScope(
@@ -352,5 +364,36 @@ void loggedInTests() {
       expect(auth.logouts, 1);
       expect(find.byKey(const ValueKey('logout-sheet')), findsNothing);
     });
+  });
+}
+
+void policyRowTests() {
+  group('area 7: policy rows', () {
+    testWidgets('a policy link to another site still opens the browser',
+        (t) async {
+      _config = const AppConfig(policyUrls: {'terms': 'https://example.org/t'});
+      addTearDown(() => _config = const AppConfig());
+      final opened = <String>[];
+      await pumpAccount(t, opened: opened);
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text(Ar.terms));
+      await t.tap(find.text(Ar.terms));
+      await t.pumpAndSettle();
+      expect(opened, ['https://example.org/t']);
+    });
+
+    for (final (row, slug) in [
+      (Ar.terms, 'terms'),
+      (Ar.privacy, 'privacy'),
+      (Ar.returns, 'returns'),
+    ]) {
+      testWidgets('$row opens the in-app reader (/policy/$slug)', (t) async {
+        await pumpRouted(t);
+        await scrollTo(t, find.text(row));
+        await t.tap(find.text(row));
+        await t.pumpAndSettle();
+        expect(find.text('route:/policy/$slug'), findsOneWidget);
+      });
+    }
   });
 }
