@@ -13,18 +13,40 @@ import '../../../core/design/typography.dart';
 import '../../../core/strings.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../ui/app_scaffold.dart';
-import '../../../ui/app_top_bar.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
+import '../../../ui/scroll_divider_bar.dart';
 import 'account_widgets.dart';
 import 'developer_credit.dart';
 import 'theme_segmented.dart';
 
-class AccountScreen extends ConsumerWidget {
+class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends ConsumerState<AccountScreen> {
+  final _scroll = ScrollController();
+  final _scrolled = ValueNotifier<bool>(false);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(
+        () => _scrolled.value = _scroll.hasClients && _scroll.offset > 0.5);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _scrolled.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final shop = ref.watch(shopProvider).valueOrNull;
     final config = ref.watch(appConfigProvider.select((s) => s.config));
@@ -32,8 +54,10 @@ class AccountScreen extends ConsumerWidget {
     final chevron = rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight;
 
     return AppScaffold(
-      appBar: const AppTopBar(title: 'حسابي', showBack: false),
+      appBar: ScrollDividerBar(
+          title: 'حسابي', showBack: false, scrolled: _scrolled),
       body: ListView(
+        controller: _scroll,
         padding: AppScaffold.listPadding(context, top: 8),
         children: [
           if (auth.user?.deletionScheduledAt != null) ...[

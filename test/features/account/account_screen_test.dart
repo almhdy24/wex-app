@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/auth/auth_controller.dart';
+import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/core/network/app_config.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
@@ -79,6 +79,7 @@ Future<void> scrollTo(WidgetTester t, Finder f) async {
 void main() {
   themeTests();
   rowTests();
+  headerTests();
   group('area 1: activity section', () {
     testWidgets('the section is called نشاطي and holds the three rows',
         (t) async {
@@ -226,5 +227,34 @@ void rowTests() {
         expect(_contrast(style.color!, p.bg), greaterThanOrEqualTo(4.5));
       });
     }
+  });
+}
+
+void headerTests() {
+  group('area 4: sticky header', () {
+    testWidgets('solid, no divider at the top; divider once scrolled',
+        (t) async {
+      await pumpAccount(t);
+      const divider = ValueKey('header-divider');
+      expect(find.text('حسابي'), findsOneWidget);
+      expect(find.byKey(divider), findsNothing);
+
+      // The header is opaque and the list starts below it (never behind the title).
+      final bar = find.ancestor(
+          of: find.text('حسابي'), matching: find.byType(Material));
+      final m = t.widget<Material>(bar.first);
+      expect(m.color!.a, 1.0);
+      expect(t.getTopLeft(find.byType(ListView)).dy,
+          greaterThanOrEqualTo(t.getBottomLeft(find.text('حسابي')).dy));
+
+      await t.drag(find.byType(ListView), const Offset(0, -150));
+      await t.pumpAndSettle();
+      expect(find.byKey(divider), findsOneWidget);
+      expect(t.getSize(find.byKey(divider)).height, 1);
+
+      await t.drag(find.byType(ListView), const Offset(0, 400));
+      await t.pumpAndSettle();
+      expect(find.byKey(divider), findsNothing);
+    });
   });
 }
