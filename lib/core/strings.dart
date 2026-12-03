@@ -24,7 +24,7 @@ abstract final class Ar {
   static const catAccessories = 'الملحقات';
   static const notFoundTitle = 'لم تجد ما تبحث عنه؟';
   static const notFoundBody =
-      'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.';
+      'راسلنا على واتساب، ويساعدك الدعم في إيجاد الجهاز المناسب.';
   static String get contactWhatsapp => tr('home.request.cta');
   static const callStore = 'اتصل بالمحل';
   static const openMaps = 'الموقع على الخريطة';
@@ -48,7 +48,7 @@ abstract final class Ar {
   static String get whatsappInquiry => tr('product.ask');
   static String get share => tr('product.share');
   static const compare = 'مقارنة';
-  static const priceMayChange = 'السعر قابل للتغيير حتى تأكيد الطلب.';
+  static const priceMayChange = 'قد يتغير السعر قبل إتمام الطلب.';
 
   // Cart
   static const cart = 'السلة';
@@ -89,7 +89,7 @@ abstract final class Ar {
   static const uploadProof = 'رفع إشعار التحويل';
   static const reupload = 'إعادة رفع الإشعار';
   static const proofUploaded = 'تم رفع إشعار التحويل';
-  static const underReview = 'إشعارك قيد المراجعة، نؤكد الطلب بعد التحقق.';
+  static const underReview = 'إشعارك قيد المراجعة. يتأكد طلبك بعد التحقق منه.';
   static const confirmed = 'تم تأكيد طلبك.';
   static const transferAccount = 'حساب التحويل';
   static const copied = 'تم النسخ';
@@ -215,7 +215,7 @@ abstract final class Ar {
   static const invalidEmail = 'أدخل بريدًا إلكترونيًا صحيحًا';
   static const connectFailed = 'تعذّر الاتصال. حاول مرة أخرى.';
   static const orWord = 'أو';
-  static const invalidPhone = 'أدخل رقم هاتف سوداني صحيح، مثل 0912345678';
+  static const invalidPhone = 'أدخل رقم هاتف سودانيًا صحيحًا، مثل 0912345678';
   static const pickZone = 'اختر منطقة التوصيل';
   static const addressNeeded = 'أدخل عنوان التوصيل بالتفصيل';
   static const orderFailed = 'تعذّر إنشاء الطلب. حاول مرة أخرى.';
@@ -301,7 +301,7 @@ abstract final class Ar {
   static String get failUnauthorized => tr('err.unauth');
   static const failInactive = 'هذا الحساب غير مفعّل. تواصل مع المحل.';
   static const failForbidden = 'لا تملك صلاحية لهذا الإجراء.';
-  static const failNotFound = 'لم نجد ما طلبته.';
+  static const failNotFound = 'تعذّر العثور على ما طلبته.';
   static const failConflict = 'تغيّرت الحالة. حدّث الصفحة وحاول مرة أخرى.';
   static const failIdempotency =
       'تم إرسال هذا الطلب من قبل. راجع طلباتك قبل المحاولة مجددًا.';
@@ -316,17 +316,12 @@ abstract final class Ar {
 
   // Toast / offline
   static const toastClose = 'إغلاق التنبيه';
-  static String get netOffline => tr('net.offline');
-  static String get netLimited => tr('net.limited');
-  static String get netSlow => tr('net.slow');
   static String lastUpdated(Duration age) =>
-      tr('net.lastUpdated', {'ago': ageLabel(age)});
-  static String get netServerBusy => tr('net.serverBusy');
+      tr('net.age', {'age': ageLabel(age)});
   static String get orderUnavailable => tr('notify.orderUnavailable');
   static String get notFoundPageTitle => tr('err.notFound.title');
   static String get notFoundPageBody => tr('err.notFound.body');
   static String get notFoundPageCta => tr('err.notFound.cta');
-  static String get offlineRetry => tr('err.retry');
   static const referenceCopied = 'تم نسخ رقم المرجع';
   // Error details sheet (Round C 4.5): the toast never shows the reference id, this sheet does.
   static String get errDetails => tr('err.details');

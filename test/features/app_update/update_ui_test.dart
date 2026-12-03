@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/network/app_config.dart';
-import 'package:wex_app/core/network/connectivity_service.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/core/strings.dart';
@@ -23,6 +22,7 @@ import 'package:wex_app/features/app_update/presentation/version_check_tile.dart
 import 'package:wex_app/ui/app_banner.dart';
 
 import '../../support/harness.dart';
+import '../../support/net_fakes.dart';
 import 'fake_update_service.dart';
 
 class _ConfigRepo extends AppConfigRepository {
@@ -32,14 +32,6 @@ class _ConfigRepo extends AppConfigRepository {
   Future<AppConfig> cached() async => cfg;
   @override
   Future<AppConfig> load() async => cfg;
-}
-
-class _Net extends ConnectivityService {
-  _Net()
-      : super((() async => false),
-            hasNetwork: () async => true, observe: false) {
-    state = const NetState(NetStatus.online);
-  }
 }
 
 class _Rig {
@@ -59,7 +51,7 @@ class _Rig {
         externalLinkOpenerProvider.overrideWithValue((u) async {
           opened.add(u);
         }),
-        connectivityProvider.overrideWith((ref) => _Net()),
+        connectivityProvider.overrideWith((ref) => FixedNet(null)),
         appConfigProvider
             .overrideWith((ref) => AppConfigController(_ConfigRepo(cfg))),
       ];

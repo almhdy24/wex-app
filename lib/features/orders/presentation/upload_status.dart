@@ -3,16 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/strings.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/buttons.dart';
 import '../../../ui/icons.dart';
 import '../domain/proof_upload.dart';
 
 /// Under the upload button: "preparing", a percent bar while sending, and after a failure the
-/// reason, a note that the photo is kept, and "أعد المحاولة" (same photo, same key).
+/// reason, receipt.failed (the photo is kept; retry or WhatsApp), "أعد المحاولة" (same photo,
+/// same key) and the WhatsApp option.
 class UploadStatus extends StatelessWidget {
   final ProofUploadState state;
   final VoidCallback onRetry;
-  const UploadStatus({super.key, required this.state, required this.onRetry});
+
+  /// Send the receipt through WhatsApp instead; null hides the option (no shop number yet).
+  final VoidCallback? onWhatsApp;
+  const UploadStatus(
+      {super.key, required this.state, required this.onRetry, this.onWhatsApp});
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +37,18 @@ class UploadStatus extends StatelessWidget {
               children: [
                 Text(state.failure?.message ?? '', style: WexText.body),
                 const SizedBox(height: 4),
-                Text(Ar.uploadKept, style: context.wex.bodyS),
+                Text(tr('receipt.failed'),
+                    key: const Key('receipt-failed'), style: context.wex.bodyS),
                 const SizedBox(height: 12),
                 SecondaryButton(Ar.uploadRetry,
                     icon: LucideIcons.refreshCw, onPressed: onRetry),
+                if (onWhatsApp != null) ...[
+                  const SizedBox(height: 8),
+                  SecondaryButton(tr('net.whatsapp'),
+                      key: const Key('upload-whatsapp'),
+                      icon: LucideIcons.messageCircle,
+                      onPressed: onWhatsApp),
+                ],
               ]),
         );
       case ProofStage.idle:

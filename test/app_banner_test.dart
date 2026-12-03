@@ -5,10 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/app/providers.dart';
 import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/core/network/app_config.dart';
-import 'package:wex_app/core/network/connectivity_service.dart';
+import 'package:wex_app/core/network/net_monitor.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
-import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/features/app_gate/app_banner_slot.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
 import 'package:wex_app/features/app_gate/banner_dismissals.dart';
@@ -17,23 +16,12 @@ import 'package:wex_app/ui/app_banner.dart';
 import 'package:wex_app/ui/icons.dart';
 
 import 'support/harness.dart';
+import 'support/net_fakes.dart';
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance(), lb = b.computeLuminance();
   final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
-}
-
-/// Connectivity stand-in fixed at [at]; counts probes made by the banner's retry.
-class _FixedNet extends ConnectivityService {
-  int probes = 0;
-  _FixedNet(NetState at)
-      : super((() async => false),
-            hasNetwork: () async => true, observe: false) {
-    state = at;
-  }
-  @override
-  Future<void> check() async => probes++;
 }
 
 class _FakeConfigRepo extends AppConfigRepository {
@@ -143,11 +131,7 @@ void main() {
 
   group('banner slot in the shell', () {
     Future<void> pumpSlot(WidgetTester t,
-        {bool online = true,
-        NetState? net,
-        _FixedNet? holder,
-        String latest = '1.0.0',
-        required MemoryKeyValueStore store}) async {
+        {NetIssue? issue, required MemoryKeyValueStore store}) async {
       await pumpScreen(
         t,
         const Scaffold(
@@ -158,112 +142,32 @@ void main() {
         ),
         overrides: [
           keyValueStoreProvider.overrideWithValue(store),
-          connectivityProvider.overrideWith((ref) =>
-              holder ??
-              _FixedNet(net ??
-                  NetState(online ? NetStatus.online : NetStatus.offline))),
-          appConfigProvider.overrideWith((ref) => AppConfigController(
-              _FakeConfigRepo(AppConfig(latestVersion: latest)))),
-        ],
-      );
-      await t.pump(const Duration(milliseconds: 50));
-    }
-
-    testWidgets('offline shows one banner without an X; update hidden',
-        (t) async {
-      await pumpSlot(t,
-          online: false, latest: '99.0.0', store: MemoryKeyValueStore());
-      expect(find.byType(AppBanner), findsOneWidget);
-      expect(find.text(tr('net.offline')), findsOneWidget);
-      expect(find.text('يتوفر إصدار أحدث من التطبيق'), findsNothing);
-      expect(find.byIcon(LucideIcons.x), findsNothing);
-    });
-
-    testWidgets('limited network (API unreachable) says so, with a retry',
-        (t) async {
-      final net = _FixedNet(const NetState(NetStatus.limited));
-      await pumpSlot(t, holder: net, store: MemoryKeyValueStore());
-      expect(find.text(tr('net.limited')), findsOneWidget);
-      expect(find.text(tr('net.offline')), findsNothing);
-      await t.tap(find.text(Ar.offlineRetry));
-      await t.pump();
-      expect(net.probes, 1);
-    });
-
-    testWidgets('slow connection: the slow copy, nothing when fast', (t) async {
-      await pumpSlot(t,
-          net: const NetState(NetStatus.online, slow: true),
-          store: MemoryKeyValueStore());
-      expect(find.text(tr('net.slow')), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-      await pumpSlot(t, online: true, store: MemoryKeyValueStore());
-      expect(find.byType(AppBanner), findsNothing);
-    });
-
-    for (final (status, shown, hidden) in [
-      (NetStatus.offline, 'net.offline', ['net.limited', 'net.serverBusy']),
-      (NetStatus.limited, 'net.limited', ['net.offline', 'net.serverBusy']),
-      (NetStatus.serverBusy, 'net.serverBusy', ['net.offline', 'net.limited']),
-    ]) {
-      testWidgets('$status with the slow flag up: one banner, priority wins',
-          (t) async {
-        await pumpSlot(t,
-            net: NetState(status, slow: true), store: MemoryKeyValueStore());
-        expect(find.byType(AppBanner), findsOneWidget);
-        expect(find.text(tr(shown)), findsOneWidget);
-        for (final h in [...hidden, 'net.slow']) {
-          expect(find.text(tr(h)), findsNothing, reason: h);
-        }
-      });
-    }
-
-    testWidgets('server busy: its own copy and a retry, not a no-internet one',
-        (t) async {
-      final net = _FixedNet(const NetState(NetStatus.serverBusy));
-      await pumpSlot(t, holder: net, store: MemoryKeyValueStore());
-      expect(find.text('الخادم مشغول حاليًا. نعيد المحاولة تلقائيًا.'),
-          findsOneWidget);
-      await t.tap(find.text(Ar.offlineRetry));
-      await t.pump();
-      expect(net.probes, 1);
-    });
-
-    testWidgets('checking state shows no banner', (t) async {
-      await pumpSlot(t,
-          net: const NetState(NetStatus.checking),
-          store: MemoryKeyValueStore());
-      expect(find.byType(AppBanner), findsNothing);
-    });
-
-    testWidgets('a degraded connection never blocks the screen', (t) async {
-      var taps = 0;
-      await pumpScreen(
-        t,
-        Scaffold(
-          body: Center(
-              child: ElevatedButton(
-                  onPressed: () => taps++,
-                  child: const Text('cached content'))),
-          bottomNavigationBar: const Column(
-              mainAxisSize: MainAxisSize.min, children: [AppBannerSlot()]),
-        ),
-        overrides: [
-          keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
-          connectivityProvider.overrideWith(
-              (ref) => _FixedNet(const NetState(NetStatus.offline))),
+          connectivityProvider.overrideWith((ref) => FixedNet(issue)),
           appConfigProvider.overrideWith((ref) => AppConfigController(
               _FakeConfigRepo(const AppConfig(latestVersion: '1.0.0')))),
         ],
       );
       await t.pump(const Duration(milliseconds: 50));
-      expect(find.text(tr('net.offline')), findsOneWidget);
-      expect(find.text('cached content'), findsOneWidget);
-      await t.tap(find.text('cached content'));
-      expect(taps, 1, reason: 'content stays usable under the banner');
-    });
+    }
+
+    for (final issue in NetIssue.values) {
+      testWidgets('$issue: the slot has no network text (the net line owns it)',
+          (t) async {
+        await pumpSlot(t, issue: issue, store: MemoryKeyValueStore());
+        for (final k in [
+          'net.slow_network',
+          'net.slow_server',
+          'net.no_internet',
+          'net.device_offline',
+          'net.server_down'
+        ]) {
+          expect(find.text(tr(k)), findsNothing, reason: k);
+        }
+      });
+    }
 
     testWidgets('nothing to show: the slot takes no height', (t) async {
-      await pumpSlot(t, online: true, store: MemoryKeyValueStore());
+      await pumpSlot(t, store: MemoryKeyValueStore());
       expect(t.getSize(find.byType(AppBannerSlot)).height, 0);
     });
   });

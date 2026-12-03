@@ -16,6 +16,7 @@ import '../../../core/format/dates.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/strings.dart';
 import '../../../data/models/order.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/app_top_bar.dart';
@@ -27,6 +28,8 @@ import '../../../ui/motion_widgets.dart';
 import '../../../ui/skeleton.dart';
 import '../../../ui/states.dart';
 import '../../../ui/tag.dart';
+import '../../checkout/presentation/checkout_controller.dart'
+    show whatsAppOpenerProvider;
 import '../../product/presentation/product_providers.dart'
     show shareServiceProvider;
 import '../../push/push_permission.dart';
@@ -94,6 +97,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     if (!ok) return; // the failure is shown inline, with its retry
     ref.invalidate(orderDetailProvider(widget.orderNumber));
     if (mounted) AppToast.success(context, Ar.proofUploaded);
+  }
+
+  /// The shop's number from the saved shop settings (app-config value as the fallback).
+  String _whatsappNumber() {
+    final shop = ref.read(shopProvider).valueOrNull?.whatsapp.trim() ?? '';
+    return shop.isNotEmpty
+        ? shop
+        : ref.read(appConfigProvider).config.whatsappNumber.trim();
   }
 
   Future<void> _reorder() async {
@@ -197,11 +208,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     loading: upload.busy,
                     onPressed: _upload,
                   ),
-                  UploadStatus(state: upload, onRetry: _retryUpload),
+                  UploadStatus(
+                      state: upload,
+                      onRetry: _retryUpload,
+                      onWhatsApp: _whatsappNumber().isEmpty
+                          ? null
+                          : () => unawaited(ref.read(whatsAppOpenerProvider)(
+                              _whatsappNumber(),
+                              text: tr('receipt.whatsappText',
+                                  {'orderNo': widget.orderNumber})))),
                   const SizedBox(height: 12),
                 ],
                 if (o.payment.state == PaymentState.underReview)
-                  const _Note('إشعارك قيد المراجعة، نؤكد الطلب بعد التحقق.'),
+                  const _Note(
+                      'إشعارك قيد المراجعة. يتأكد طلبك بعد التحقق منه.'),
                 if (o.payment.state == PaymentState.approved ||
                     o.status == OrderStatus.completed)
                   const _Note('تم تأكيد طلبك.', good: true),

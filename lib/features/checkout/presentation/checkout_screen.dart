@@ -23,6 +23,7 @@ import '../../../data/models/cart_item.dart';
 import '../../../data/models/cart_quote.dart';
 import '../../../data/models/catalog_meta.dart';
 import '../../../data/models/shop.dart';
+import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_toast.dart';
 import '../../../ui/app_top_bar.dart';
@@ -152,6 +153,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
     } else if (f is IdempotencyKeyReusedFailure || isOpenOrdersLimit(f)) {
       // Explained by the notice banner above the form (with the way out).
+    } else if (isUnreachable(f)) {
+      // Unknown outcome: the order may have arrived. The same Idempotency-Key is kept, so sending
+      // again can never create a second order.
+      AppToast.warning(context, tr('order.verifying'),
+          action: ToastAction(Ar.retry, _placeOrder));
     } else {
       AppToast.failure(context, f, onRetry: _placeOrder);
     }

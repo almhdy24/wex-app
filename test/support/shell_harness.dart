@@ -14,7 +14,7 @@ import 'package:wex_app/core/design/palette.dart';
 import 'package:wex_app/core/design/theme.dart';
 import 'package:wex_app/core/network/api_client.dart';
 import 'package:wex_app/core/network/app_config.dart';
-import 'package:wex_app/core/network/connectivity_service.dart';
+import 'package:wex_app/core/network/net_monitor.dart';
 import 'package:wex_app/core/network/swr_cache.dart';
 import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
@@ -22,12 +22,14 @@ import 'package:wex_app/core/widgets/wex_scaffold_shell.dart';
 import 'package:wex_app/data/models/user.dart';
 import 'package:wex_app/features/account/presentation/account_screen.dart';
 import 'package:wex_app/features/app_gate/app_config_controller.dart';
+import 'package:wex_app/features/app_gate/net_line.dart';
 import 'package:wex_app/features/catalog/presentation/catalog_screen.dart';
 import 'package:wex_app/features/home/home_screen.dart';
 import 'package:wex_app/features/orders/presentation/orders_screen.dart';
 import 'package:wex_app/ui/skeleton.dart';
 
 import 'harness.dart';
+import 'net_fakes.dart';
 
 enum AppTab { home, store, orders, account }
 
@@ -127,7 +129,7 @@ Future<GoRouter> pumpShell(
   required Api api,
   bool signedIn = false,
   Brightness brightness = Brightness.light,
-  NetStatus? net,
+  NetIssue? net,
   List<Override> extra = const [],
 }) async {
   t.view.physicalSize = const Size(360, 800);
@@ -169,16 +171,8 @@ Future<GoRouter> pumpShell(
           AuthState(user: signedIn ? _kUser : null, bootstrapped: true))),
       keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
       appConfigProvider.overrideWith((ref) => AppConfigController(_Repo())),
-      apiProbeProvider.overrideWithValue(() async => true),
       if (net != null)
-        connectivityProvider.overrideWith((ref) {
-          final s = ConnectivityService(() async => false,
-              hasNetwork: () async => net != NetStatus.offline,
-              random: math.Random(1),
-              observe: false);
-          unawaited(s.check());
-          return s;
-        }),
+        connectivityProvider.overrideWith((ref) => FixedNet(net)),
       ...extra,
     ],
     child: MaterialApp.router(
@@ -191,8 +185,8 @@ Future<GoRouter> pumpShell(
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
+      builder: (context, child) => Directionality(
+          textDirection: TextDirection.rtl, child: NetLineHost(child: child!)),
     ),
   ));
   await t.pump(const Duration(milliseconds: 50));

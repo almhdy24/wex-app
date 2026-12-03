@@ -10,6 +10,7 @@ import 'package:wex_app/core/network/swr_cache.dart';
 import 'package:wex_app/data/repositories/order_repository.dart';
 import 'package:wex_app/features/orders/domain/proof_upload.dart';
 import 'package:wex_app/features/orders/presentation/upload_status.dart';
+import 'package:wex_app/l10n/tr.dart';
 
 import 'support/harness.dart';
 
@@ -194,10 +195,27 @@ void main() {
           host(const ProofUploadState(ProofStage.failed,
               filePath: '/p/a.jpg', failure: NetworkFailure())));
       expect(find.text('أعد المحاولة'), findsOneWidget);
-      expect(find.text('لم يكتمل الرفع، وصورتك ما زالت محفوظة هنا.'),
-          findsOneWidget);
+      expect(find.text(tr('receipt.failed')), findsOneWidget);
+      expect(find.byKey(const Key('upload-whatsapp')), findsNothing,
+          reason: 'no WhatsApp option without a shop number');
       await t.tap(find.text('أعد المحاولة'));
       expect(retries, 1);
+    });
+
+    testWidgets('receipt.failed offers WhatsApp when the number is known',
+        (t) async {
+      var wa = 0;
+      await pumpScreen(
+          t,
+          Scaffold(
+              body: UploadStatus(
+                  state: const ProofUploadState(ProofStage.failed,
+                      filePath: '/p/a.jpg', failure: TimeoutFailure()),
+                  onRetry: () {},
+                  onWhatsApp: () => wa++)));
+      await t.tap(find.byKey(const Key('upload-whatsapp')));
+      expect(wa, 1);
+      expect(find.text(tr('net.whatsapp')), findsOneWidget);
     });
   });
 }

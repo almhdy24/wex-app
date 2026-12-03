@@ -196,10 +196,10 @@ void main() {
       }));
       await t.pumpAndSettle();
       expect(find.text(id), findsOneWidget);
-      await t.tap(find.text('نسخ الرقم'));
+      await t.tap(find.text('انسخ الرقم'));
       await t.pump();
       expect(clip, id);
-      await t.tap(find.text('أرسل للدعم'));
+      await t.tap(find.text('أرسل إلى الدعم'));
       await t.pump();
       expect(sentTo, '0912345678');
       // What wa.me receives, decoded.
@@ -219,8 +219,8 @@ void main() {
       final ctx = await pump(t);
       unawaited(showErrorDetails(ctx, id));
       await t.pumpAndSettle();
-      expect(find.text('أرسل للدعم'), findsNothing);
-      expect(find.text('نسخ الرقم'), findsOneWidget);
+      expect(find.text('أرسل إلى الدعم'), findsNothing);
+      expect(find.text('انسخ الرقم'), findsOneWidget);
     });
   });
 }

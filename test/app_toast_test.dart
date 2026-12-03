@@ -306,8 +306,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('error-reference')), findsOneWidget);
     expect(find.text('AB12CD34EF'), findsOneWidget);
-    expect(find.text('نسخ الرقم'), findsOneWidget);
-    expect(find.text('أرسل للدعم'), findsNothing);
+    expect(find.text('انسخ الرقم'), findsOneWidget);
+    expect(find.text('أرسل إلى الدعم'), findsNothing);
   });
 
   testWidgets('details sheet offers WhatsApp when the support number is known',
@@ -319,7 +319,7 @@ void main() {
     await _settle(t);
     await t.tap(find.text('التفاصيل'));
     await t.pumpAndSettle();
-    expect(find.text('أرسل للدعم'), findsOneWidget);
+    expect(find.text('أرسل إلى الدعم'), findsOneWidget);
   });
 
   test('joinFinalPeriod keeps the last word and the full stop together', () {

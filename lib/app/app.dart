@@ -6,6 +6,7 @@ import '../core/design/theme.dart';
 import '../core/network/data_saver.dart';
 import '../core/strings.dart';
 import '../features/app_gate/app_gate.dart';
+import '../features/app_gate/net_line.dart';
 import '../features/app_gate/session_gate.dart';
 import '../features/wishlist/presentation/wishlist_controller.dart';
 import '../ui/app_toast.dart';
@@ -23,7 +24,7 @@ class WexApp extends ConsumerWidget {
     AppToast.supportNumber =
         () => ref.read(appConfigProvider).config.whatsappNumber;
     final mode = ref.watch(themeModeProvider);
-    // Instantiate connectivity so the first probe runs and API outcomes feed the banner.
+    // Instantiate the network monitor so API calls report to it (it never polls while healthy).
     ref.watch(connectivityProvider);
     // Load the saved data-saver choice (it switches the image variant the models hand out).
     ref.watch(dataSaverProvider);
@@ -62,7 +63,9 @@ class WexApp extends ConsumerWidget {
             textDirection: TextDirection.rtl,
             child: SplashOverlay(
               child: AppGate(
-                child: SessionGate(child: child ?? const SizedBox.shrink()),
+                child: SessionGate(
+                    child:
+                        NetLineHost(child: child ?? const SizedBox.shrink())),
               ),
             ),
           ),

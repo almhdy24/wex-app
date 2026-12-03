@@ -77,7 +77,7 @@ void main() {
           failureFromResponse(404, {
             'error': {'code': 'NOT_FOUND'}
           }).message,
-          'لم نجد ما طلبته.');
+          'تعذّر العثور على ما طلبته.');
     });
 
     test('server text that is not Arabic copy (exception text) never surfaces',

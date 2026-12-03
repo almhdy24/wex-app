@@ -7,7 +7,7 @@ import 'package:wex_app/ui/money_text.dart';
 
 import 'product_harness.dart';
 
-const _note = 'السعر قابل للتغيير حتى إتمام الطلب.';
+const _note = 'قد يتغير السعر قبل إتمام الطلب.';
 
 double _lum(Color c) => c.computeLuminance();
 double _ratio(Color a, Color b) {

@@ -149,6 +149,8 @@ void main() {
         await place(t);
         expect(find.byKey(const Key('whatsapp-fallback')), findsOneWidget);
         expect(find.text('اطلب عبر واتساب'), findsOneWidget);
+        expect(find.textContaining('طلبك قيد التحقق'), findsOneWidget,
+            reason: 'unknown outcome: the order is being verified');
         await t.pumpAndSettle(const Duration(seconds: 6));
       });
     }
@@ -160,6 +162,8 @@ void main() {
           }));
       await place(t);
       expect(find.byKey(const Key('whatsapp-fallback')), findsNothing);
+      expect(find.textContaining('طلبك قيد التحقق'), findsNothing,
+          reason: 'a refusal is not an unknown outcome');
     });
 
     testWidgets('hidden when the shop has no WhatsApp number', (t) async {
