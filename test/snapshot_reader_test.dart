@@ -135,9 +135,9 @@ void main() {
         });
       });
       var busy = 0;
-      final c = _client(a)..onServerBusy = () => busy++;
+      final c = _client(a)..onRequestFailed = () => busy++;
       expect((await c.get('/shop')).data, {'name': 'Wex'});
-      expect(busy, 1, reason: 'the banner says server busy');
+      expect(busy, 1, reason: 'the network monitor is told once');
       expect(
           a.requests.where((r) => !r.uri.path.contains('snapshots')).length, 1,
           reason: '60 s is above the 15 s cap: no retry loop');

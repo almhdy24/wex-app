@@ -114,10 +114,8 @@ void main() {
     });
   });
 
-  group('slow requests', () {
-    test(
-        'a request still running after 6 s raises the slow flag; a fast one clears it',
-        () {
+  group('load tracking for the network monitor', () {
+    test('start and end are reported per request, with ok only for 2xx', () {
       fakeAsync((fa) {
         final gate = Completer<ResponseBody>();
         var first = true;
@@ -126,20 +124,30 @@ void main() {
             first = false;
             return gate.future;
           }
-          return Future.value(ScriptedAdapter.json(200, _ok(1)));
+          return Future.value(ScriptedAdapter.json(422, {'success': false}));
         });
         final c = _client(a);
-        final flags = <bool>[];
-        c.onSlow = flags.add;
+        final started = <Object>[];
+        final ended = <bool>[];
+        c.onLoadStart = () {
+          final t = Object();
+          started.add(t);
+          return t;
+        };
+        c.onLoadEnd = (t, {required ok}) => ended.add(ok);
+        var failed = 0;
+        c.onRequestFailed = () => failed++;
         unawaited(c.get('/orders').then((_) {}));
-        fa.elapse(const Duration(milliseconds: 5900));
-        expect(flags, isEmpty);
-        fa.elapse(const Duration(milliseconds: 200));
-        expect(flags, [true]);
+        fa.elapse(const Duration(seconds: 30));
+        expect(started, hasLength(1));
+        expect(ended, isEmpty, reason: 'still running: nothing reported');
         gate.complete(ScriptedAdapter.json(200, _ok(1)));
         fa.elapse(const Duration(milliseconds: 50));
-        // The slow one finished: the flag comes down with it.
-        expect(flags, [true, false]);
+        expect(ended, [true]);
+        unawaited(c.get('/orders').then((_) {}, onError: (_) {}));
+        fa.elapse(const Duration(milliseconds: 50));
+        expect(ended, [true, false], reason: 'a 422 is not ok');
+        expect(failed, 0, reason: 'an API error is not a network failure');
       });
     });
   });
@@ -189,7 +197,9 @@ void main() {
       expect(a.requests.length, 2);
       expect(revalidated, 0);
       gate.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      for (var i = 0; i < 50 && revalidated == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
       expect(revalidated, 1);
       expect((await c.get('/products')).data, {'n': 2});
     });

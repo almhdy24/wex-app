@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/env.dart';
-import '../../app/providers.dart';
 import '../../core/design/palette.dart';
-import '../../core/network/connectivity_service.dart';
 import '../../core/network/net_diagnostics.dart';
 import '../../core/strings.dart';
 import '../../ui/app_banner.dart';
@@ -41,7 +39,7 @@ class BannerSpec {
   });
 }
 
-/// One banner at a time, by priority: offline first, then the update notice.
+/// One banner at a time: the update notice. (Network problems have their own line, see net_line.dart.)
 /// Dismissed (and not yet expired) candidates are skipped; empty ones never qualify.
 BannerSpec? pickBanner({
   required List<BannerSpec> candidates,
@@ -126,38 +124,12 @@ class AppBannerSlot extends ConsumerWidget {
   }
 
   Widget _banner(BuildContext context, WidgetRef ref) {
-    final net = ref.watch(connectivityProvider);
     final dismissals = ref.watch(bannerDismissalsProvider.notifier);
     ref.watch(bannerDismissalsProvider); // rebuild when a dismissal is added
 
     final spec = pickBanner(
       isDismissed: dismissals.isDismissed,
       candidates: [
-        if (net.status == NetStatus.offline ||
-            net.status == NetStatus.limited ||
-            net.status == NetStatus.serverBusy ||
-            net.slow)
-          // Priority: offline > limited > serverBusy > slow.
-          BannerSpec(
-            tone: net.status == NetStatus.offline ||
-                    net.status == NetStatus.limited
-                ? BannerTone.warning
-                : BannerTone.info,
-            icon: switch (net.status) {
-              NetStatus.offline || NetStatus.limited => LucideIcons.wifiOff,
-              NetStatus.serverBusy => LucideIcons.serverCrash,
-              _ => LucideIcons.wifiLow,
-            },
-            title: switch (net.status) {
-              NetStatus.offline => Ar.netOffline,
-              NetStatus.limited => Ar.netLimited,
-              NetStatus.serverBusy => Ar.netServerBusy,
-              _ => Ar.netSlow,
-            },
-            actionLabel: Ar.offlineRetry,
-            onAction: () =>
-                unawaited(ref.read(connectivityProvider.notifier).check()),
-          ),
         ..._updateCandidates(context, ref),
       ],
     );

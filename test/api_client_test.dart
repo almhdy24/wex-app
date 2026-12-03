@@ -71,23 +71,23 @@ void main() {
     expect((f! as RateLimitedFailure).retryAfter, const Duration(seconds: 17));
   });
 
-  test('transport failure becomes NetworkFailure and flips reachability',
+  test('transport failure becomes NetworkFailure and is reported once',
       () async {
-    final seen = <bool>[];
+    var seen = 0;
     final a = ScriptedAdapter((o, n) async => throw DioException(
         requestOptions: o, type: DioExceptionType.connectionError));
-    final c = _client(a)..onReachability = seen.add;
+    final c = _client(a)..onRequestFailed = () => seen++;
     await expectLater(
         c.get('/x'),
         throwsA(isA<ApiException>()
             .having((e) => e.failure, 'failure', isA<NetworkFailure>())));
-    expect(seen, [false]);
+    expect(seen, 1);
 
     final ok = ScriptedAdapter((o, n) async => ScriptedAdapter.json(
         200, {'success': true, 'message': '', 'data': []}));
-    final c2 = _client(ok)..onReachability = seen.add;
+    final c2 = _client(ok)..onRequestFailed = () => seen++;
     await c2.get('/x');
-    expect(seen.last, isTrue);
+    expect(seen, 1, reason: 'a success reports no failure');
   });
 
   test('401 on an authed call refreshes once and replays the request',

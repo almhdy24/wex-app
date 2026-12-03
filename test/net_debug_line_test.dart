@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/app/env.dart';
-import 'package:wex_app/core/network/connectivity_service.dart';
 import 'package:wex_app/core/network/net_diagnostics.dart';
 import 'package:wex_app/features/app_gate/app_banner_slot.dart';
 
@@ -48,5 +47,20 @@ void main() {
     expect(d.state, isNotNull);
     d.record(const NetEvent('/a', status: 200));
     expect(d.state, isNull);
+  });
+
+  group('NetEvent.sanitizePath', () {
+    test('drops query and fragment', () {
+      expect(
+          NetEvent.sanitizePath('/orders?token=abc&email=a@b.c#x'), '/orders');
+    });
+    test('masks emails and long opaque segments', () {
+      expect(NetEvent.sanitizePath('/auth/a@b.com/x'), '/auth/:x/x');
+      expect(NetEvent.sanitizePath('/r/${'a' * 40}'), '/r/:x');
+    });
+    test('keeps ordinary paths', () {
+      expect(NetEvent.sanitizePath('/products/hp-probook-440'),
+          '/products/hp-probook-440');
+    });
   });
 }

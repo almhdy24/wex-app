@@ -8,6 +8,7 @@ import '../../data/models/shop.dart';
 import '../errors/failure.dart';
 import '../format/store_status.dart';
 import '../logging/app_log.dart';
+import 'net_config.dart';
 import 'request_meta.dart';
 
 /// One trust-strip entry from `/app-config` `trust_points` (title + short line, optional icon key).
@@ -40,6 +41,9 @@ class AppConfig {
   /// `trust_points`: empty when the server does not send them (the home strip is then hidden).
   final List<TrustPoint> trustPoints;
 
+  /// `network`: thresholds and probe list of the network-state logic (defaults when absent).
+  final NetConfig net;
+
   /// True when parsed from a server response (live or cached), false for built-in defaults.
   final bool loaded;
 
@@ -55,6 +59,7 @@ class AppConfig {
     this.storeUrl = '',
     this.policyUrls = const {},
     this.trustPoints = const [],
+    this.net = NetConfig.defaults,
     this.loaded = false,
   });
 
@@ -97,6 +102,7 @@ class AppConfig {
               e.key.toString(): (e.value as String).trim()
       },
       trustPoints: _trust(j['trust_points']),
+      net: NetConfig.fromJson(j['network']),
       loaded: true,
     );
   }

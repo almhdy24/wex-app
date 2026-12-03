@@ -7,8 +7,9 @@ import '../core/auth/auth_controller.dart';
 import '../core/design/theme_mode_controller.dart';
 import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
-import '../core/network/connectivity_service.dart';
 import '../core/network/net_diagnostics.dart';
+import '../core/network/net_monitor.dart';
+import '../core/network/net_probe.dart';
 import '../core/network/stale_data.dart';
 import '../data/models/cart_quote.dart';
 import '../data/models/order.dart' show OrderListItem;
@@ -31,7 +32,6 @@ import '../features/notifications/notifications_controller.dart';
 import '../features/product/presentation/product_detail_screen.dart'
     show productDetailProvider;
 import '../features/push/push_service.dart';
-import 'env.dart';
 import 'router.dart';
 
 final productRepositoryProvider =
@@ -47,30 +47,32 @@ final zonesProvider =
 final crashReporterProvider =
     Provider<CrashReporter>((ref) => const NoopCrashReporter());
 
-/// Test seam: a stand-in for the reachability probe (null = the real GET /health probe).
-final apiProbeProvider = Provider<ApiProbe?>((ref) => null);
+/// Test seams: stand-ins for the independent internet probe and the /health probe (null = real).
+final independentProbeProvider = Provider<IndependentProbe?>((ref) => null);
+final healthProbeProvider = Provider<HealthProbe?>((ref) => null);
+final interfacePresenceProvider = Provider<InterfacePresence?>((ref) => null);
 
-/// checking / online / limited / offline, probed against our own API (GET /health), plus the
-/// slow flag. Fed by every API call; the first probe runs at start and never blocks the UI.
-final connectivityProvider =
-    StateNotifierProvider<ConnectivityService, NetState>((ref) {
+/// The network line: which problem (if any) to tell the user about. Judged only by independent
+/// probes and GET /health; API calls just report how long they run and when they fail.
+final connectivityProvider = StateNotifierProvider<NetMonitor, NetState>((ref) {
   final diag = ref.read(netDiagnosticsProvider.notifier);
-  late final ConnectivityService n;
-  n = ConnectivityService(ref.read(apiProbeProvider) ??
-      apiHealthProbe(Env.apiBase,
-          onEvent: diag.record,
-          onBusy: () => n.reportServerBusy(),
-          onTimedOut: () => n.noteProbeTimeout()));
+  final n = NetMonitor(
+    ref.read(independentProbeProvider) ?? independentProbe(),
+    ref.read(healthProbeProvider) ?? healthProbe(),
+    interface: ref.read(interfacePresenceProvider),
+    config: ref.read(appConfigProvider).config.net,
+  );
+  // Thresholds come from /app-config; bundled defaults until it loads.
+  ref.listen(appConfigProvider.select((s) => s.config.net),
+      (_, net) => n.updateConfig(net));
   final api = ref.read(serverTimeApiProvider);
   api.onNetEvent = diag.record;
-  api.onReachability =
-      (online) => online ? n.reportResponse() : n.reportTransportFailure();
-  api.onSlow = n.reportSlow;
-  api.onServerBusy = n.reportServerBusy;
+  api.onLoadStart = n.loadStarted;
+  api.onLoadEnd = n.loadFinished;
+  api.onRequestFailed = n.requestFailed;
   final stale = ref.read(staleSinceProvider.notifier);
   api.onStaleServed = stale.served;
   api.onFreshData = stale.fresh;
-  api.onTimeout = n.reportTimeout;
   Timer? pending;
   // Background revalidation replaced cached catalogue data: screens re-read the cache.
   api.onRevalidated = () {
@@ -91,10 +93,16 @@ final connectivityProvider =
   return n;
 });
 
-/// true unless the API is known to be unreachable (offline or limited). Used where only a
-/// yes/no is needed (e.g. retrying the session restore on recovery).
+/// True unless a problem line says the API is out of reach. Used where only a yes/no is needed
+/// (e.g. retrying the session restore on recovery).
 final reachabilityProvider = Provider<bool>(
-    (ref) => !ref.watch(connectivityProvider.select((s) => s.degraded)));
+    (ref) => !ref.watch(connectivityProvider.select((s) => switch (s.issue) {
+          NetIssue.noInternet ||
+          NetIssue.deviceOffline ||
+          NetIssue.serverDown =>
+            true,
+          _ => false,
+        })));
 
 final appConfigRepositoryProvider = Provider((ref) => AppConfigRepository());
 

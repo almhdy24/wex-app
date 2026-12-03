@@ -7,7 +7,7 @@ import '../errors/failure.dart';
 import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
-import 'connectivity_service.dart' show NetEvent;
+import 'net_diagnostics.dart' show NetEvent;
 import 'request_meta.dart';
 import 'snapshot_reader.dart';
 import 'swr_cache.dart';
@@ -28,21 +28,20 @@ class ApiClient {
   /// Set by the auth layer.
   SessionRefresher? refreshSession;
 
-  /// Set by the reachability layer: true after any HTTP response, false on transport failure.
-  void Function(bool online)? onReachability;
-
   /// Every request outcome: path (no query) + HTTP status, or the exception type when nothing
   /// answered. Feeds the closed-testing diagnostics line; carries no tokens, bodies or queries.
   void Function(NetEvent event)? onNetEvent;
 
-  /// True while at least one request has been running for more than 6 s: "slow" banner.
-  void Function(bool slow)? onSlow;
+  /// A request (or background refresh) began; the token comes back in [onLoadEnd]. The network
+  /// monitor only measures how long it runs. API errors never reach it.
+  Object Function()? onLoadStart;
 
-  /// A logical request ended (retries used up) on a 502/503/504: the API answered but is busy.
-  void Function()? onServerBusy;
+  /// The request ended; [ok] is true for a 2xx answer.
+  void Function(Object token, {required bool ok})? onLoadEnd;
 
-  /// A logical request ended on a timeout (connect, send or receive).
-  void Function()? onTimeout;
+  /// A logical request ended (retries used up) without any answer, on a timeout, or on
+  /// 502/503/504: evidence for the network monitor to check with its own probes.
+  void Function()? onRequestFailed;
 
   /// A stale answer was replaced in the background: screens may refresh from the cache.
   void Function()? onRevalidated;
@@ -59,7 +58,6 @@ class ApiClient {
   final List<Duration> retryBackoff;
   final double jitter;
   final math.Random _random;
-  static const slowAfter = Duration(seconds: 6);
   static const defaultBackoff = [
     Duration(seconds: 1),
     Duration(seconds: 3),
@@ -131,30 +129,25 @@ class ApiClient {
     bool refresh = false,
     ProgressCallback? onSendProgress,
   }) async {
-    var wasSlow = false;
-    final slow = Timer(slowAfter, () {
-      wasSlow = true;
-      _slowActive++;
-      onSlow?.call(true);
-    });
+    final token = onLoadStart?.call();
+    var ok = false;
     try {
+      final ApiEnvelope env;
       if (method == 'GET' && SwrCache.cacheable(path)) {
-        return await _swrGet(path, query, options, refresh);
+        env = await _swrGet(path, query, options, refresh);
+      } else {
+        env = await _send(method, path,
+            query: query,
+            body: body,
+            options: options,
+            onSendProgress: onSendProgress);
       }
-      return await _send(method, path,
-          query: query,
-          body: body,
-          options: options,
-          onSendProgress: onSendProgress);
+      ok = true;
+      return env;
     } finally {
-      slow.cancel();
-      // The flag stays up while ANY request is still past 6 s; the last slow one to finish clears it.
-      if (wasSlow) _slowActive--;
-      if (_slowActive == 0) onSlow?.call(false);
+      if (token != null) onLoadEnd?.call(token, ok: ok);
     }
   }
-
-  int _slowActive = 0;
 
   final _revalidating = <String>{};
 
@@ -169,14 +162,20 @@ class ApiClient {
     if (hit != null) {
       // Stale: answer now, refresh behind the scenes.
       if (_revalidating.add(key)) {
+        final token = onLoadStart?.call();
+        var ok = false;
         unawaited(
             _send('GET', path, query: query, options: options).then((env) {
+          ok = true;
           cache.write(key, env);
           onFreshData?.call();
           onRevalidated?.call();
         }).catchError((Object _) {
           onStaleServed?.call(hit.fetchedAt);
-        }).whenComplete(() => _revalidating.remove(key)));
+        }).whenComplete(() {
+          _revalidating.remove(key);
+          if (token != null) onLoadEnd?.call(token, ok: ok);
+        }));
       }
       return hit.value;
     }
@@ -255,13 +254,11 @@ class ApiClient {
         final tooLong = asked != null && asked > maxRetryAfter;
         if (!transient || tooLong || attempt >= maxRetries) {
           // Reported once per logical request, not once per attempt.
-          if (f is NetworkFailure) {
-            onReachability?.call(false);
-          } else if (f is TimeoutFailure) {
-            onTimeout?.call();
-          } else if (f is ServerFailure &&
-              const {502, 503, 504}.contains(f.statusCode)) {
-            onServerBusy?.call();
+          if (f is NetworkFailure ||
+              f is TimeoutFailure ||
+              (f is ServerFailure &&
+                  const {502, 503, 504}.contains(f.statusCode))) {
+            onRequestFailed?.call();
           }
           rethrow;
         }
@@ -307,8 +304,7 @@ class ApiClient {
         final answered = e.response;
         if (answered != null) {
           // The host answered (e.g. a body Dio could not decode): reachable, but the call failed.
-          // It is an API error, never a "no internet" failure.
-          if (!_gateway(answered.statusCode ?? 0)) onReachability?.call(true);
+          // It is an API error, never a connectivity verdict.
           onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path),
               status: answered.statusCode));
           throw ApiException(failureFromResponse(
@@ -323,9 +319,6 @@ class ApiClient {
         throw ApiException(failureFromDio(e));
       }
       final status = resp.statusCode ?? 0;
-      // 502/503/504: something answered, but the API is not serving. The end of the request
-      // reports "server busy"; it must not flash "online" between attempts.
-      if (!_gateway(status)) onReachability?.call(true);
       onNetEvent?.call(NetEvent(NetEvent.sanitizePath(path), status: status));
       final raw = resp.data;
       if (status == 401 &&
@@ -375,8 +368,6 @@ class ApiClient {
   Future<ApiEnvelope> delete(String path, {Object? body}) =>
       request('DELETE', path, body: body);
 }
-
-bool _gateway(int status) => status == 502 || status == 503 || status == 504;
 
 DateTime? _parseHttpDate(String value) {
   try {

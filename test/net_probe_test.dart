@@ -1,134 +1,119 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wex_app/core/network/connectivity_service.dart';
+import 'package:wex_app/core/network/net_config.dart';
+import 'package:wex_app/core/network/net_probe.dart';
 
 import 'support/harness.dart';
 
-Dio _dio(ScriptedAdapter a) => Dio(BaseOptions(
-      baseUrl: 'https://example.test/api/v1',
-      validateStatus: (_) => true,
-    ))
-      ..httpClientAdapter = a;
+ResponseBody _s(int s) => ResponseBody.fromString('', s);
 
-ResponseBody _status(int s) => ResponseBody.fromString('', s);
+Dio _dio(ScriptedAdapter a) =>
+    Dio(BaseOptions(validateStatus: (_) => true))..httpClientAdapter = a;
 
-ApiProbe _probe(ScriptedAdapter a,
-        {Duration budget = const Duration(seconds: 2),
-        void Function(NetEvent)? onEvent}) =>
-    apiHealthProbe('https://example.test/api/v1',
-        dio: _dio(a), budget: budget, onEvent: onEvent);
+const _cfg = NetConfig(probeTimeout: Duration(milliseconds: 300));
 
 void main() {
-  test(
-      'the probe budget is 8 s (slow mobile connect + TLS must not false-flag)',
-      () {
-    expect(ConnectivityService.probeTimeout, const Duration(seconds: 8));
-  });
-
-  test('204 from /health: reachable, one request', () async {
-    final a = ScriptedAdapter((o, n) async => _status(204));
-    expect(await _probe(a)(), isTrue);
-    expect(a.requests.map((r) => r.path), ['/health']);
-  });
-
-  test('404 on /health falls back to /app-config; a 200 there is reachable',
-      () async {
-    final a = ScriptedAdapter(
-        (o, n) async => _status(o.path == '/health' ? 404 : 200));
-    expect(await _probe(a)(), isTrue);
-    expect(a.requests.map((r) => r.path), ['/health', '/app-config']);
-  });
-
-  test('405 on /health also falls back', () async {
-    final a = ScriptedAdapter(
-        (o, n) async => _status(o.path == '/health' ? 405 : 200));
-    expect(await _probe(a)(), isTrue);
-    expect(a.requests.length, 2);
-  });
-
-  test('404 on both is still reachable: the server answered', () async {
-    final a = ScriptedAdapter((o, n) async => _status(404));
-    expect(await _probe(a)(), isTrue);
-  });
-
-  for (final s in [401, 403, 429, 500, 502, 503]) {
-    test('$s from /health is reachable (any HTTP answer proves the network)',
-        () async {
-      final a = ScriptedAdapter((o, n) async => _status(s));
-      expect(await _probe(a)(), isTrue);
-      expect(a.requests.length, 1, reason: 'no fallback for $s');
+  group('independent probe', () {
+    test('asks every probe URL at once, with none of our headers', () async {
+      final a = ScriptedAdapter((o, n) async => _s(204));
+      final r = await independentProbe(dio: _dio(a))(_cfg);
+      expect(r.ok, isTrue);
+      expect(a.requests.map((o) => o.uri.toString()).toSet(),
+          NetConfig.defaultProbes.toSet());
+      for (final o in a.requests) {
+        final keys = o.headers.keys.map((k) => k.toLowerCase()).toSet();
+        expect(keys.intersection({'authorization', 'x-client', 'x-request-id'}),
+            isEmpty);
+      }
     });
-  }
 
-  DioException err(RequestOptions o, DioExceptionType t, [Object? inner]) =>
-      DioException(requestOptions: o, type: t, error: inner);
+    test('the real client has no interceptors of ours, no default headers', () {
+      final d = bareDio(timeout: const Duration(seconds: 4));
+      expect(d.options.headers, isEmpty);
+      expect(d.interceptors.map((i) => i.runtimeType.toString()),
+          isNot(contains('RequestMetaInterceptor')));
+    });
 
-  test('DNS failure: limited', () async {
-    final a = ScriptedAdapter((o, n) async => throw err(
-        o,
-        DioExceptionType.connectionError,
-        const SocketException('Failed host lookup')));
-    expect(await _probe(a)(), isFalse);
+    test('first success wins even when the other URL hangs', () async {
+      final hang = Completer<ResponseBody>();
+      final a = ScriptedAdapter((o, n) =>
+          o.uri.host.contains('gstatic') ? Future.value(_s(204)) : hang.future);
+      final r = await independentProbe(dio: _dio(a))(_cfg);
+      expect(r.ok, isTrue);
+    });
+
+    test('a failing URL does not hide a working one', () async {
+      final a = ScriptedAdapter((o, n) => o.uri.host.contains('gstatic')
+          ? Future.error(
+              DioException(requestOptions: o, type: DioExceptionType.unknown))
+          : Future.value(_s(200)));
+      expect((await independentProbe(dio: _dio(a))(_cfg)).ok, isTrue);
+    });
+
+    test('a non-2xx answer is not a success; all failing = failed', () async {
+      final a = ScriptedAdapter((o, n) async => _s(503));
+      expect((await independentProbe(dio: _dio(a))(_cfg)).ok, isFalse);
+    });
+
+    test('hanging URLs are cut at the probe timeout', () async {
+      final a = ScriptedAdapter((o, n) => Completer<ResponseBody>().future);
+      final r = await independentProbe(dio: _dio(a))(_cfg);
+      expect(r.ok, isFalse);
+    });
+
+    test('the probe list comes from the config', () async {
+      final a = ScriptedAdapter((o, n) async => _s(204));
+      await independentProbe(dio: _dio(a))(NetConfig.fromJson({
+        'probes': ['https://one.example/p']
+      }));
+      expect(a.requests.single.uri.toString(), 'https://one.example/p');
+    });
+
+    test('RTT is measured with the injected clock', () async {
+      var t = DateTime(2026);
+      final a = ScriptedAdapter((o, n) async {
+        t = t.add(const Duration(milliseconds: 700));
+        return _s(204);
+      });
+      final r = await independentProbe(dio: _dio(a), now: () => t)(
+          NetConfig.fromJson({
+        'probes': ['https://one.example/p'],
+        'probe_timeout_ms': 300
+      }));
+      expect(r.rtt, const Duration(milliseconds: 700));
+    });
   });
 
-  test('connection refused: limited', () async {
-    final a = ScriptedAdapter((o, n) async => throw err(
-        o, DioExceptionType.connectionError, const SocketException('refused')));
-    expect(await _probe(a)(), isFalse);
-  });
+  group('health probe', () {
+    test('204 is healthy; GET /health with no credentials', () async {
+      final a = ScriptedAdapter((o, n) async => _s(204));
+      final r = await healthProbe(dio: _dio(a))(_cfg);
+      expect(r.ok, isTrue);
+      expect(a.requests.single.method, 'GET');
+      expect(a.requests.single.path, '/health');
+      expect(a.requests.single.headers.keys.map((k) => k.toLowerCase()),
+          isNot(contains('authorization')));
+    });
 
-  test('TLS failure: limited', () async {
-    final a = ScriptedAdapter((o, n) async => throw err(
-        o, DioExceptionType.badCertificate, const HandshakeException('tls')));
-    expect(await _probe(a)(), isFalse);
-  });
+    for (final s in [200, 301, 401, 404, 500, 502, 503, 504]) {
+      test('$s is not healthy: only 204 is', () async {
+        final a = ScriptedAdapter((o, n) async => _s(s));
+        expect((await healthProbe(dio: _dio(a))(_cfg)).ok, isFalse);
+      });
+    }
 
-  test('Dio connect timeout: limited', () async {
-    final a = ScriptedAdapter(
-        (o, n) async => throw err(o, DioExceptionType.connectionTimeout));
-    expect(await _probe(a)(), isFalse);
-  });
-
-  test('a hanging server is cut at the budget (whole probe, both requests)',
-      () async {
-    final a = ScriptedAdapter((o, n) => Completer<ResponseBody>().future);
-    final sw = Stopwatch()..start();
-    expect(
-        await _probe(a, budget: const Duration(milliseconds: 150))(), isFalse);
-    expect(sw.elapsedMilliseconds, lessThan(1500));
-  });
-
-  test('events carry path and status, or the exception type, never a query',
-      () async {
-    final seen = <NetEvent>[];
-    final a = ScriptedAdapter((o, n) async => _status(500));
-    await _probe(a, onEvent: seen.add)();
-    expect(seen.single.path, '/health');
-    expect(seen.single.status, 500);
-    final b = ScriptedAdapter((o, n) async => throw err(
-        o, DioExceptionType.connectionError, const SocketException('x')));
-    seen.clear();
-    await _probe(b, onEvent: seen.add)();
-    expect(seen.single.status, isNull);
-    expect(seen.single.error, contains('connectionError'));
-    expect(seen.single.error, contains('SocketException'));
-  });
-
-  group('NetEvent.sanitizePath', () {
-    test('drops query and fragment', () {
+    test('an error or a hang is a failure', () async {
+      final a = ScriptedAdapter((o, n) => Future.error(DioException(
+          requestOptions: o, type: DioExceptionType.connectionError)));
+      expect((await healthProbe(dio: _dio(a))(_cfg)).ok, isFalse);
+      final h = ScriptedAdapter((o, n) => Completer<ResponseBody>().future);
       expect(
-          NetEvent.sanitizePath('/orders?token=abc&email=a@b.c#x'), '/orders');
-    });
-    test('masks emails and long opaque segments', () {
-      expect(NetEvent.sanitizePath('/auth/a@b.com/x'), '/auth/:x/x');
-      expect(NetEvent.sanitizePath('/r/${'a' * 40}'), '/r/:x');
-    });
-    test('keeps ordinary paths', () {
-      expect(NetEvent.sanitizePath('/products/hp-probook-440'),
-          '/products/hp-probook-440');
+          (await healthProbe(dio: _dio(h))(
+                  const NetConfig(healthTimeout: Duration(milliseconds: 200))))
+              .ok,
+          isFalse);
     });
   });
 }
