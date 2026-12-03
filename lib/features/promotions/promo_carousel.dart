@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/design/palette.dart';
 import '../../core/design/spacing.dart';
+import '../../core/network/data_saver.dart';
 import '../../data/models/promotion.dart';
 import '../../ui/promo_card.dart';
 import 'promo_actions.dart';
@@ -44,8 +45,8 @@ List<Promotion> homeHeroPromos(List<Promotion> all) => [
         if (p.actionType != PromoAction.whatsapp) p
     ];
 
-/// home_hero carousel: 2.4:1 slides, first card on the 16 dp margin and the next card peeking 24 dp at the end edge (the left in RTL), 5s autoplay that pauses on touch
-/// and when the app is backgrounded, segmented indicator. Nothing renders when there are no promos.
+/// home_hero carousel: first card on the 16 dp margin and the next card peeking 24 dp at the end edge (the left in RTL), 6s autoplay that pauses on touch
+/// and when the app is backgrounded and is off with reduced motion or data saver (loops only from 3 banners; two stop on the last),  segmented indicator. Nothing renders when there are no promos.
 class PromoCarousel extends ConsumerStatefulWidget {
   final String placement;
   const PromoCarousel({super.key, this.placement = 'home_hero'});
@@ -80,7 +81,7 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _auto = Timer.periodic(const Duration(seconds: 5), (_) => _next());
+    _auto = Timer.periodic(const Duration(seconds: 6), (_) => _next());
   }
 
   @override
@@ -105,7 +106,12 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
         !_ctrl!.hasClients) {
       return;
     }
-    if (MediaQuery.of(context).disableAnimations) return;
+    if (MediaQuery.of(context).disableAnimations ||
+        ref.read(dataSaverProvider)) {
+      return;
+    }
+    // Two banners advance once to the last and stay; three or more loop.
+    if (_count == 2 && _index >= 1) return;
     final n = (_index + 1) % _count;
     _ctrl!.animateToPage(n, duration: Motion.slow, curve: Curves.easeOutCubic);
   }
@@ -119,6 +125,7 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(dataSaverProvider); // autoplay is off while data saver is on
     final async = ref.watch(promotionsProvider(widget.placement));
     return async.when(
       // While loading (or on error) nothing is reserved: no dead gap under the search field.
@@ -175,9 +182,10 @@ class _PromoCarouselState extends ConsumerState<PromoCarousel>
                                 onTap: () =>
                                     handlePromoTap(context, ref, list[i])),
                           );
-                          // The last page cannot scroll to the start edge, so while it
-                          // arrives its card slides back onto the same 16 dp margin.
-                          if (i != list.length - 1) return card;
+                          // The last page cannot scroll to the start edge, so while it arrives
+                          // the whole row slides on until its card sits on the same 16 dp
+                          // margin. Every page takes the same shift, so the previous card
+                          // never ends up under the last one.
                           final ctrl = _controllerFor(box.maxWidth);
                           final dir =
                               Directionality.of(context) == TextDirection.rtl

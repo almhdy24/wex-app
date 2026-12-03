@@ -260,7 +260,12 @@ void main() {
         final title = t.widget<Text>(find.text(long.title));
         final sub = t.widget<Text>(find.text(long.subtitle!));
         expect(title.maxLines, 2);
-        expect(sub.maxLines, 2);
+        // the subtitle drops to one line when two would push the card past 200 dp (1x text)
+        expect(sub.maxLines, scale == 1.0 ? 1 : 2);
+        if (scale == 1.0) {
+          expect(t.getSize(find.byType(PromoCard)).height,
+              lessThanOrEqualTo(200.01));
+        }
         final card = t.getRect(find.byType(PromoCard));
         final button = t.getRect(find.text('تسوق الآن'));
         // the button's own box is 40 high around the label

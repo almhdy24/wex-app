@@ -443,7 +443,8 @@ void main() {
       expect(find.text('dell'), findsNothing);
       await t.tap(find.byType(TextField));
       await t.pump(const Duration(milliseconds: 100));
-      await t.pump(const Duration(milliseconds: 100)); // the stored list arrives
+      await t
+          .pump(const Duration(milliseconds: 100)); // the stored list arrives
       expect(find.text(Ar.searchRecent), findsOneWidget);
       await t.tap(find.text('dell'));
       await t.pump(const Duration(milliseconds: 100));

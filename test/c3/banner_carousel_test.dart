@@ -156,7 +156,8 @@ void main() {
     await _end(t);
   });
 
-  testWidgets('paper theme is a solid brand surface, not the grey sunken one',
+  testWidgets(
+      'paper theme is a white card with a thin border, not the grey sunken one',
       (t) async {
     await pumpScreen(
         t,
@@ -177,6 +178,6 @@ void main() {
         .descendant(of: find.byType(PromoCard), matching: find.byType(Material))
         .first);
     expect(m.color, isNot(WexColors.sunken));
-    expect(m.color, WexColors.navy100);
+    expect(m.color, WexColors.surface);
   });
 }
