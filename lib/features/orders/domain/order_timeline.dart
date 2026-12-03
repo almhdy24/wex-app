@@ -30,8 +30,8 @@ String orderStatusLabel(OrderStatus s) => switch (s) {
 String resolveStatusLabel(String? apiLabel, OrderStatus s) =>
     (apiLabel ?? '').trim().isEmpty ? orderStatusLabel(s) : apiLabel!.trim();
 
-const _created = 'تم استلام الطلب';
-const _rejectedNote = 'تم رفض الإشعار. ارفع إشعارًا جديدًا قبل انتهاء المهلة.';
+const _created = 'وصل الطلب';
+const _rejectedNote = 'رُفض الإشعار. ارفع إشعارًا جديدًا قبل انتهاء المهلة.';
 
 /// The path of an order as the state machine allows it (LOGIC-AUDIT section 1), nothing more:
 ///

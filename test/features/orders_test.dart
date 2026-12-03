@@ -16,7 +16,7 @@ import '../support/harness.dart';
 
 List<TimelineEvent> events() => [
       TimelineEvent(
-          statusText: 'تم استلام الطلب',
+          statusText: 'وصل الطلب',
           createdAt: DateTime.utc(2026, 11, 1, 10)),
       TimelineEvent(
           statusText: 'x',

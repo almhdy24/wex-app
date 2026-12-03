@@ -55,7 +55,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final idx = c.removeLocal(n);
     if (idx == null) return;
     _pendingUndo = true;
-    AppToast.undo(context, 'تم حذف الإشعار',
+    AppToast.undo(context, 'حُذف الإشعار',
         onUndo: () => c.restore(n, idx),
         onClosed: (reason) {
           _pendingUndo = false;

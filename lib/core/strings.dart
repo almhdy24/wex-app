@@ -60,14 +60,14 @@ abstract final class Ar {
   static const total = 'الإجمالي';
   static const youSave = 'وفّرت';
   static const continueLabel = 'متابعة';
-  static const removed = 'تم حذف المنتج';
+  static const removed = 'حُذف الجهاز';
   static const undo = 'تراجع';
 
   // Checkout
   static const checkout = 'إتمام الطلب';
   static const stepCart = 'السلة';
   static const stepCheckout = 'إتمام الطلب';
-  static const stepDone = 'تم';
+  static const stepDone = 'مكتمل';
   static const receiveMethod = 'طريقة الاستلام';
   static const pickup = 'الاستلام من المحل';
   static const pickupFree = 'مجانًا';
@@ -83,16 +83,16 @@ abstract final class Ar {
   static const ordersClosed = 'استقبال الطلبات متوقف مؤقتًا.';
 
   // Order / success
-  static const orderCreated = 'تم استلام طلبك';
+  static const orderCreated = 'وصل طلبك';
   static const orderConfirmHint =
       'ثبّتنا لك السعر. حوّل المبلغ وارفع إشعار التحويل.';
   static const uploadProof = 'رفع إشعار التحويل';
   static const reupload = 'إعادة رفع الإشعار';
-  static const proofUploaded = 'تم رفع إشعار التحويل';
+  static const proofUploaded = 'رُفع إشعار التحويل';
   static const underReview = 'إشعارك قيد المراجعة. يتأكد طلبك بعد التحقق منه.';
-  static const confirmed = 'تم تأكيد طلبك.';
+  static const confirmed = 'تأكد طلبك.';
   static const transferAccount = 'حساب التحويل';
-  static const copied = 'تم النسخ';
+  static const copied = 'نُسخ';
   static const orderPath = 'مسار الطلب';
   static const reorder = 'أعد الطلب بالسعر الحالي';
   static const lockExpired = 'انتهت مهلة تثبيت السعر لهذا الطلب.';
@@ -184,7 +184,7 @@ abstract final class Ar {
   static const lockHeading = 'السعر مثبّت، أكمل التحويل خلال';
   static const discount = 'الخصم';
   static const deliveryFee = 'رسوم التوصيل';
-  static const accountCopied = 'تم نسخ رقم الحساب';
+  static const accountCopied = 'نُسخ رقم الحساب';
 
   // Notifications / content / push prefs
   static const markAllRead = 'تعليم الكل كمقروء';
@@ -196,12 +196,12 @@ abstract final class Ar {
   static const prefPayments = 'تحديثات الدفع';
   static const prefPrices = 'تنبيهات الأسعار';
   static const prefOffers = 'العروض والإعلانات';
-  static const testSent = 'تم إرسال إشعار تجريبي';
+  static const testSent = 'وصل إشعار تجريبي';
   static const sendTest = 'إرسال إشعار تجريبي';
 
   // Errors / validation / misc UI
   static const verifyCodeLen = 'الرمز مكوّن من 6 أرقام';
-  static String verifySentTo(String email) => 'أرسلنا الرمز إلى\n$email';
+  static String verifySentTo(String email) => 'وصل الرمز إلى\n$email';
   static String resendCountdown(int s) => '$resendIn ${_secondsAr(s)}';
   static String _secondsAr(int s) {
     if (s == 1) return 'ثانية واحدة';
@@ -304,7 +304,7 @@ abstract final class Ar {
   static const failNotFound = 'تعذّر العثور على ما طلبته.';
   static const failConflict = 'تغيّرت الحالة. حدّث الصفحة وحاول مرة أخرى.';
   static const failIdempotency =
-      'تم إرسال هذا الطلب من قبل. راجع طلباتك قبل المحاولة مجددًا.';
+      'وصل هذا الطلب من قبل. راجع طلباتك قبل المحاولة مجددًا.';
   static String get failRate => tr('err.rate');
   static const failMail = 'تعذّر إرسال رمز التحقق الآن. حاول بعد قليل.';
   static String get failServer => tr('err.server');
@@ -322,7 +322,7 @@ abstract final class Ar {
   static String get notFoundPageTitle => tr('err.notFound.title');
   static String get notFoundPageBody => tr('err.notFound.body');
   static String get notFoundPageCta => tr('err.notFound.cta');
-  static const referenceCopied = 'تم نسخ رقم المرجع';
+  static const referenceCopied = 'نُسخ رقم المرجع';
   // Error details sheet (Round C 4.5): the toast never shows the reference id, this sheet does.
   static String get errDetails => tr('err.details');
   static String get errSheetTitle => tr('err.sheet.title');
@@ -344,7 +344,7 @@ abstract final class Ar {
   static const otpInvalid =
       'الرمز غير صحيح أو منتهي الصلاحية. تحقق منه أو اطلب رمزًا جديدًا.';
   static const otpTooMany = 'تجاوزت عدد المحاولات المسموحة. اطلب رمزًا جديدًا.';
-  static const otpResent = 'أرسلنا رمزًا جديدًا';
+  static const otpResent = 'وصل رمز جديد';
   static const nameNeeded = 'أدخل اسمك لإكمال إنشاء الحساب';
   static const sessionExpiredTitle = 'انتهت جلستك';
   static const sessionExpiredBody = 'سجّل الدخول مرة أخرى وتكمل من حيث توقفت.';
@@ -471,12 +471,12 @@ abstract final class Ar {
   static String supportLine(String period) => 'الدعم بعد البيع: $period';
   static String get includedItems => tr('product.section.included');
   static String shareProduct(String name) => 'مشاركة $name';
-  static const linkCopied = 'تم نسخ رابط الجهاز';
+  static const linkCopied = 'نُسخ رابط الجهاز';
   static const alertLoginTitle = 'سجّل الدخول لتفعيل التنبيه';
   static const alertLoginBody =
       'نحتاج حسابك لنرسل لك إشعارًا عند توفر الجهاز أو انخفاض سعره.';
   static const alertCreated = 'سنخبرك عند التغيير';
-  static const alertRemoved = 'تم إلغاء التنبيه';
+  static const alertRemoved = 'أُلغي التنبيه';
   static const alertCancel = 'إلغاء التنبيه';
   static const alertBackInStock = 'أخبرني عند توفره';
   static const alertPriceDrop = 'أخبرني عند انخفاض السعر';
@@ -513,7 +513,7 @@ abstract final class Ar {
   static const couponEmpty = 'أدخل رمز الكوبون';
   static const couponInvalid = 'هذا الكوبون غير صالح.';
   static const couponUnavailable = 'تعذّر التحقق من الكوبون. حاول مرة أخرى.';
-  static String couponApplied(String code) => 'تم تطبيق الكوبون $code';
+  static String couponApplied(String code) => 'طُبّق الكوبون $code';
   static String couponLine(String code) => 'خصم الكوبون ${isolate(code)}';
 
   // Checkout
@@ -521,7 +521,7 @@ abstract final class Ar {
   static String notesCounter(int used) => '$used / 500';
   static const openOrdersTitle = 'لديك طلبات غير مكتملة';
   static const goToOrders = 'عرض طلباتي';
-  static const idempotencyTitle = 'تم إرسال هذا الطلب من قبل';
+  static const idempotencyTitle = 'وصل هذا الطلب من قبل';
   static const checkoutOrdersPausedBody = 'حاول مرة أخرى لاحقًا.';
   static const zonesLoadErrorRetry =
       'تعذّر تحميل مناطق التوصيل. حاول مرة أخرى.';
@@ -534,7 +534,7 @@ abstract final class Ar {
   static const shareOrderHeading = 'طلبي من ويكس تكنولوجي';
   static const orderStatusLabel = 'الحالة';
   static const shareOrder = 'مشاركة ملخص الطلب';
-  static const reorderUsed = 'تم إرسال طلب الإعادة من قبل. راجع طلباتك.';
+  static const reorderUsed = 'وصل طلب الإعادة من قبل. راجع طلباتك.';
   static const timelineHeading = 'مسار الطلب';
   static const timelineDone = 'تمت';
   static const timelineCurrent = 'الحالية';
@@ -553,10 +553,10 @@ abstract final class Ar {
       'خلال فترة السماح يمكنك التراجع بتسجيل الدخول مرة أخرى.';
   static const deleteSendCode = 'أرسل رمز التحقق إلى بريدك';
   static const deleteWithGoogle = 'التأكيد عبر Google';
-  static String deleteCodeSent(String email) => 'أرسلنا رمز التحقق إلى\n$email';
+  static String deleteCodeSent(String email) => 'وصل رمز التحقق إلى\n$email';
   static const deleteConfirm = 'تأكيد حذف الحساب';
   static const deleteResend = 'إعادة إرسال الرمز';
-  static const deleteRequested = 'تم تسجيل طلب الحذف';
+  static const deleteRequested = 'سُجّل طلب الحذف';
   static String deleteScheduledOn(String date) => 'سيُحذف حسابك في $date.';
   static const deleteScheduledSoon = 'سيُحذف حسابك بعد فترة السماح.';
   static const deleteUndoHint =
@@ -567,14 +567,14 @@ abstract final class Ar {
   static String deletionPendingBanner(String date) =>
       'حسابك مجدول للحذف في $date';
   static const deletionCancel = 'إلغاء الحذف';
-  static const deletionCancelled = 'تم إلغاء طلب الحذف';
+  static const deletionCancelled = 'أُلغي طلب الحذف';
   static const exportData = 'تصدير بياناتي';
   static const exportReadyTitle = 'بياناتك جاهزة';
   static const exportReadyBody =
       'الملف نص بصيغة JSON يضم بياناتك الشخصية. احتفظ به في مكان آمن.';
   static const exportShare = 'مشاركة الملف';
   static const exportCopy = 'نسخ النص';
-  static const exportCopied = 'تم نسخ بياناتك';
+  static const exportCopied = 'نُسخت بياناتك';
   static const exportLoading = 'جارٍ تجهيز بياناتك';
   static const accountDataHeading = 'بياناتك';
 

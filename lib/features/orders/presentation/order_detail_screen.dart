@@ -224,7 +224,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       'إشعارك قيد المراجعة. يتأكد طلبك بعد التحقق منه.'),
                 if (o.payment.state == PaymentState.approved ||
                     o.status == OrderStatus.completed)
-                  const _Note('تم تأكيد طلبك.', good: true),
+                  const _Note('تأكد طلبك.', good: true),
                 _Summary(order: o),
                 const SizedBox(height: 12),
                 _Timeline(order: o),
@@ -296,7 +296,7 @@ class _Header extends StatelessWidget {
           const Row(children: [
             SuccessCheck(size: 32),
             SizedBox(width: 12),
-            Text('تم استلام طلبك', style: WexText.body),
+            Text('وصل طلبك', style: WexText.body),
           ]),
           const SizedBox(height: 12),
         ],
@@ -314,7 +314,7 @@ class _Header extends StatelessWidget {
               icon: const Icon(LucideIcons.copy, size: 20),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: order.orderNumber));
-                AppToast.success(context, 'تم نسخ رقم الطلب');
+                AppToast.success(context, 'نُسخ رقم الطلب');
               },
             ),
           ),
@@ -471,7 +471,7 @@ class _Accounts extends StatelessWidget {
                   icon: const Icon(LucideIcons.copy, size: 20),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: a.accountNumber));
-                    AppToast.success(context, 'تم نسخ رقم الحساب');
+                    AppToast.success(context, 'نُسخ رقم الحساب');
                   },
                 ),
               ),
