@@ -19,6 +19,7 @@ import 'package:wex_app/features/app_update/domain/update_policy.dart';
 import 'package:wex_app/features/app_update/presentation/update_controller.dart';
 import 'package:wex_app/features/app_update/presentation/update_prompt_host.dart';
 import 'package:wex_app/features/app_update/presentation/version_check_tile.dart';
+import 'package:wex_app/l10n/tr.dart';
 import 'package:wex_app/ui/app_banner.dart';
 
 import '../../support/harness.dart';
@@ -87,7 +88,7 @@ void main() {
       final r = _Rig(playOffers);
       await _pumpHome(t, r);
       expect(find.text('تحديث جديد متاح'), findsOneWidget);
-      expect(find.text('حدّث الآن'), findsOneWidget);
+      expect(find.text(tr('update.now')), findsOneWidget);
       expect(find.text('لاحقًا'), findsOneWidget);
       expect(find.byKey(const Key('update-sheet-body')), findsOneWidget);
     });
@@ -108,15 +109,16 @@ void main() {
         (t) async {
       final r = _Rig(playOffers);
       await _pumpHome(t, r);
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await _settle(t);
       expect(r.service.flexibleStarts, 1);
-      expect(find.text('جارٍ تنزيل التحديث…'), findsOneWidget);
+      expect(find.text(tr('update.downloading')), findsOneWidget);
 
       r.service.events.add(const UpdateProgress(UpdateStage.downloading, 42));
       await t.pump();
       await t.pump();
-      expect(find.text('جارٍ تنزيل التحديث… 42٪'), findsOneWidget);
+      expect(find.text(tr('update.downloadingPct', {'percent': 42})),
+          findsOneWidget);
       final bar = t.widget<LinearProgressIndicator>(
           find.byKey(const Key('banner-progress')));
       expect(bar.value, closeTo(0.42, 1e-9));
@@ -125,7 +127,7 @@ void main() {
     testWidgets('downloaded: restart button calls completeFlexible', (t) async {
       final r = _Rig(playOffers);
       await _pumpHome(t, r);
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await _settle(t);
       r.service.events.add(const UpdateProgress(UpdateStage.downloaded));
       await t.pump();
@@ -149,7 +151,7 @@ void main() {
     testWidgets('no Play: the sheet opens the store link', (t) async {
       final r = _Rig(PlayUpdateInfo.unsupported);
       await _pumpHome(t, r);
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await _settle(t);
       expect(r.opened, [
         'https://play.google.com/store/apps/details?id=com.wextechnology.wex_app'
@@ -225,7 +227,7 @@ void main() {
       expect(find.text('يلزم تحديث التطبيق'), findsOneWidget);
       expect(find.byIcon(Icons.close), findsNothing);
       expect(find.text('لاحقًا'), findsNothing);
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await t.pump();
       await t.pump();
       expect(r.service.immediateStarts, 1);
@@ -239,7 +241,7 @@ void main() {
               latestVersion: '9.0.0',
               storeUrl: 'https://play.example/x'));
       await pumpGate(t, r);
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await t.pump();
       await t.pump();
       expect(r.opened, ['https://play.example/x']);
@@ -263,7 +265,7 @@ void main() {
           overrides: overrides);
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(milliseconds: 300));
-      await t.tap(find.text('حدّث الآن'));
+      await t.tap(find.text(tr('update.now')));
       await t.pump();
       await t.pump();
       expect(find.textContaining(Ar.updateFailed), findsOneWidget);
@@ -302,7 +304,7 @@ void main() {
     testWidgets('shows the version and the check label', (t) async {
       await pumpTile(t, _Rig(const PlayUpdateInfo(), cfg: AppConfig.defaults));
       expect(find.textContaining('الإصدار'), findsOneWidget);
-      expect(find.text('التحقق من التحديثات'), findsOneWidget);
+      expect(find.text(tr('update.check')), findsOneWidget);
     });
 
     testWidgets('up to date: a visible result', (t) async {

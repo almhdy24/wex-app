@@ -5,6 +5,7 @@ import 'package:wex_app/core/storage/key_value_store.dart';
 import 'package:wex_app/core/storage/storage_providers.dart';
 import 'package:wex_app/data/models/image_variants.dart';
 import 'package:wex_app/data/models/product.dart';
+import 'package:wex_app/l10n/tr.dart';
 import 'package:wex_app/ui/icons.dart';
 import 'package:wex_app/ui/money_text.dart';
 import 'package:wex_app/ui/product_card.dart';
@@ -120,13 +121,13 @@ void main() {
 
   testWidgets('stock chip only when 1 or 2 are left', (t) async {
     await _pump(t, _item(qty: 1));
-    expect(find.text('متبقٍّ جهاز واحد'), findsOneWidget);
+    expect(find.text(tr('stock.left.1')), findsOneWidget);
     await _pump(t, _item(qty: 2));
-    expect(find.text('متبقٍّ جهازان'), findsOneWidget);
+    expect(find.text(tr('stock.left.2')), findsOneWidget);
     await _pump(t, _item(qty: 3));
-    expect(find.textContaining('متبقٍّ'), findsNothing);
+    expect(find.textContaining('بقي'), findsNothing);
     await _pump(t, _item());
-    expect(find.textContaining('متبقٍّ'), findsNothing);
+    expect(find.textContaining('بقي'), findsNothing);
   });
 
   testWidgets('condition chip: grade label, new, nothing for used imported',

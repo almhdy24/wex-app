@@ -14,6 +14,7 @@ import 'package:wex_app/features/compare/domain/compare_table.dart';
 import 'package:wex_app/features/compare/presentation/compare_controller.dart';
 import 'package:wex_app/features/compare/presentation/compare_screen.dart';
 
+import 'package:wex_app/l10n/tr.dart';
 import 'package:wex_app/ui/skeleton.dart';
 
 import '../support/harness.dart';
@@ -225,8 +226,8 @@ void main() {
       final b = t.getTopLeft(find.text('8 GB')).dy;
       expect(a, b);
       // one add-to-cart and one remove per column
-      expect(find.text('أضف للسلة'), findsNWidgets(2));
-      expect(find.byTooltip('إزالة من المقارنة'), findsNWidgets(2));
+      expect(find.text(tr('compare.addToCart')), findsNWidgets(2));
+      expect(find.byTooltip(tr('compare.remove')), findsNWidgets(2));
       // price is SDG only
       expect(find.textContaining('ج.س'), findsWidgets);
       expect(find.textContaining('AED'), findsNothing);
@@ -236,7 +237,7 @@ void main() {
     testWidgets('three devices scroll sideways, labels stay put', (t) async {
       await pumpCompare(t, 3, FakeCompareRepository());
       expect(t.takeException(), isNull);
-      expect(find.text('أضف للسلة'), findsNWidgets(3));
+      expect(find.text(tr('compare.addToCart')), findsNWidgets(3));
       final before = t.getRect(find.text('الرام'));
       final scroll = find.byKey(const ValueKey('compare-scroll'));
       expect(scroll, findsOneWidget);
@@ -283,7 +284,7 @@ void main() {
       expect(find.text(item(2).title.full), findsNothing);
       expect(find.text(item(1).title.full), findsOneWidget);
       expect(find.text(item(3).title.full), findsOneWidget);
-      expect(find.text('أضف للسلة'), findsNWidgets(2));
+      expect(find.text(tr('compare.addToCart')), findsNWidgets(2));
     });
 
     testWidgets('deleting one of two leaves the one-device hint', (t) async {
@@ -305,20 +306,20 @@ void main() {
 
     testWidgets('column X removes that device', (t) async {
       await pumpCompare(t, 3, FakeCompareRepository());
-      await t.tap(find.byTooltip('إزالة من المقارنة').first);
+      await t.tap(find.byTooltip(tr('compare.remove')).first);
       await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 100));
       expect(pickedIds().length, 2);
-      expect(find.text('أضف للسلة'), findsNWidgets(2));
+      expect(find.text(tr('compare.addToCart')), findsNWidgets(2));
     });
 
     testWidgets('column add-to-cart puts the device in the cart', (t) async {
       await pumpCompare(t, 2, FakeCompareRepository());
-      await t.tap(find.text('أضف للسلة').first);
+      await t.tap(find.text(tr('compare.addToCart')).first);
       await t.pump(const Duration(milliseconds: 100));
       expect(
           container.read(cartControllerProvider).map((e) => e.productId), [1]);
-      expect(find.text('أُضيف إلى السلة'), findsOneWidget);
+      expect(find.text(tr('cart.added')), findsOneWidget);
     });
   });
 }

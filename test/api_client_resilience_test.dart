@@ -32,6 +32,14 @@ const _fast = [
   Duration(milliseconds: 1),
 ];
 
+/// Yields to the event loop (no wall-clock wait) until [done] holds, so a slow CI box cannot flake
+/// the background-refresh assertions. Bounded: a real failure still fails on the expect after it.
+Future<void> _until(bool Function() done) async {
+  for (var i = 0; i < 1000 && !done(); i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 void main() {
   group('timeouts', () {
     test('the default client uses 15 s connect, 20 s send, 30 s receive', () {
@@ -193,13 +201,11 @@ void main() {
       final stale =
           await c.get('/products'); // returns without waiting for the gate
       expect(stale.data, {'n': 1});
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _until(() => a.requests.length == 2);
       expect(a.requests.length, 2);
       expect(revalidated, 0);
       gate.complete();
-      for (var i = 0; i < 50 && revalidated == 0; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      await _until(() => revalidated > 0);
       expect(revalidated, 1);
       expect((await c.get('/products')).data, {'n': 2});
     });

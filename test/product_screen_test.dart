@@ -15,6 +15,7 @@ import 'package:wex_app/features/product/domain/product_meta.dart';
 import 'package:wex_app/features/product/presentation/product_detail_screen.dart';
 import 'package:wex_app/features/product/presentation/product_providers.dart';
 import 'package:wex_app/features/product/presentation/sticky_add_bar.dart';
+import 'package:wex_app/l10n/tr.dart';
 import 'package:wex_app/ui/chip_button.dart';
 import 'package:wex_app/ui/icons.dart';
 
@@ -64,7 +65,7 @@ void main() {
           (t) async {
         await _pumpBar(t, brightness: b, scale: scale, onPressed: () {});
         expect(t.takeException(), isNull);
-        final label = find.text('أضف إلى السلة');
+        final label = find.text(tr('product.addToCart'));
         expect(label, findsOneWidget);
         final w = t.widget<Text>(label);
         expect(w.maxLines, 1);
@@ -96,7 +97,8 @@ void main() {
         .widget<Material>(find.descendant(
             of: find.byType(StickyCta), matching: find.byType(Material)))
         .color!;
-    Color ink() => t.widget<Text>(find.text('أضف إلى السلة')).style!.color!;
+    Color ink() =>
+        t.widget<Text>(find.text(tr('product.addToCart'))).style!.color!;
     final enabledFill = fill(), enabledInk = ink();
     expect(enabledFill, WexDark.primary);
     expect(enabledInk, WexDark.onPrimary);
@@ -178,11 +180,11 @@ void main() {
     double y(String s) => t.getTopLeft(find.text(s)).dy;
     final order = [
       y(p.title.model),
-      y('تنبيه السعر'),
-      y('حالة الجهاز'),
-      y('المرفقات'),
-      y('المواصفات'),
-      y('طريقة الطلب'),
+      y(tr('product.alert')),
+      y(tr('product.section.condition')),
+      y(tr('product.section.included')),
+      y(tr('product.section.specs')),
+      y(tr('product.section.howto')),
     ];
     for (var i = 1; i < order.length; i++) {
       expect(order[i], greaterThan(order[i - 1]), reason: 'section $i order');
@@ -195,14 +197,12 @@ void main() {
     expect(returnNote, findsOneWidget);
     expect(
         t.getTopLeft(saleNote).dy, greaterThan(t.getBottomLeft(returnNote).dy));
-    expect(Ar.returnNote,
-        'عاين الجهاز عند الاستلام. إذا ظهر فيه عيب تقني واضح يُرد إليك المبلغ فورًا، ولا إرجاع بعد الاستلام.');
-    expect(find.text('عاين جهازك عند الاستلام من المحل أو عبر التوصيل.'),
-        findsOneWidget);
+    expect(Ar.returnNote, tr('product.returnNote'));
+    expect(find.text(tr('product.howto.4')), findsOneWidget);
     // One row of three equal chip-buttons.
-    final a = t.getRect(find.text('تنبيه السعر').first);
-    final b = t.getRect(find.text('قارن'));
-    final c = t.getRect(find.text('مشاركة'));
+    final a = t.getRect(find.text(tr('product.alert')).first);
+    final b = t.getRect(find.text(tr('product.compare')));
+    final c = t.getRect(find.text(tr('product.share')));
     expect((a.center.dy - b.center.dy).abs(), lessThan(1));
     expect((b.center.dy - c.center.dy).abs(), lessThan(1));
     final chips = find.byType(ChipButton);
@@ -211,6 +211,6 @@ void main() {
     expect(t.getSize(chips.at(1)).width, closeTo(w0, 0.5));
     expect(t.getSize(chips.at(2)).width, closeTo(w0, 0.5));
     // CTA label visible.
-    expect(find.text('أضف إلى السلة'), findsOneWidget);
+    expect(find.text(tr('product.addToCart')), findsOneWidget);
   });
 }

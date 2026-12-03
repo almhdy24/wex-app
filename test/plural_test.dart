@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/format/plural.dart';
+import 'package:wex_app/l10n/tr.dart';
 
 void main() {
   // Mirror of wex-web docs/copy/plural_table.json (the shared reference), n = 0..25 and 100.
@@ -42,8 +43,8 @@ void main() {
   });
 
   test('low stock chip text only for 1 and 2', () {
-    expect(lowStockLabel(1), 'متبقٍّ جهاز واحد');
-    expect(lowStockLabel(2), 'متبقٍّ جهازان');
+    expect(lowStockLabel(1), tr('stock.left.1'));
+    expect(lowStockLabel(2), tr('stock.left.2'));
     for (final n in [null, 0, 3, 10]) {
       expect(lowStockLabel(n), isNull);
     }

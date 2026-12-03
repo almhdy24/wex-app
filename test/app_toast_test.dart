@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/design/theme.dart';
 import 'package:wex_app/core/errors/failure.dart';
+import 'package:wex_app/l10n/tr.dart';
 import 'package:wex_app/ui/app_toast.dart';
 
 /// A screen with a bottom bar and a field, so overlap with them can be asserted.
@@ -98,10 +99,10 @@ void main() {
     await _pump(t);
     var retried = 0;
     AppToast.error(_ctx, 'تعذّر الاتصال',
-        action: ToastAction('إعادة المحاولة', () => retried++));
+        action: ToastAction(tr('err.retry'), () => retried++));
     await _settle(t);
     expect(find.byTooltip('إغلاق التنبيه'), findsOneWidget);
-    await t.tap(find.text('إعادة المحاولة'));
+    await t.tap(find.text(tr('err.retry')));
     await _settle(t);
     expect(retried, 1);
     expect(find.text('تعذّر الاتصال'), findsNothing);
@@ -250,8 +251,8 @@ void main() {
     var retried = 0;
     AppToast.failure(_ctx, const NetworkFailure(), onRetry: () => retried++);
     await _settle(t);
-    expect(find.text('إعادة المحاولة'), findsOneWidget);
-    await t.tap(find.text('إعادة المحاولة'));
+    expect(find.text(tr('err.retry')), findsOneWidget);
+    await t.tap(find.text(tr('err.retry')));
     await _settle(t);
     expect(retried, 1);
 
@@ -259,7 +260,7 @@ void main() {
     await _settle(t);
     // Round C 4.5 (S1): the toast is one short sentence; the request id is never in it.
     expect(find.textContaining('AB12CD'), findsNothing);
-    expect(find.text('التفاصيل'), findsOneWidget);
+    expect(find.text(tr('err.details')), findsOneWidget);
   });
 
   testWidgets(
@@ -274,9 +275,9 @@ void main() {
         onRetry: () => retried++);
     await _settle(t);
     expect(t.takeException(), isNull, reason: 'no overflow at 320 dp / 1.3x');
-    expect(find.text('إعادة المحاولة'), findsOneWidget);
-    expect(find.text('التفاصيل'), findsOneWidget);
-    for (final l in ['إعادة المحاولة', 'التفاصيل']) {
+    expect(find.text(tr('err.retry')), findsOneWidget);
+    expect(find.text(tr('err.details')), findsOneWidget);
+    for (final l in [tr('err.retry'), tr('err.details')]) {
       final r = t.getRect(
           find.ancestor(of: find.text(l), matching: find.byType(TextButton)));
       expect(r.height, greaterThanOrEqualTo(44));
@@ -284,12 +285,12 @@ void main() {
       expect(r.right, lessThanOrEqualTo(320));
     }
     // Same direction as the text: Retry (primary) comes first, details after it, no overlap.
-    final ra = t.getRect(find.widgetWithText(TextButton, 'إعادة المحاولة'));
-    final rb = t.getRect(find.widgetWithText(TextButton, 'التفاصيل'));
+    final ra = t.getRect(find.widgetWithText(TextButton, tr('err.retry')));
+    final rb = t.getRect(find.widgetWithText(TextButton, tr('err.details')));
     expect(ra.overlaps(rb), isFalse);
     expect(ra.left,
         lessThan(rb.left)); // test app is LTR; in RTL the order mirrors
-    await t.tap(find.text('التفاصيل'));
+    await t.tap(find.text(tr('err.details')));
     await t.pumpAndSettle();
     expect(retried, 0);
     expect(find.text('feedfacefeedfacefeedfacefeedface'), findsOneWidget);
@@ -302,7 +303,7 @@ void main() {
     AppToast.supportNumber = null;
     AppToast.failure(_ctx, const UnknownFailure('AB12CD34EF'));
     await _settle(t);
-    await t.tap(find.text('التفاصيل'));
+    await t.tap(find.text(tr('err.details')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('error-reference')), findsOneWidget);
     expect(find.text('AB12CD34EF'), findsOneWidget);
@@ -317,7 +318,7 @@ void main() {
     addTearDown(() => AppToast.supportNumber = null);
     AppToast.failure(_ctx, const UnknownFailure('ZZ99'));
     await _settle(t);
-    await t.tap(find.text('التفاصيل'));
+    await t.tap(find.text(tr('err.details')));
     await t.pumpAndSettle();
     expect(find.text('أرسل إلى الدعم'), findsOneWidget);
   });

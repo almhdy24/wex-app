@@ -10,6 +10,7 @@ import 'package:wex_app/data/repositories/order_repository.dart';
 import 'package:wex_app/features/orders/domain/order_summary.dart';
 import 'package:wex_app/features/orders/domain/order_timeline.dart';
 import 'package:wex_app/features/orders/presentation/order_actions.dart';
+import 'package:wex_app/l10n/tr.dart';
 
 import '../support/harness.dart';
 
@@ -91,7 +92,7 @@ void main() {
           deliveryType: 'delivery',
           paymentState: PaymentState.approved,
           events: events());
-      expect(out[2].label, 'خرج للتوصيل');
+      expect(out[2].label, tr('order.status.out_for_delivery'));
       expect(out[2].state, TimelineState.current);
       final done = buildOrderTimeline(
           status: OrderStatus.completed,
