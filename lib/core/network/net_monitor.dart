@@ -20,8 +20,12 @@ enum NetIssue {
   /// No network interface at all (airplane mode, data and Wi-Fi off).
   deviceOffline,
 
-  /// Independent probes work, our /health fails twice.
+  /// Independent probes work, our /health fails twice with an HTTP answer (5xx, wrong status).
   serverDown,
+
+  /// On Wi-Fi, independent probes work, but nothing of ours could be reached at all (lookup,
+  /// connect or handshake failed twice): this network cannot get to the shop. Mobile data may.
+  hostUnreachable,
 }
 
 @immutable
@@ -64,6 +68,7 @@ class NetMonitor extends StateNotifier<NetState> with WidgetsBindingObserver {
   final IndependentProbe _independent;
   final HealthProbe _health;
   final InterfacePresence _interface;
+  final NetworkKindProbe _kind;
   final DateTime Function() _now;
   final bool _observe;
 
@@ -96,10 +101,12 @@ class NetMonitor extends StateNotifier<NetState> with WidgetsBindingObserver {
     this._independent,
     this._health, {
     InterfacePresence? interface,
+    NetworkKindProbe? kind,
     NetConfig config = NetConfig.defaults,
     DateTime Function()? now,
     bool observe = true,
   })  : _interface = interface ?? defaultInterfacePresence,
+        _kind = kind ?? defaultNetworkKind,
         _now = now ?? DateTime.now,
         _config = config,
         _observe = observe,
@@ -140,7 +147,8 @@ class NetMonitor extends StateNotifier<NetState> with WidgetsBindingObserver {
     final issue = state.issue ?? _desired;
     if (issue == NetIssue.noInternet ||
         issue == NetIssue.deviceOffline ||
-        issue == NetIssue.serverDown) {
+        issue == NetIssue.serverDown ||
+        issue == NetIssue.hostUnreachable) {
       _recovered();
     } else if (wasSlow && _slowLoads.isEmpty) {
       if (issue == NetIssue.slowNetwork || issue == NetIssue.slowServer) {
@@ -242,7 +250,7 @@ class NetMonitor extends StateNotifier<NetState> with WidgetsBindingObserver {
       if (h2.ok) {
         _recovered();
       } else if (p1.ok || p2.ok) {
-        _setDesired(NetIssue.serverDown);
+        _setDesired(await _ourHostIssue(h1, h2));
       } else if (await _interface()) {
         _setDesired(NetIssue.noInternet);
       } else {
@@ -280,12 +288,22 @@ class NetMonitor extends StateNotifier<NetState> with WidgetsBindingObserver {
       } else if (cur == NetIssue.slowNetwork || cur == NetIssue.slowServer) {
         escalate = true;
       } else {
-        _setDesired(p.ok ? NetIssue.serverDown : NetIssue.noInternet);
+        _setDesired(p.ok ? await _ourHostIssue(h, h) : NetIssue.noInternet);
       }
     } finally {
       _rechecking = false;
     }
     if (escalate) unawaited(_assessFailure());
+  }
+
+  /// The user's internet works (independent probes) but /health failed. With no HTTP answer from
+  /// us at all, on Wi-Fi: this network cannot reach the shop. Otherwise our server is down.
+  Future<NetIssue> _ourHostIssue(ProbeResult first, ProbeResult second) async {
+    final silent = !first.answered && !second.answered;
+    if (silent && await _kind() == NetworkKind.wifi) {
+      return NetIssue.hostUnreachable;
+    }
+    return NetIssue.serverDown;
   }
 
   void _startOfflineDebounce() {

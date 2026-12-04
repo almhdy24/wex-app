@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/network/net_config.dart';
 import 'package:wex_app/core/network/net_monitor.dart';
+import 'package:wex_app/core/network/net_probe.dart' show NetworkKind;
 
 import 'support/net_fakes.dart';
 
@@ -24,6 +25,7 @@ class Rig {
     health = FakeProbe(() => fa.elapsed);
     m = NetMonitor((_) => probe.call(), (_) => health.call(),
         interface: () async => interface,
+        kind: () async => NetworkKind.other,
         config: config,
         now: () => base.add(fa.elapsed),
         observe: false);

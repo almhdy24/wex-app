@@ -23,6 +23,7 @@ const _messageKey = {
   NetIssue.noInternet: 'net.no_internet',
   NetIssue.deviceOffline: 'net.device_offline',
   NetIssue.serverDown: 'net.server_down',
+  NetIssue.hostUnreachable: 'net.host_unreachable',
 };
 
 /// The ONE network line: quiet and neutral (no banner, no modal, no red), a retry action on every
@@ -52,8 +53,11 @@ class NetLine extends ConsumerWidget {
     final showAge = since != null &&
         (issue == NetIssue.noInternet ||
             issue == NetIssue.deviceOffline ||
-            issue == NetIssue.serverDown);
-    final whatsapp = issue == NetIssue.serverDown ? _whatsappNumber(ref) : '';
+            issue == NetIssue.serverDown ||
+            issue == NetIssue.hostUnreachable);
+    final shopSide =
+        issue == NetIssue.serverDown || issue == NetIssue.hostUnreachable;
+    final whatsapp = shopSide ? _whatsappNumber(ref) : '';
     final retry = issue == null
         ? null
         : TextButton(
@@ -111,7 +115,7 @@ class NetLine extends ConsumerWidget {
                               style: WexText.caption.copyWith(color: p.muted)),
                         ),
                       ),
-                    if (issue == NetIssue.serverDown)
+                    if (shopSide)
                       Wrap(spacing: 8, children: [
                         if (whatsapp.isNotEmpty)
                           TextButton.icon(
@@ -145,7 +149,10 @@ class NetLine extends ConsumerWidget {
   static IconData _icon(NetIssue? i) => switch (i) {
         null => LucideIcons.wifi,
         NetIssue.slowNetwork => LucideIcons.wifiLow,
-        NetIssue.slowServer || NetIssue.serverDown => LucideIcons.serverCrash,
+        NetIssue.slowServer ||
+        NetIssue.serverDown ||
+        NetIssue.hostUnreachable =>
+          LucideIcons.serverCrash,
         NetIssue.noInternet || NetIssue.deviceOffline => LucideIcons.wifiOff,
       };
 

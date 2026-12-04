@@ -8,6 +8,7 @@ import '../../data/models/shop.dart';
 import '../errors/failure.dart';
 import '../format/store_status.dart';
 import '../logging/app_log.dart';
+import 'happy_connect.dart';
 import 'net_config.dart';
 import 'request_meta.dart';
 
@@ -173,6 +174,7 @@ class AppConfigRepository {
               },
               validateStatus: (_) => true,
             ))
+              ..httpClientAdapter = wexHttpAdapter()
               ..interceptors.add(const RequestMetaInterceptor())),
         _prefs = prefs ?? SharedPreferences.getInstance;
 

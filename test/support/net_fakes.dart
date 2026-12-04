@@ -11,14 +11,17 @@ class FakeProbe {
   int calls = 0;
   final starts = <Duration>[];
   final Duration Function() elapsed;
+
+  /// A failing probe that still got an HTTP answer (5xx): the host was reached.
+  bool answered = false;
   FakeProbe(this.elapsed, {this.ok = true, this.delay = Duration.zero});
 
   Future<ProbeResult> call([Object? _]) async {
     calls++;
     starts.add(elapsed());
-    final d = delay, o = ok;
+    final d = delay, o = ok, a = answered;
     if (d > Duration.zero) await Future<void>.delayed(d);
-    return ProbeResult(o, d);
+    return ProbeResult(o, d, answered: o || a);
   }
 }
 

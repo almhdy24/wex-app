@@ -43,7 +43,7 @@ void main() {
 
   test('network message keys are used only by the net line and its wiring', () {
     final user = RegExp(
-        r"""['"]net\.(slow_network|slow_server|no_internet|device_offline|server_down|back_online|retry|viewSaved|whatsapp|age)['"]""");
+        r"""['"]net\.(slow_network|slow_server|no_internet|device_offline|server_down|host_unreachable|back_online|retry|viewSaved|whatsapp|age)['"]""");
     final allowed = {
       'lib/features/app_gate/net_line.dart',
       'lib/core/strings.dart', // net.age (age of saved data)

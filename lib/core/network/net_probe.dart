@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../app/env.dart';
+import 'happy_connect.dart';
 import 'net_config.dart';
 
 /// One probe round: did it succeed, and how long did the (first) success take.
@@ -12,8 +13,15 @@ import 'net_config.dart';
 class ProbeResult {
   final bool ok;
   final Duration rtt;
-  const ProbeResult(this.ok, this.rtt);
-  const ProbeResult.failed([this.rtt = Duration.zero]) : ok = false;
+
+  /// Some HTTP answer came back (any status). False for a lookup, connect, handshake or timeout
+  /// failure: the host could not be reached at all from this network.
+  final bool answered;
+  const ProbeResult(this.ok, this.rtt, {bool? answered})
+      : answered = answered ?? ok;
+  const ProbeResult.failed([this.rtt = Duration.zero])
+      : ok = false,
+        answered = false;
 
   @override
   String toString() =>
@@ -25,6 +33,35 @@ typedef IndependentProbe = Future<ProbeResult> Function(NetConfig config);
 
 /// Is OUR server healthy? GET /health, nothing else decides this.
 typedef HealthProbe = Future<ProbeResult> Function(NetConfig config);
+
+/// What kind of network the phone is on (a hint for wording, never proof of internet).
+enum NetworkKind { wifi, cellular, other, none }
+
+typedef NetworkKindProbe = Future<NetworkKind> Function();
+
+/// Looks at interface names only (no traffic): `wlan*` is Wi-Fi, `rmnet*`/`ccmni*`/`pdp*` is mobile data.
+Future<NetworkKind> defaultNetworkKind() async {
+  try {
+    final all = await NetworkInterface.list(includeLoopback: false);
+    final names = [
+      for (final i in all)
+        if (i.addresses.isNotEmpty) i.name.toLowerCase()
+    ];
+    if (names.isEmpty) return NetworkKind.none;
+    if (names.any((n) => n.startsWith('wlan') || n.startsWith('wifi'))) {
+      return NetworkKind.wifi;
+    }
+    if (names.any((n) =>
+        n.startsWith('rmnet') ||
+        n.startsWith('ccmni') ||
+        n.startsWith('pdp'))) {
+      return NetworkKind.cellular;
+    }
+    return NetworkKind.other;
+  } catch (_) {
+    return NetworkKind.other;
+  }
+}
 
 /// True when some non-loopback network interface is up (no lookup, no traffic). A hint only.
 typedef InterfacePresence = Future<bool> Function();
@@ -49,7 +86,9 @@ Dio bareDio({String baseUrl = '', required Duration timeout}) =>
       receiveTimeout: timeout,
       validateStatus: (_) => true,
       headers: <String, Object?>{},
-    ));
+    ))
+      // Same racing connector as the app's own calls: a dead IPv6 route must not fail the probes.
+      ..httpClientAdapter = wexHttpAdapter();
 
 /// GETs every probe URL at once; the first 2xx answer wins (its RTT is the result). Fails only
 /// when every URL failed or [NetConfig.probeTimeout] passed. Uses its own bare client.
@@ -106,7 +145,8 @@ HealthProbe healthProbe({Dio? dio, DateTime Function()? now}) {
       final r = await client
           .get<Object?>('/health', cancelToken: cancel)
           .timeout(cfg.healthTimeout);
-      return ProbeResult(r.statusCode == 204, clock().difference(start));
+      return ProbeResult(r.statusCode == 204, clock().difference(start),
+          answered: true);
     } catch (_) {
       cancel.cancel('health timeout');
       return ProbeResult.failed(clock().difference(start));

@@ -70,6 +70,7 @@ const _keys = {
   NetIssue.noInternet: 'net.no_internet',
   NetIssue.deviceOffline: 'net.device_offline',
   NetIssue.serverDown: 'net.server_down',
+  NetIssue.hostUnreachable: 'net.host_unreachable',
 };
 
 void main() {
@@ -111,7 +112,8 @@ void main() {
     for (final issue in NetIssue.values) {
       final offline = issue == NetIssue.noInternet ||
           issue == NetIssue.deviceOffline ||
-          issue == NetIssue.serverDown;
+          issue == NetIssue.serverDown ||
+          issue == NetIssue.hostUnreachable;
       testWidgets(
           '$issue with saved data: chip ${offline ? 'shown' : 'hidden'}',
           (t) async {
@@ -150,13 +152,24 @@ void main() {
       expect(find.text('body'), findsOneWidget);
     });
 
+    testWidgets(
+        'hostUnreachable: suggests mobile data, keeps view saved and WhatsApp',
+        (t) async {
+      await _pump(t, NetIssue.hostUnreachable);
+      expect(find.text(tr('net.host_unreachable')), findsOneWidget);
+      expect(tr('net.host_unreachable'), contains('بيانات الهاتف'));
+      expect(find.byKey(const Key('net-whatsapp')), findsOneWidget);
+      expect(find.byKey(const Key('net-view-saved')), findsOneWidget);
+    });
+
     testWidgets('no WhatsApp button without a number', (t) async {
       await _pump(t, NetIssue.serverDown, wa: '');
       expect(find.byKey(const Key('net-whatsapp')), findsNothing);
       expect(find.byKey(const Key('net-view-saved')), findsOneWidget);
     });
 
-    for (final i in NetIssue.values.where((i) => i != NetIssue.serverDown)) {
+    for (final i in NetIssue.values.where(
+        (i) => i != NetIssue.serverDown && i != NetIssue.hostUnreachable)) {
       testWidgets('$i has no extras', (t) async {
         await _pump(t, i);
         expect(find.byKey(const Key('net-whatsapp')), findsNothing);

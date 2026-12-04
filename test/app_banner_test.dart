@@ -159,7 +159,8 @@ void main() {
           'net.slow_server',
           'net.no_internet',
           'net.device_offline',
-          'net.server_down'
+          'net.server_down',
+          'net.host_unreachable'
         ]) {
           expect(find.text(tr(k)), findsNothing, reason: k);
         }

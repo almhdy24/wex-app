@@ -7,6 +7,7 @@ import '../core/auth/auth_controller.dart';
 import '../core/design/theme_mode_controller.dart';
 import '../core/errors/crash_reporter.dart';
 import '../core/network/app_config.dart';
+import '../core/network/happy_connect.dart' show connectTraceSink;
 import '../core/network/net_diagnostics.dart';
 import '../core/network/net_monitor.dart';
 import '../core/network/net_probe.dart';
@@ -32,6 +33,7 @@ import '../features/notifications/notifications_controller.dart';
 import '../features/product/presentation/product_detail_screen.dart'
     show productDetailProvider;
 import '../features/push/push_service.dart';
+import 'env.dart';
 import 'router.dart';
 
 final productRepositoryProvider =
@@ -89,6 +91,20 @@ final connectivityProvider = StateNotifierProvider<NetMonitor, NetState>((ref) {
     });
   };
   ref.onDispose(() => pending?.cancel());
+  if (Env.showAuthDebug) {
+    var alive = true;
+    ref.onDispose(() {
+      alive = false;
+      connectTraceSink = null;
+    });
+    connectTraceSink = (t) async {
+      final kind = await defaultNetworkKind();
+      if (alive) {
+        ref.read(connectTraceProvider.notifier).state =
+            '${kind.name} | ${t.line}';
+      }
+    };
+  }
   n.start();
   return n;
 });
@@ -99,7 +115,8 @@ final reachabilityProvider = Provider<bool>(
     (ref) => !ref.watch(connectivityProvider.select((s) => switch (s.issue) {
           NetIssue.noInternet ||
           NetIssue.deviceOffline ||
-          NetIssue.serverDown =>
+          NetIssue.serverDown ||
+          NetIssue.hostUnreachable =>
             true,
           _ => false,
         })));

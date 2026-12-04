@@ -7,6 +7,7 @@ import '../errors/failure.dart';
 import '../utils/server_time.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
+import 'happy_connect.dart';
 import 'net_diagnostics.dart' show NetEvent;
 import 'request_meta.dart';
 import 'snapshot_reader.dart';
@@ -91,7 +92,7 @@ class ApiClient {
   }) {
     final st = serverTime ?? ServerTime();
     final d = dio ??
-        Dio(BaseOptions(
+        (Dio(BaseOptions(
           baseUrl: Env.apiBase,
           connectTimeout: connectTimeout,
           sendTimeout: sendTimeout,
@@ -103,7 +104,8 @@ class ApiClient {
           },
           // We handle non-2xx ourselves so the error contract surfaces.
           validateStatus: (_) => true,
-        ));
+        ))
+          ..httpClientAdapter = wexHttpAdapter());
     d.interceptors.add(const RequestMetaInterceptor());
     d.interceptors.add(InterceptorsWrapper(
       onResponse: (resp, handler) {

@@ -67,6 +67,7 @@ class AppBannerSlot extends ConsumerWidget {
     if (!ref.watch(showNetDebugProvider)) return banner;
     final diag = ref.watch(netDiagnosticsProvider);
     if (diag == null) return banner;
+    final trace = ref.watch(connectTraceProvider);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       banner,
       Container(
@@ -82,6 +83,20 @@ class AppBannerSlot extends ConsumerWidget {
               style: context.wex.label),
         ),
       ),
+      if (trace != null)
+        Container(
+          width: double.infinity,
+          color: context.wex.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(trace,
+                key: const Key('net-connect-line'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.wex.label),
+          ),
+        ),
     ]);
   }
 

@@ -68,5 +68,9 @@ class NetDiagnostics extends StateNotifier<NetEvent?> {
   }
 }
 
+/// Closed-testing only: how the last connect went (network type, resolver result, address families
+/// tried, outcomes, durations). Families and exception types only; never an address, URL or body.
+final connectTraceProvider = StateProvider<String?>((ref) => null);
+
 final netDiagnosticsProvider =
     StateNotifierProvider<NetDiagnostics, NetEvent?>((ref) => NetDiagnostics());
