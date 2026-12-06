@@ -13,8 +13,10 @@ import 'package:flutter/foundation.dart';
 /// Chrome, which races both families, works. Here the families are raced with a short stagger,
 /// each attempt gets its own short timeout, and the first socket that connects wins.
 ///
-/// TLS is not touched: `HttpClient` upgrades the returned plain socket with the URL's host, so the
-/// server name (SNI), certificate check and Host header stay those of the original URL.
+/// TLS: `HttpClient.connectionFactory` must return an already secured socket for https (it does NOT
+/// add TLS itself; a plain socket sends clear HTTP to port 443 and Cloudflare answers 400). The race
+/// runs on plain TCP sockets and the winner is then upgraded with [SecureSocket.secure] using the
+/// URL's host, so the server name (SNI), certificate check and Host header stay those of the URL.
 
 /// One connection attempt: its eventual result and a way to abandon it.
 class ConnectAttempt<T> {
@@ -31,6 +33,11 @@ typedef AddressConnector<T> = ConnectAttempt<T> Function(
 Future<List<InternetAddress>> systemResolve(
         String host, InternetAddressType type) =>
     InternetAddress.lookup(host, type: type);
+
+/// Wraps a connected plain socket in TLS for [host] (default certificate validation).
+typedef TlsUpgrade = Future<Socket> Function(Socket socket, String host);
+Future<Socket> secureUpgrade(Socket socket, String host) =>
+    SecureSocket.secure(socket, host: host);
 
 ConnectAttempt<Socket> socketConnect(InternetAddress a, int port) {
   final task = Socket.startConnect(a, port);
@@ -248,9 +255,12 @@ Future<ConnectionTask<Socket>> Function(Uri, String?, int?)
   void Function(ConnectTrace)? onTrace,
   Duration stagger = const Duration(milliseconds: 250),
   Duration attemptTimeout = const Duration(seconds: 4),
+  TlsUpgrade tls = secureUpgrade,
 }) {
   return (Uri url, String? proxyHost, int? proxyPort) async {
     final host = proxyHost ?? url.host;
+    // https without a proxy: the winning socket gets TLS for the URL's host before HttpClient uses it
+    final secure = proxyHost == null && url.isScheme('https');
     final port = proxyPort ??
         (url.hasPort ? url.port : (url.scheme == 'https' ? 443 : 80));
     final socket = Completer<Socket>();
@@ -263,8 +273,8 @@ Future<ConnectionTask<Socket>> Function(Uri, String?, int?)
       attemptTimeout: attemptTimeout,
       onTrace: onTrace,
       connector: socketConnect,
-    ).then((s) {
-      if (cancelled) {
+    ).then((s) async => secure ? await tls(s, url.host) : s).then((s) {
+      if (cancelled || socket.isCompleted) {
         s.destroy();
       } else {
         socket.complete(s);

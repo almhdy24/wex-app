@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wex_app/core/network/api_client.dart';
@@ -189,6 +190,53 @@ void main() {
       expect(r.statusCode, 204);
       expect(host, 'localhost');
       await server.close(force: true);
+    });
+
+    // Regression (wex-app 9b39f8a): the factory returned a PLAIN socket for https, HttpClient sent
+    // clear HTTP to port 443 and every API call got 400 from Cloudflare, on every network.
+    // test/fixtures/tls holds a test-only self-signed certificate for localhost.
+    group('https', () {
+      late HttpServer server;
+      String? host;
+      final crt = File('test/fixtures/tls/localhost.crt').readAsBytesSync();
+      final key = File('test/fixtures/tls/localhost.key').readAsBytesSync();
+      setUp(() async {
+        final ctx = SecurityContext()
+          ..useCertificateChainBytes(crt)
+          ..usePrivateKeyBytes(key);
+        server = await HttpServer.bindSecure(InternetAddress.loopbackIPv4, 0, ctx);
+        server.listen((req) {
+          host = req.headers.host;
+          req.response
+            ..statusCode = 204
+            ..close();
+        }, onError: (_) {});
+      });
+      tearDown(() => server.close(force: true));
+
+      Future<int?> get(TlsUpgrade tls) => HttpOverrides.runWithHttpOverrides(() async {
+            final dio = Dio(BaseOptions(validateStatus: (_) => true))
+              ..httpClientAdapter = IOHttpClientAdapter(
+                  createHttpClient: () => HttpClient()
+                    ..connectionFactory = happyConnectionFactory(tls: tls));
+            return (await dio.get<Object?>('https://localhost:${server.port}/health')).statusCode;
+          }, _RealHttp());
+
+      test('the winning socket is upgraded to TLS for the URL host (SNI + certificate)', () async {
+        final hosts = <String>[];
+        final status = await get((s, h) {
+          hosts.add(h);
+          return SecureSocket.secure(s, host: h, context: SecurityContext()..setTrustedCertificatesBytes(crt));
+        });
+        expect(status, 204);
+        expect(hosts, ['localhost']);
+        expect(host, startsWith('localhost'));
+      });
+
+      test('certificate validation stays on: an untrusted certificate fails', () async {
+        await expectLater(get(secureUpgrade), throwsA(isA<DioException>()));
+      });
+
     });
   });
 }
