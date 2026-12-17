@@ -16,8 +16,7 @@ import '../support/harness.dart';
 
 List<TimelineEvent> events() => [
       TimelineEvent(
-          statusText: 'وصل الطلب',
-          createdAt: DateTime.utc(2026, 11, 1, 10)),
+          statusText: 'وصل الطلب', createdAt: DateTime.utc(2026, 11, 1, 10)),
       TimelineEvent(
           statusText: 'x',
           note: 'رُفض الإشعار',
@@ -28,6 +27,19 @@ List<(String, TimelineState)> view(List<TimelineStep> s) =>
     [for (final e in s) (e.key, e.state)];
 
 void main() {
+  test(
+      'older orders preserve first-page state and skip page boundary duplicates',
+      () {
+    OrderListItem order(int id) =>
+        OrderListItem.fromJson({'order_number': 'WEX-$id'});
+    final first = OrderPage(List.generate(20, order), nextPage: 2);
+    final next = first.append(OrderPage([order(19), order(20)]));
+    expect(next.items, hasLength(21));
+    expect(next.items.last.orderNumber, 'WEX-20');
+    expect(next.nextPage, isNull);
+    expect(first.items, hasLength(20));
+  });
+
   group('order timeline follows the state machine, nothing invented', () {
     test('waiting for the transfer', () {
       final s = buildOrderTimeline(

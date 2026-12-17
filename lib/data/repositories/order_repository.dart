@@ -1,7 +1,22 @@
 import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/api_envelope.dart';
 import '../../features/checkout/domain/checkout_rules.dart';
 import '../models/order.dart';
+
+class OrderPage {
+  final List<OrderListItem> items;
+  final int? nextPage;
+  const OrderPage(this.items, {this.nextPage});
+
+  OrderPage append(OrderPage more) {
+    final seen = items.map((o) => o.orderNumber).toSet();
+    return OrderPage([
+      ...items,
+      ...more.items.where((o) => seen.add(o.orderNumber)),
+    ], nextPage: more.nextPage);
+  }
+}
 
 class OrderRepository {
   final ApiClient api;
@@ -17,11 +32,15 @@ class OrderRepository {
     return Map<String, dynamic>.from(env.data as Map);
   }
 
-  Future<List<OrderListItem>> list() async {
-    final env = await api.get('/orders');
-    return (env.data as List? ?? [])
+  Future<OrderPage> page([int number = 1]) async {
+    final env =
+        await api.get('/orders', query: {'page': number, 'per_page': 20});
+    final meta = PageMeta.fromJson(env.meta);
+    final rows = (env.data as List? ?? [])
         .map((e) => OrderListItem.fromJson(Map<String, dynamic>.from(e)))
         .toList();
+    return OrderPage(rows,
+        nextPage: meta.hasMore && rows.isNotEmpty ? number + 1 : null);
   }
 
   Future<OrderDetail> detail(String number) async {

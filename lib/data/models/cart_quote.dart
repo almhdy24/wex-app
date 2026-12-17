@@ -95,6 +95,7 @@ class CartTotals {
   factory CartTotals.resolve(
       {required int localSubtotal,
       required int discountPercent,
+      int priceRoundingStep = 1,
       required int localFee,
       CartQuote? quote}) {
     if (quote != null) {
@@ -102,7 +103,13 @@ class CartTotals {
           quote.subtotal, quote.discount, quote.deliveryFee, quote.total, true,
           couponDiscount: quote.couponDiscount);
     }
-    final d = (localSubtotal * discountPercent / 100).round();
+    // Estimate only. PricingService rounds the discounted subtotal, half up.
+    final step = priceRoundingStep > 0 ? priceRoundingStep : 1;
+    final after = localSubtotal * (100 - discountPercent.clamp(0, 100)) ~/ 100;
+    final rounded = (2 * after + step) ~/ (2 * step) * step;
+    final d = discountPercent <= 0
+        ? 0
+        : (localSubtotal - rounded).clamp(0, localSubtotal);
     return CartTotals(
         localSubtotal, d, localFee, localSubtotal - d + localFee, false);
   }

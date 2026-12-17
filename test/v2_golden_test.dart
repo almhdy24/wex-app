@@ -15,6 +15,7 @@ import 'package:wex_app/data/models/product.dart';
 import 'package:wex_app/data/models/promotion.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
+import 'package:wex_app/data/repositories/order_repository.dart';
 import 'package:wex_app/features/account/presentation/account_screen.dart';
 import 'package:wex_app/features/cart/cart_screen.dart';
 import 'package:wex_app/features/orders/presentation/orders_screen.dart';
@@ -139,7 +140,7 @@ Future<void> _pump(WidgetTester t, Widget screen, String file,
     overrides: [
       shopProvider.overrideWith((ref) async => _shop),
       authControllerProvider.overrideWith((ref) => _FakeAuth()),
-      ordersListProvider.overrideWith((ref) async => _orders),
+      ordersListProvider.overrideWith((ref) async => OrderPage(_orders)),
       accessoriesProvider.overrideWith((ref) async => const []),
       promotionsProvider.overrideWith((ref, placement) async => const []),
     ],

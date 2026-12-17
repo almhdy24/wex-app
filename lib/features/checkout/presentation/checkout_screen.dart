@@ -81,6 +81,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       await context.push<void>('/login');
       if (!mounted || !ref.read(authControllerProvider).isAuthenticated) return;
     }
+    // Login and toast retries can outlive the quote that enabled the button.
+    final args = _quoteArgs(ref.read(cartControllerProvider),
+        ref.read(checkoutControllerProvider).coupon?.code);
+    final latestQuote = ref.read(cartQuoteProvider(args)).valueOrNull;
+    if (latestQuote?.unavailableProductIds.isNotEmpty ?? false) return;
     final phone = normalizeSudanPhone(_phone.text);
     final delivery = _type == 'delivery';
     final phoneBad = !isValidSudanPhone(phone);
@@ -195,9 +200,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final t = CartTotals.resolve(
         localSubtotal: cart.fold<int>(0, (s, i) => s + i.lineTotal),
         discountPercent: pct,
+        priceRoundingStep: shop?.priceRoundingStep ?? 1,
         localFee: _type == 'delivery' ? (_zone?.feeSdg ?? 0) : 0,
         quote: quote);
     final busy = co.submitting;
+    final unavailable = quote?.unavailableProductIds.isNotEmpty ?? false;
 
     if (shop != null && !shop.ordersEnabled) {
       return AppScaffold(
@@ -216,12 +223,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       appBar: const AppTopBar(title: Ar.checkout),
       bottomBar: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          Text(Ar.total, style: context.wex.bodyS),
+          Flexible(
+              child: Text(t.fromServer ? Ar.total : Ar.estimatedTotal,
+                  style: context.wex.bodyS)),
           const SizedBox(width: 12),
           MoneyText.large(t.total, flex: true),
         ]),
         const SizedBox(height: 12),
-        if (_unreachable &&
+        if (!unavailable &&
+            _unreachable &&
             shop != null &&
             shop.whatsapp.trim().isNotEmpty) ...[
           Text(Ar.whatsappHint,
@@ -235,12 +245,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   unawaited(_orderViaWhatsApp(shop, cart, t.total))),
           const SizedBox(height: 8),
         ],
-        PrimaryButton(
-          _type == 'delivery' ? Ar.confirmDelivery : Ar.confirmOrder,
-          icon: LucideIcons.check,
-          loading: busy,
-          onPressed: busy ? null : _placeOrder,
-        ),
+        if (unavailable) ...[
+          Semantics(
+              liveRegion: true,
+              child: Text(Ar.quantityUnavailable,
+                  style: context.wex.bodyS
+                      .copyWith(color: context.wex.dangerText))),
+          PrimaryButton(Ar.reviewCart,
+              onPressed: busy
+                  ? null
+                  : () {
+                      ref.invalidate(cartQuoteProvider);
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/cart');
+                      }
+                    }),
+        ] else
+          PrimaryButton(
+            _type == 'delivery' ? Ar.confirmDelivery : Ar.confirmOrder,
+            icon: LucideIcons.check,
+            loading: busy,
+            onPressed: busy || cart.isEmpty ? null : _placeOrder,
+          ),
       ]),
       // Not a lazy ListView: every field must exist so focus + scroll-into-view always work.
       body: SingleChildScrollView(

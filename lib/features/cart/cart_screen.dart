@@ -45,8 +45,11 @@ class CartScreen extends ConsumerWidget {
     final t = CartTotals.resolve(
         localSubtotal: items.fold<int>(0, (s, i) => s + i.lineTotal),
         discountPercent: pct,
+        priceRoundingStep: shop?.priceRoundingStep ?? 1,
         localFee: 0,
         quote: quote);
+    final unavailable = quote?.unavailableProductIds ?? const <int>{};
+    final totalLabel = t.fromServer ? Ar.total : Ar.estimatedTotal;
     final subtotal = t.subtotal;
     final discount = t.discount;
     final total = t.total;
@@ -69,14 +72,14 @@ class CartScreen extends ConsumerWidget {
       bottomBanner: const CartPromoBanner(),
       bottomBar: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          Text('الإجمالي', style: context.wex.bodyS),
-          const Spacer(),
+          Expanded(child: Text(totalLabel, style: context.wex.bodyS)),
           _CountUpMoney(total),
         ]),
         const SizedBox(height: 12),
         PrimaryButton('متابعة الطلب',
             icon: LucideIcons.arrowLeft,
-            onPressed: () => context.push('/checkout')),
+            onPressed:
+                unavailable.isEmpty ? () => context.push('/checkout') : null),
       ]),
       body: ListView(
         padding: AppScaffold.listPadding(context, top: 4),
@@ -84,6 +87,7 @@ class CartScreen extends ConsumerWidget {
           for (var i = 0; i < items.length; i++) ...[
             _Line(
               item: items[i],
+              unavailable: unavailable.contains(items[i].productId),
               onInc: () =>
                   cart.setQuantity(items[i].productId, items[i].quantity + 1),
               onDec: () =>
@@ -117,7 +121,7 @@ class CartScreen extends ConsumerWidget {
                   Text('تُحسب في الخطوة التالية', style: context.wex.bodyS)),
               const Divider(height: 24),
               Row(children: [
-                const Text('الإجمالي', style: WexText.titleM),
+                Flexible(child: Text(totalLabel, style: WexText.titleM)),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Align(
@@ -154,9 +158,11 @@ class _SumRow extends StatelessWidget {
 
 class _Line extends StatelessWidget {
   final CartItem item;
+  final bool unavailable;
   final VoidCallback onInc, onDec, onRemove;
   const _Line(
       {required this.item,
+      required this.unavailable,
       required this.onInc,
       required this.onDec,
       required this.onRemove});
@@ -228,6 +234,12 @@ class _Line extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 12),
+          if (unavailable)
+            Semantics(
+                liveRegion: true,
+                child: Text(Ar.quantityUnavailable,
+                    style: context.wex.bodyS
+                        .copyWith(color: context.wex.dangerText))),
           Row(children: [
             QtyStepper(
                 quantity: item.quantity,

@@ -13,7 +13,6 @@ import '../core/network/net_monitor.dart';
 import '../core/network/net_probe.dart';
 import '../core/network/stale_data.dart';
 import '../data/models/cart_quote.dart';
-import '../data/models/order.dart' show OrderListItem;
 import '../data/models/product.dart';
 import '../data/models/promotion.dart';
 import '../data/models/shop.dart';
@@ -153,8 +152,8 @@ final ordersListProvider = FutureProvider.autoDispose((ref) {
   // Re-fetch when the signed-in user changes (e.g. after the re-login sheet).
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.id));
   // Guests have no orders and never call the authenticated endpoint.
-  if (uid == null) return Future.value(const <OrderListItem>[]);
-  return ref.read(orderRepositoryProvider).list();
+  if (uid == null) return Future.value(const OrderPage([]));
+  return ref.read(orderRepositoryProvider).page();
 });
 final orderDetailProvider = FutureProvider.autoDispose.family(
     (ref, String number) => ref.read(orderRepositoryProvider).detail(number));

@@ -34,6 +34,7 @@ class Shop {
   final String shopMapLink;
   final int lockHours;
   final int appDiscountPercent;
+  final int priceRoundingStep;
   final bool ordersEnabled;
   final String ordersDisabledMessage;
   final bool tickerEnabled;
@@ -51,6 +52,7 @@ class Shop {
     required this.shopMapLink,
     required this.lockHours,
     required this.appDiscountPercent,
+    this.priceRoundingStep = 1,
     required this.ordersEnabled,
     required this.ordersDisabledMessage,
     required this.tickerEnabled,
@@ -74,6 +76,7 @@ class Shop {
         shopMapLink: shopMapLink,
         lockHours: lockHours ?? this.lockHours,
         appDiscountPercent: appDiscountPercent,
+        priceRoundingStep: priceRoundingStep,
         ordersEnabled: ordersEnabled,
         ordersDisabledMessage: ordersDisabledMessage,
         tickerEnabled: tickerEnabled,
@@ -90,6 +93,7 @@ class Shop {
         shopMapLink: (j['shop_map_link'] ?? '').toString(),
         lockHours: ((j['lock_hours'] ?? 4) as num).round(),
         appDiscountPercent: ((j['app_discount_percent'] ?? 3) as num).round(),
+        priceRoundingStep: (j['price_rounding_step'] as num?)?.toInt() ?? 1,
         ordersEnabled: j['orders_enabled'] != false,
         ordersDisabledMessage: (j['orders_disabled_message'] ?? '').toString(),
         tickerEnabled: j['ticker_enabled'] == true,

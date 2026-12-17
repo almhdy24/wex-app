@@ -58,6 +58,9 @@ abstract final class Ar {
   static const discountLine = 'خصم الطلب من التطبيق';
   static const deliveryLater = 'رسوم التوصيل تُحسب في الخطوة التالية';
   static const total = 'الإجمالي';
+  static const estimatedTotal = 'الإجمالي التقديري';
+  static const quantityUnavailable = 'الكمية المطلوبة غير متوفرة';
+  static const reviewCart = 'راجع السلة';
   static const youSave = 'وفّرت';
   static const continueLabel = 'متابعة';
   static const removed = 'حُذف الجهاز';

@@ -10,6 +10,7 @@ import 'package:wex_app/core/network/api_client.dart';
 import 'package:wex_app/core/network/api_exception.dart';
 import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/data/models/cart_item.dart';
+import 'package:wex_app/data/models/cart_quote.dart';
 import 'package:wex_app/data/models/catalog_meta.dart';
 import 'package:wex_app/data/models/shop.dart';
 import 'package:wex_app/data/models/user.dart';
@@ -93,7 +94,9 @@ void main() {
 
   group('checkout screen', () {
     Future<List<({String number, String? text})>> pump(WidgetTester t,
-        {required Failure fail, String whatsapp = '0912345678'}) async {
+        {required Failure fail,
+        CartQuote? quote,
+        String whatsapp = '0912345678'}) async {
       final opened = <({String number, String? text})>[];
       await pumpScreen(t, const CheckoutScreen(), overrides: [
         authControllerProvider.overrideWith((ref) => FakeAuth(const AuthState(
@@ -116,7 +119,7 @@ void main() {
             ordersDisabledMessage: '',
             tickerEnabled: false)),
         zonesProvider.overrideWith((ref) async => const <ShippingZone>[]),
-        cartQuoteProvider.overrideWith((ref, args) async => null),
+        cartQuoteProvider.overrideWith((ref, args) async => quote),
         orderRepositoryProvider.overrideWithValue(_Orders(fail)),
         whatsAppOpenerProvider.overrideWithValue((n, {text}) async {
           opened.add((number: n, text: text));
@@ -127,6 +130,28 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       return opened;
     }
+
+    testWidgets(
+        'unavailable quantity offers cart correction instead of confirmation',
+        (t) async {
+      await pump(t,
+          fail: const NetworkFailure(),
+          quote: const CartQuote(
+              subtotal: 100,
+              discount: 0,
+              deliveryFee: 0,
+              total: 100,
+              unavailableProductIds: {1}));
+      expect(find.text(Ar.quantityUnavailable), findsOneWidget);
+      expect(find.text(Ar.reviewCart), findsOneWidget);
+      expect(find.text(Ar.confirmOrder), findsNothing);
+      expect(find.text(Ar.estimatedTotal), findsNothing);
+    });
+
+    testWidgets('fallback amount is labelled as an estimate', (t) async {
+      await pump(t, fail: const NetworkFailure());
+      expect(find.text(Ar.estimatedTotal), findsOneWidget);
+    });
 
     Future<void> place(WidgetTester t) async {
       final field = find.byType(TextField).first;

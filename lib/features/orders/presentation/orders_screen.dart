@@ -14,6 +14,7 @@ import '../../../core/format/money.dart';
 import '../../../core/format/plural.dart';
 import '../../../core/strings.dart';
 import '../../../data/models/order.dart';
+import '../../../data/repositories/order_repository.dart';
 import '../../../l10n/tr.dart';
 import '../../../ui/app_scaffold.dart';
 import '../../../ui/app_toast.dart';
@@ -73,6 +74,28 @@ class OrdersScreen extends ConsumerStatefulWidget {
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   OrderFilter _filter = OrderFilter.all;
+  OrderPage? _source, _history;
+  bool _loadingMore = false, _retry = false;
+
+  Future<void> _loadMore(OrderPage first, OrderPage history) async {
+    if (_source == first && _loadingMore) return;
+    setState(() {
+      _source = first;
+      _history = history;
+      _loadingMore = true;
+      _retry = false;
+    });
+    try {
+      final more =
+          await ref.read(orderRepositoryProvider).page(history.nextPage!);
+      if (!mounted || _source != first) return;
+      setState(() => _history = history.append(more));
+    } catch (_) {
+      if (mounted && _source == first) setState(() => _retry = true);
+    } finally {
+      if (mounted && _source == first) setState(() => _loadingMore = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +130,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ),
         error: (e, _) => ErrorState(
             error: e, onRetry: () => ref.invalidate(ordersListProvider)),
-        data: (list) {
+        data: (first) {
+          final history = first == _source ? _history! : first;
+          final list = history.items;
+          final busy = first == _source && _loadingMore;
           if (list.isEmpty) {
             return EmptyState(
               icon: LucideIcons.package,
@@ -138,7 +164,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               _filter == OrderFilter.all && active.isNotEmpty;
           return RefreshIndicator(
             color: context.wex.primary,
-            onRefresh: () async => ref.invalidate(ordersListProvider),
+            onRefresh: () async {
+              ref.invalidate(ordersListProvider);
+              await ref.read(ordersListProvider.future);
+            },
             child: ListView(
               padding: AppScaffold.listPadding(context, top: 4),
               children: [
@@ -187,6 +216,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   ],
                 ],
                 for (final o in rest) _OrderCard(order: o),
+                if (history.nextPage != null)
+                  SecondaryButton(
+                    busy
+                        ? 'جارٍ التحميل…'
+                        : first == _source && _retry
+                            ? 'إعادة تحميل الطلبات السابقة'
+                            : 'عرض طلبات أقدم',
+                    onPressed: busy || orders.isLoading
+                        ? null
+                        : () => _loadMore(first, history),
+                  ),
               ],
             ),
           );

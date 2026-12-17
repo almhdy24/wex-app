@@ -1,7 +1,56 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wex_app/app/providers.dart';
+import 'package:wex_app/core/strings.dart';
 import 'package:wex_app/data/models/cart_quote.dart';
+import 'package:wex_app/data/models/shop.dart';
+import 'package:wex_app/features/cart/cart_screen.dart';
+import 'package:wex_app/ui/buttons.dart';
+import 'package:wex_app/ui/qty_stepper.dart';
+
+import 'support/harness.dart';
 
 void main() {
+  testWidgets('cart enables checkout after correcting unavailable quantity',
+      (t) async {
+    useSmallPhoneWithKeyboard(t, keyboard: 0);
+    await pumpScreen(t, const CartScreen(), overrides: [
+      shopProvider.overrideWith((ref) async => throw StateError('offline')),
+      accessoriesProvider.overrideWith((ref) async => const []),
+      promotionsProvider.overrideWith((ref, placement) async => const []),
+      cartQuoteProvider.overrideWith((ref, args) async {
+        if (args.items.isEmpty) return null;
+        final qty = args.items.single.quantity;
+        return CartQuote(
+            subtotal: qty * 100,
+            discount: 0,
+            deliveryFee: 0,
+            total: qty * 100,
+            unavailableProductIds: {if (qty > 1) 1});
+      }),
+    ], prefs: {
+      'wex_cart_items': jsonEncode([
+        {
+          'product_id': 1,
+          'name': 'Laptop',
+          'slug': 'laptop',
+          'price_sdg': 100,
+          'quantity': 2
+        }
+      ]),
+    });
+    await t.pumpAndSettle();
+    expect(find.text(Ar.quantityUnavailable), findsOneWidget);
+    expect(
+        t.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed, isNull);
+    t.widget<QtyStepper>(find.byType(QtyStepper)).onDec();
+    await t.pumpAndSettle();
+    expect(find.text(Ar.quantityUnavailable), findsNothing);
+    expect(t.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNotNull);
+  });
+
   test('quote JSON parses totals and unavailable lines', () {
     final q = CartQuote.fromJson({
       'subtotal_sdg': 1000000,
@@ -30,6 +79,18 @@ void main() {
         localSubtotal: 1000, discountPercent: 3, localFee: 50, quote: null);
     expect((t.subtotal, t.discount, t.deliveryFee, t.total, t.fromServer),
         (1000, 30, 50, 1020, false));
+  });
+
+  test('offline delivery estimate matches the API rounding fixture', () {
+    final shop =
+        Shop.fromJson({'price_rounding_step': 100}).withConfig(lockHours: 4);
+    final totals = CartTotals.resolve(
+        localSubtotal: 111000,
+        discountPercent: 3,
+        priceRoundingStep: shop.priceRoundingStep,
+        localFee: 5000);
+    expect((totals.discount, totals.total), (3300, 112700));
+    expect(Shop.fromJson({}).priceRoundingStep, 1);
   });
 
   test('QuoteArgs equality ignores identity', () {
