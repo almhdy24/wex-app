@@ -251,13 +251,21 @@ final dealsProvider =
 final categoryCountsProvider =
     FutureProvider.autoDispose<Map<String, int>>((ref) async {
   try {
+    var disposed = false;
+    ref.onDispose(() => disposed = true);
+    final counts = (await ref.watch(shopProvider.future)).typeCounts;
+    if (counts != null) return counts;
+
+    // Older shop snapshots lack counts. Keep the tiles working without a burst.
+    if (disposed) return const {};
     final repo = ref.read(productRepositoryProvider);
-    final types = ['laptop', 'phone', 'accessory'];
-    final pages = await Future.wait(
-        [for (final t in types) repo.list(ProductQuery(type: t, perPage: 1))]);
-    return {
-      for (var i = 0; i < types.length; i++) types[i]: pages[i].meta.total
-    };
+    final legacy = <String, int>{};
+    for (final type in const ['laptop', 'phone', 'accessory']) {
+      if (disposed) break;
+      final page = await repo.list(ProductQuery(type: type, perPage: 1));
+      legacy[type] = page.meta.total;
+    }
+    return legacy;
   } catch (_) {
     return const {};
   }

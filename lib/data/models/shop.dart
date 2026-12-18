@@ -25,7 +25,19 @@ Map<int, DayHours?>? parseStoreHours(Object? raw) {
   return out.isEmpty ? null : out;
 }
 
+Map<String, int>? _typeCounts(Object? raw) {
+  if (raw is! Map) return null;
+  final counts = <String, int>{};
+  for (final type in const ['laptop', 'phone', 'accessory']) {
+    final count = raw[type];
+    if (count is! int || count < 0) return null;
+    counts[type] = count;
+  }
+  return Map.unmodifiable(counts);
+}
+
 class Shop {
+  final Map<String, int>? typeCounts;
   final String name;
   final String address;
   final String phone;
@@ -58,6 +70,7 @@ class Shop {
     required this.tickerEnabled,
     this.pricesUpdatedAt,
     this.storeHours,
+    this.typeCounts,
   });
 
   /// Same shop with the values /app-config owns (WhatsApp number, price-lock hours, opening hours).
@@ -82,6 +95,7 @@ class Shop {
         tickerEnabled: tickerEnabled,
         pricesUpdatedAt: pricesUpdatedAt,
         storeHours: storeHours ?? this.storeHours,
+        typeCounts: typeCounts,
       );
 
   factory Shop.fromJson(Map<String, dynamic> j) => Shop(
@@ -100,5 +114,6 @@ class Shop {
         pricesUpdatedAt:
             DateTime.tryParse((j['prices_updated_at'] ?? '').toString()),
         storeHours: parseStoreHours(j['store_hours']),
+        typeCounts: _typeCounts(j['type_counts']),
       );
 }
